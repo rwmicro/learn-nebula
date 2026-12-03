@@ -313,7 +313,11 @@ footer.gf[data-ciel="estampe"] {
   --gf-label: #fbf9f4;
   --gf-stars: 1;
   --gf-land-h: 28rem;
-  background: #231d16;
+  /* The plate's own tones, pale sky to dark ground, under it: the liquid
+     glass bars paint the page behind them without pseudo-elements (so
+     without the plate), and over a flat #231d16 they turned dark brown as
+     soon as the footer's top reached them, in the light theme too. */
+  background: linear-gradient(180deg, #b29d87 0%, #cdb8a0 20%, #cfbba3 30%, #978a7c 40%, #847a70 55%, #645648 72%, #2a231c 84%, #231d16 100%);
 }
 /* the plate edge to edge, at the footer's fixed height: a wide screen
    shows a band of it, around the trees, not all of it */

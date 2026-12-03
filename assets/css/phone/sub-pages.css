@@ -715,18 +715,19 @@ main.nf-page .nf-title {
     overflow: hidden;
     border-radius: var(--radius-xs);
   }
+  /* A segment that holds cards keeps a notch's width: five graded cards
+     out of three thousand still show. The empty ones are not drawn. */
   .rv-bar i {
     flex-basis: 0;
-    min-width: 0;
+    min-width: 0.375rem;
     border-radius: var(--radius-xs);
-  }
-  .rv-bar i:nth-child(1) {
     background: var(--fam, var(--garden));
   }
-  .rv-bar i:nth-child(2) {
+  .rv-bar i.is-learning {
     background: color-mix(in srgb, var(--fam, var(--garden)) 40%, var(--dash-card));
   }
-  .rv-bar i:nth-child(3) {
+  .rv-bar i.is-unseen {
+    min-width: 0;
     background: color-mix(in srgb, var(--ink) 9%, var(--dash-card));
   }
   .rv-grp > summary {
