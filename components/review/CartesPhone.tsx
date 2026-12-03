@@ -148,6 +148,20 @@ export function CartesPhone({ decks }: { decks: PhoneDeck[] }) {
     const c = counts?.[d.slug];
     return c && c.started && !c.paused ? c.due + c.fresh : 0;
   };
+  // "5 à revoir · 20 nouvelles", the same split as today's card above (not
+  // "25 à revoir", which counted the new cards as reviews).
+  const split = (d: PhoneDeck[]) => {
+    let r = 0;
+    let f = 0;
+    for (const x of d) {
+      const c = counts?.[x.slug];
+      if (c?.started && !c.paused) {
+        r += c.due;
+        f += c.fresh;
+      }
+    }
+    return [r && tr("rv.due", { n: r }), f && tr("rv.fresh", { n: f })].filter(Boolean).join(" · ");
+  };
   // Known · being learned · never seen, as one bar; hidden until the first
   // card of the deck (or the subject) is graded.
   const bar = (m: Mastery) =>
@@ -157,29 +171,33 @@ export function CartesPhone({ decks }: { decks: PhoneDeck[] }) {
         role="img"
         aria-label={tr("rv.masteryAria", { known: m.known, learning: m.learning, unseen: m.unseen })}
       >
-        <i style={{ flexGrow: m.known }} />
-        <i style={{ flexGrow: m.learning }} />
-        <i style={{ flexGrow: m.unseen }} />
+        {/* A first graded card out of thousands still shows as a notch. */}
+        {m.known > 0 && <i style={{ flexGrow: m.known }} />}
+        {m.learning > 0 && <i className="is-learning" style={{ flexGrow: m.learning }} />}
+        <i className="is-unseen" style={{ flexGrow: m.unseen }} />
       </span>
     );
   const icon = (d: PhoneDeck) => {
     const art = SUBJECT_ART[d.discipline] ?? levelArt(d.label, "", (d.family as PathFamily | null) ?? null)[0];
     return <span className="rv-ico rv-art deco" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ART[art] }} />;
   };
-  const deckRow = (d: PhoneDeck, title: string, inGroup = false) => {
+  // `subject`: the line above the title, for a deck shown away from its
+  // subject's card ("En cours"), so the title is the deck's own name.
+  const deckRow = (d: PhoneDeck, title: string, inGroup = false, subject?: string) => {
     const c = counts?.[d.slug];
     const n = dueOf(d);
     return (
       <a href={`/cartes/${d.slug}/`}>
         {!inGroup && icon(d)}
         <span className="rv-tx">
+          {subject && <span className="rv-of">{subject}</span>}
           <b>{title}</b>
           <small>
             {c?.paused
               ? tr("cartesIndex.paused")
               : c?.started
                 ? n
-                  ? tr("rv.due", { n })
+                  ? split([d])
                   : tr("rv.nothingToday")
                 : tr("cartesIndex.count", { count: d.count.toLocaleString(locale) })}
           </small>
@@ -264,7 +282,7 @@ export function CartesPhone({ decks }: { decks: PhoneDeck[] }) {
               .filter((d) => counts?.[d.slug]?.started)
               .map((d) => (
                 <li key={d.slug} data-family={d.family ?? undefined}>
-                  {deckRow(d, labelOf(d, tr))}
+                  {deckRow(d, d.name, false, subjectOf(d, tr) !== d.name ? subjectOf(d, tr) : undefined)}
                 </li>
               ))}
           </ul>
@@ -305,7 +323,7 @@ export function CartesPhone({ decks }: { decks: PhoneDeck[] }) {
                     <b>{group}</b>
                     <small>
                       {tr("rv.deckCount", { n: list.length })} ·{" "}
-                      {due ? tr("rv.due", { n: due }) : tr("cartesIndex.count", { count: cards.toLocaleString(locale) })}
+                      {due ? split(list) : tr("cartesIndex.count", { count: cards.toLocaleString(locale) })}
                     </small>
                     {m && bar(m)}
                   </span>

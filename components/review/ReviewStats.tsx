@@ -58,6 +58,7 @@ export function ReviewStats({ decks }: { decks: AnkiDeck[] }) {
     i === 0
       ? tr("statsToday")
       : new Intl.DateTimeFormat(locale, { weekday: "short" }).format(new Date(`${addDays(today, i)}T12:00:00`));
+  const week = s.next7.reduce((a, b) => a + b, 0);
   const pct = s.rate.reviews ? Math.round((100 * s.rate.ok) / s.rate.reviews) : null;
 
   return (
@@ -68,7 +69,8 @@ export function ReviewStats({ decks }: { decks: AnkiDeck[] }) {
       <dl className="progression-stats progression-stats--review">
         <div className="progression-stat">
           <dt>{tr("statsRate")}</dt>
-          <dd>{pct === null ? "–" : `${pct} %`}</dd>
+          {/* No review in 30 days: words, not a lone dash. */}
+          <dd className={pct === null ? "is-none" : undefined}>{pct === null ? tr("statsRateNone") : `${pct} %`}</dd>
         </div>
         <div className="progression-stat">
           <dt>{tr("statsReviews")}</dt>
@@ -76,21 +78,29 @@ export function ReviewStats({ decks }: { decks: AnkiDeck[] }) {
         </div>
         <div className="progression-stat">
           <dt>{tr("statsWeek")}</dt>
-          <dd>{s.next7.reduce((a, b) => a + b, 0).toLocaleString(locale)}</dd>
+          <dd>{week.toLocaleString(locale)}</dd>
         </div>
       </dl>
 
-      <h3 className="progression-h3">{tr("statsForecast")}</h3>
-      <ol className="progression-forecast" aria-label={tr("statsForecast")}>
-        {s.next7.map((n, i) => (
-          <li key={i}>
-            <span className="progression-forecast-n">{n}</span>
-            <span className="progression-forecast-bar" style={{ height: `${(100 * n) / max}%` }} />
-            <span className="progression-forecast-day">{weekday(i)}</span>
-          </li>
-        ))}
-      </ol>
+      {/* Each chart in its own block: one card per block on a phone. */}
+      <div className="progression-review-block">
+        <h3 className="progression-h3">{tr("statsForecast")}</h3>
+        {week === 0 ? (
+          <p className="progression-muted">{tr("statsForecastEmpty")}</p>
+        ) : (
+          <ol className="progression-forecast" aria-label={tr("statsForecast")}>
+            {s.next7.map((n, i) => (
+              <li key={i} className={n === 0 ? "is-zero" : undefined} aria-current={i === 0 ? "date" : undefined}>
+                <span className="progression-forecast-n">{n}</span>
+                <span className="progression-forecast-bar" style={{ height: `${(100 * n) / max}%` }} />
+                <span className="progression-forecast-day">{weekday(i)}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
 
+      <div className="progression-review-block">
       <h3 className="progression-h3">{tr("statsLeeches")}</h3>
       {s.leeches.length === 0 ? (
         <p className="progression-muted">{tr("statsNoLeech")}</p>
@@ -109,6 +119,7 @@ export function ReviewStats({ decks }: { decks: AnkiDeck[] }) {
           </ul>
         </>
       )}
+      </div>
     </section>
   );
 }
