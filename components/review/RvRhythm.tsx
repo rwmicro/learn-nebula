@@ -2,6 +2,14 @@
 
 import type { RhythmDay } from "@/lib/review-rhythm";
 
+const LEAF = (
+  <svg className="rv-rhythm-leaf" viewBox="0 0 20 16" aria-hidden="true">
+    <path d="M10 16V9" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" fill="none" />
+    <path d="M10 10C5.6 9.7 3 7.2 3 4.2c3.4 0 6.4 2 7 5.8Z" fill="currentColor" opacity=".6" />
+    <path d="M10 8c4.4-.3 7-2.8 7-5.8-3.4 0-6.4 2-7 5.8Z" fill="currentColor" />
+  </svg>
+);
+
 type Tr = (k: string, v?: Record<string, string | number>) => string;
 
 /**
@@ -27,7 +35,8 @@ export function RvRhythm({
   tr: Tr;
 }) {
   const max = Math.max(1, ...days.map((d) => d.done + d.due));
-  const pct = (n: number) => `${(100 * n) / max}%`;
+  // 80 % at most: room above the tallest bar for its sprout.
+  const pct = (n: number) => `${(80 * n) / max}%`;
   const narrow = new Intl.DateTimeFormat(locale, { weekday: "narrow" });
   const long = new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric" });
   const at = (day: string) => new Date(`${day}T12:00:00`);
@@ -57,6 +66,8 @@ export function RvRhythm({
                   <i className="is-zero" />
                 ) : (
                   <>
+                    {/* A day with reviews done grows a sprout. */}
+                    {d.done > 0 && LEAF}
                     {d.due > 0 && <i className="is-due" style={{ height: pct(d.due) }} />}
                     {d.done > 0 && <i className="is-done" style={{ height: pct(d.done) }} />}
                   </>

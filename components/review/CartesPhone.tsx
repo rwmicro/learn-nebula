@@ -15,6 +15,7 @@ import { deckMastery, isStarted, loadDeckProgress, quickCounts, storageOk } from
 import { calendarDays, currentRun, loadActivity } from "@/lib/personal";
 import { loadStore } from "@/lib/reading-progress";
 import { starterDecks } from "@/lib/deck-starters";
+import { SCENES, plant } from "@/lib/deco-art";
 
 // "Réviser" on a phone (app.css shows it below 640px and hides the desktop
 // index it stands in for): today's load on one green card with "Tout
@@ -82,6 +83,16 @@ const SUBJECT_ART: Record<string, ArtKey> = {
   Litterature: "quill",
   Littérature: "quill",
 };
+/** The plant in today's ring: seed, sprout, stem, tree, tree in bloom. */
+const stageOf = (share: number) => (share >= 100 ? 4 : share >= 67 ? 3 : share >= 34 ? 2 : share > 0 ? 1 : 0) as 0 | 1 | 2 | 3 | 4;
+/** A sprig before each section's heading, in the garden's green. */
+const SPRIG = (
+  <svg className="rv-sprig" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12 21V10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" fill="none" />
+    <path d="M12 14c-5-.4-7.5-3.4-7.5-6.6 3.6 0 6.8 2.2 7.5 6.6Z" fill="currentColor" opacity=".55" />
+    <path d="M12 11c5-.4 7.5-3.4 7.5-6.6-3.6 0-6.8 2.2-7.5 6.6Z" fill="currentColor" />
+  </svg>
+);
 const CHEV = (
   <svg className="rv-chev" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
     <path d="m9 5 7 7-7 7" />
@@ -233,6 +244,8 @@ export function CartesPhone({ decks }: { decks: PhoneDeck[] }) {
           row of zeros and a "Tout réviser" with nothing behind it. */}
       {state === "new" ? (
         <section className="rv-today rv-start">
+          {/* A seed packet to open (lib/deco-art.ts). */}
+          <span className="rv-scene deco" aria-hidden="true" dangerouslySetInnerHTML={{ __html: SCENES.packet }} />
           <p className="rv-kicker">{tr("rv.startKicker")}</p>
           <p className="rv-start-h">{tr("rv.startTitle")}</p>
           <p className="rv-start-p">{tr("rv.startPick")}</p>
@@ -254,6 +267,8 @@ export function CartesPhone({ decks }: { decks: PhoneDeck[] }) {
         </section>
       ) : state === "done" ? (
         <section className="rv-today rv-start">
+          {/* Everything watered, the can at rest (lib/deco-art.ts). */}
+          <span className="rv-scene deco" aria-hidden="true" dangerouslySetInnerHTML={{ __html: SCENES.rest }} />
           <p className="rv-kicker">{tr("rv.today")}</p>
           <p className="rv-start-h">{tr("rv.doneTitle")}</p>
           <p className="rv-start-p">{tr("rv.doneText")}</p>
@@ -274,7 +289,9 @@ export function CartesPhone({ decks }: { decks: PhoneDeck[] }) {
             <circle cx="18" cy="18" r="15.5" pathLength="100" />
             <circle cx="18" cy="18" r="15.5" pathLength="100" />
           </svg>
-          <b aria-hidden="true">{share}%</b>
+          {/* The day's plant grows with the session: a seed, then up to a
+              tree in bloom when everything is done (lib/deco-art.ts). */}
+          <span className="rv-ring-plant deco" aria-hidden="true" dangerouslySetInnerHTML={{ __html: plant(stageOf(share)) }} />
         </span>
         <p className="rv-kicker">{tr("rv.today")}</p>
         <p className="rv-big">
@@ -315,7 +332,10 @@ export function CartesPhone({ decks }: { decks: PhoneDeck[] }) {
 
       {started && (
         <>
-          <h2 className="rv-h">{tr("rv.inProgress")}</h2>
+          <h2 className="rv-h">
+            {SPRIG}
+            {tr("rv.inProgress")}
+          </h2>
           <ul className="rv-list rv-rows">
             {sorted
               .filter((d) => counts?.[d.slug]?.started)
@@ -329,6 +349,7 @@ export function CartesPhone({ decks }: { decks: PhoneDeck[] }) {
       )}
 
       <h2 className="rv-h" id="rv-decks">
+        {SPRIG}
         {tr("rv.decks")}
       </h2>
       {decks.length === 0 ? (
@@ -379,7 +400,10 @@ export function CartesPhone({ decks }: { decks: PhoneDeck[] }) {
         </div>
       )}
 
-      <h2 className="rv-h">{tr("rv.myQuestions")}</h2>
+      <h2 className="rv-h">
+        {SPRIG}
+        {tr("rv.myQuestions")}
+      </h2>
       <ul className="rv-list">
         <li>
           <a href="/cartes/revision/">
