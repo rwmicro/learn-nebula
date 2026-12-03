@@ -1,0 +1,40 @@
+# Weekly update PRs, grouped so they stay few. Security updates (Dependabot
+# alerts) come on their own, at any time, once alerts are on in the repo's
+# Settings > Code security.
+version: 2
+updates:
+  - package-ecosystem: npm # reads pnpm-lock.yaml
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Paris
+    open-pull-requests-limit: 5
+    groups:
+      prod-minor:
+        dependency-type: production
+        update-types: [minor, patch]
+      dev-minor:
+        dependency-type: development
+        update-types: [minor, patch]
+    # Pinned on purpose: the visual baselines only match in the Playwright
+    # image of this exact version (ci.yml bumps both together).
+    ignore:
+      - dependency-name: "@playwright/test"
+
+  - package-ecosystem: docker # node base image, by digest
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Paris
+
+  - package-ecosystem: github-actions # SHAs pinned in .github/workflows
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

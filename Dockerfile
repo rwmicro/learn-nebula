@@ -7,7 +7,9 @@
 # LFS; that all happens in the Actions runner where git-lfs is available.
 
 ########################  deps  ########################
-FROM node:22-bookworm-slim AS deps
+# Pinned by digest (multi-arch index); Dependabot (.github/dependabot.yml)
+# proposes the new digest when the tag moves.
+FROM node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS deps
 WORKDIR /app
 RUN corepack enable && corepack prepare pnpm@10.28.0 --activate
 # Toolchain so better-sqlite3 can compile if no prebuilt binary matches.
@@ -28,7 +30,7 @@ RUN pnpm install --prod --frozen-lockfile
 # with a read-only root filesystem. node_modules stay external (resolved from
 # /app/node_modules at runtime), so native better-sqlite3 and Shiki's WASM load
 # exactly as before; only server/, lib/ and messages/ get bundled.
-FROM node:22-bookworm-slim AS server
+FROM node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS server
 WORKDIR /app
 COPY package.json tsconfig.json ./
 COPY server ./server
@@ -38,7 +40,7 @@ RUN npx -y esbuild@0.28.1 server/index.ts --bundle --platform=node --format=esm 
       --target=node22 --packages=external --outfile=build/server/index.mjs
 
 ########################  runtime  ########################
-FROM node:22-bookworm-slim AS runtime
+FROM node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS runtime
 WORKDIR /app
 ENV NODE_ENV=production \
     PORT=8085 \
@@ -51,7 +53,12 @@ ENV NODE_ENV=production \
     PREREQ_SUGGESTIONS=/app/data/prereq-suggestions.json \
     FACTS_TO_CHECK=/app/data/facts-to-check.json \
     CONTENT_MANIFEST=/app/data/content-manifest.json
-RUN corepack enable && corepack prepare pnpm@10.28.0 --activate
+# The runtime only runs `node build/server/index.mjs`: the base image's npm,
+# npx and corepack are never used here, only scanned (their bundled deps are
+# most of the CVEs Trivy reports on node images) and available to an attacker.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+      /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+      /usr/local/bin/pnpm /usr/local/bin/pnpx /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-*
 
 # The static export in layers, steadiest first. A note edit used to change the
 # one `COPY out` layer, so every rebuild sent the whole ~1 GB (Anki decks,
