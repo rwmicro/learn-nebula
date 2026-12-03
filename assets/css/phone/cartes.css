@@ -59,7 +59,8 @@
     gap: 0.75rem;
     padding: 0.625rem 0.875rem;
     border-radius: var(--radius-md);
-    background: rgb(255 255 255 / 0.14);
+    /* Light enough to read as a row, dark enough for white text (≥ 5:1). */
+    background: rgb(255 255 255 / 0.08);
   }
   .rv-starters b {
     min-width: 0;
@@ -71,7 +72,6 @@
   .rv-starters span {
     flex: none;
     font: 500 0.8125rem var(--font-ui);
-    opacity: 0.85;
   }
   .rv-today p {
     margin: 0;
