@@ -279,7 +279,7 @@
     width: 4rem;
     height: 4rem;
   }
-  .rv-ring svg {
+  .rv-ring > svg {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -288,19 +288,19 @@
     fill: none;
     stroke-width: 2.6;
   }
-  .rv-ring circle:first-child {
+  .rv-ring > svg circle:first-child {
     stroke: color-mix(in srgb, var(--garden-deep-ink) 22%, transparent);
   }
-  .rv-ring circle:last-child {
+  .rv-ring > svg circle:last-child {
     stroke: var(--garden-deep-ink);
     stroke-linecap: round;
     stroke-dasharray: calc(var(--rv-share) * 1px) 100px;
   }
   /* An empty session draws no dot of a cap. */
-  .rv-ring.is-empty circle:last-child {
+  .rv-ring.is-empty > svg circle:last-child {
     stroke: none;
   }
-  :dir(rtl) .rv-ring svg {
+  :dir(rtl) .rv-ring > svg {
     scale: -1 1;
   }
   /* The plant inside the ring, clipped to it: a tree in bloom stays in. */
@@ -313,12 +313,9 @@
     border-radius: 50%;
   }
   .rv .rv-ring-plant svg {
-    position: static;
     width: 2.5rem;
     height: auto;
     margin-bottom: 0.0625rem;
-    rotate: none;
-    scale: none;
   }
   /* The garden's drawings on the green card, in its own light tones (the
      .deco palette is for paper). Specific enough to win over the dark
@@ -326,7 +323,7 @@
   .rv .rv-today .deco {
     --f0: var(--garden-deep-ink);
     --f1: color-mix(in srgb, var(--garden-deep-ink) 88%, var(--garden-deep));
-    --f2: color-mix(in srgb, var(--garden-deep-ink) 58%, var(--garden-deep));
+    --f2: color-mix(in srgb, var(--garden-deep-ink) 74%, var(--garden-deep));
     --f3: color-mix(in srgb, var(--garden-deep-ink) 30%, var(--garden-deep));
     --ground: color-mix(in srgb, var(--garden-deep-ink) 18%, var(--garden-deep));
     --deco-card: var(--garden-deep);
