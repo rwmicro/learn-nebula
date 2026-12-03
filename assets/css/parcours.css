@@ -72,7 +72,7 @@ body:has(.parcours-page) footer {
   color: var(--muted-warm);
 }
 .parcours-page--path[data-family] > .themes-kicker {
-  color: var(--fam);
+  color: var(--fam-text, var(--fam));
 }
 
 .parcours-cards,
@@ -2096,14 +2096,14 @@ a.parcours-tool {
   main.parcours-page .parcours-band > .themes-h2 {
     padding: 0.625rem 1rem 0.5rem;
     background: var(--paper-raised);
-    color: var(--fam);
+    color: var(--fam-text, var(--fam));
     font: 700 0.72rem var(--font-ui);
     letter-spacing: 0.08em;
     text-transform: uppercase;
     text-shadow: none;
   }
   main.parcours-page .parcours-band .parcours-family-count {
-    color: var(--fam);
+    color: var(--fam-text, var(--fam));
   }
 }
 

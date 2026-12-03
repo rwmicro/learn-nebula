@@ -453,6 +453,8 @@ image tag in `ci.yml` together with `@playwright/test`.
 
 ## CI
 
+`.github/workflows/security.yml` (`pnpm audit --prod --audit-level high`, gitleaks; weekly too; CodeQL is GitHub's default setup, so no workflow for it) and `.github/dependabot.yml` (npm, the digest-pinned `node` base image, actions; `@playwright/test` is ignored, bump it by hand with the image in `ci.yml`). docker.yml scans the pushed image with Trivy (fixable CRITICAL fails) **before** cosign signs it, so a failing image is never signed. `ws` is forced ≥ 8.23 through `package.json`'s `pnpm.overrides` (the one pnpm 10.28 applies here; the `overrides` in `pnpm-workspace.yaml` don't reach the lockfile).
+
 `.github/workflows/ci.yml` (typecheck app **and** `server/`, compile + boot
 the server, oxlint + ESLint, unit tests, a full static-export build on
 push/PR, and the screenshot comparison on the fixture vault) and `docker.yml` (image build/push, above; its actions are pinned by
