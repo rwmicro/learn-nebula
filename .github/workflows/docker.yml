@@ -204,6 +204,24 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+          # SBOM + full build provenance, attached to the index as attestations.
+          sbom: true
+          provenance: mode=max
+
+      # Gate before the signature: a fixable CRITICAL CVE in what was just
+      # pushed fails the run here, so the image is never signed, and the
+      # server's signature policy (soc-infrastructure) refuses to pull it.
+      # The static export (/app/out) is content, not packages: skipped.
+      - name: Scan the pushed image (Trivy)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ghcr.io/${{ github.repository }}@${{ steps.build.outputs.digest }}
+          scanners: vuln
+          skip-dirs: /app/out
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+          format: table
 
       # Key-based cosign signature of what was just pushed, verified by the
       # server's podman policy.json before it pulls an update (soc-infrastructure:

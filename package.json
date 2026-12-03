@@ -101,7 +101,8 @@
   "pnpm": {
     "overrides": {
       "gray-matter>js-yaml": ">=3.15.2 <4",
-      "compression": ">=1.8.2"
+      "compression": ">=1.8.2",
+      "ws": ">=8.23.0"
     }
   }
 }

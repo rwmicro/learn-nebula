@@ -127,7 +127,7 @@
   /* the rooms */
   .pcd-room { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 44px; padding: 34px 0 40px; border-bottom: 1px solid var(--rule); scroll-margin-top: 20px; }
   .pcd-wall { align-self: start; position: sticky; top: 24px; }
-  .pcd-wall small { font: 500 13px var(--font-caps); letter-spacing: .2em; text-transform: uppercase; color: var(--fam); }
+  .pcd-wall small { font: 500 13px var(--font-caps); letter-spacing: .2em; text-transform: uppercase; color: var(--fam-text, var(--fam)); }
   .pcd-wall h2 { margin: 2px 0; font: 500 40px/1.05 var(--serif); letter-spacing: -.01em; }
   .pcd-wall p { margin: 0 0 18px; font: italic 400 16px var(--serif); color: var(--muted-warm); }
   .pcd-wall figure { margin: 0; }
@@ -146,23 +146,23 @@
   .pcd-ic svg { width: 100%; height: 100%; }
   .pcd-tx { flex: 1; display: flex; flex-direction: column; min-width: 0; }
   .pcd-tx > b { font: 500 22px/1.15 var(--serif); }
-  .pcd-tx > em { font: italic 400 16px var(--serif); color: var(--fam); margin-top: 1px; }
+  .pcd-tx > em { font: italic 400 16px var(--serif); color: var(--fam-text, var(--fam)); margin-top: 1px; }
   .pcd-desc { margin-top: 8px; font: 400 14.5px/1.5 var(--font-ui); color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .pcd-chain { margin-top: 8px; align-self: flex-start; font: 500 12.5px var(--font-ui); color: var(--muted-warm); padding: 3px 9px; border-radius: var(--radius-pill); background: var(--wash); }
   .pcd-chain::before { content: "⇢ "; color: var(--fam); }
   .pcd-foot { display: flex; align-items: center; gap: 12px; margin-top: auto; padding-top: 14px; }
   .pcd-meta { flex: 1; font: 500 13px var(--font-ui); color: var(--muted-warm); }
-  .pcd-go { font: 600 13.5px var(--font-ui); color: var(--fam); }
+  .pcd-go { font: 600 13.5px var(--font-ui); color: var(--fam-text, var(--fam)); }
   .pcd-go::after { content: " →"; }
   .pcd-bar { display: none; flex: 1; height: 5px; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--fam) 18%, transparent); overflow: hidden; }
   .pcd-bar i { display: block; height: 100%; width: var(--w); background: var(--fam); }
-  .pcd-st { display: none; font: 600 13px var(--font-ui); color: var(--fam); }
+  .pcd-st { display: none; font: 600 13px var(--font-ui); color: var(--fam-text, var(--fam)); }
   :is(.pcd-card.on, .pcd-card.done) :is(.pcd-meta, .pcd-go) { display: none; }
   :is(.pcd-card.on, .pcd-card.done) :is(.pcd-bar, .pcd-st) { display: block; }
   .pcd-card.done { background: var(--paper); }
   .pcd-seal { display: none; position: absolute; top: 14px; right: 14px; width: 46px; height: 46px; border-radius: 50%; place-items: center; font: 600 12px var(--font-caps); letter-spacing: .12em; text-transform: uppercase; color: #fff; background: radial-gradient(circle at 35% 30%, #c9503e, #8e2b20); box-shadow: 0 0 0 3px var(--paper), 0 0 0 4px #8e2b20; transform: rotate(-12deg); }
   .pcd-card.done .pcd-seal { display: grid; }
-  .pcd .pcd-more { display: flex; justify-content: center; gap: 6px; width: 100%; margin-top: 14px; padding: 13px; border: 1px dashed var(--rule-strong); border-radius: var(--radius-md); font: 600 15px var(--font-ui); color: var(--fam); }
+  .pcd .pcd-more { display: flex; justify-content: center; gap: 6px; width: 100%; margin-top: 14px; padding: 13px; border: 1px dashed var(--rule-strong); border-radius: var(--radius-md); font: 600 15px var(--font-ui); color: var(--fam-text, var(--fam)); }
   .pcd-langs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
   .pcd-lang { position: relative; display: flex; flex-direction: column; padding: 16px 16px 14px; border-radius: var(--radius-md); border: 1px solid var(--rule); color: var(--ink); overflow: hidden; }
   .pcd-lang:hover { border-color: color-mix(in srgb, var(--fam) 45%, var(--rule)); }
@@ -216,13 +216,13 @@
   :root[data-theme="dark"] .pcd-fr { box-shadow: inset 0 0 0 2px #8a6a3e; }
   :root[data-theme="dark"] .pcd-time .dice { background: #2a241c; border-color: #3a332a; color: var(--ink); }
   :root[data-theme="dark"] .pcd-seal { box-shadow: 0 0 0 3px var(--paper), 0 0 0 4px #c9503e; }
-  :root[data-theme="dark"] .pcd-how .pcd-q span.ok { color: #0d1a10; }
+  :root[data-theme="dark"] .pcd-shelf-k { color: #b08a3e; }
 }
 @media (min-width: 1024px) and (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .pcd-fr { box-shadow: inset 0 0 0 2px #8a6a3e; }
   :root:not([data-theme="light"]) .pcd-time .dice { background: #2a241c; border-color: #3a332a; color: var(--ink); }
   :root:not([data-theme="light"]) .pcd-seal { box-shadow: 0 0 0 3px var(--paper), 0 0 0 4px #c9503e; }
-  :root:not([data-theme="light"]) .pcd-how .pcd-q span.ok { color: #0d1a10; }
+  :root:not([data-theme="light"]) .pcd-shelf-k { color: #b08a3e; }
 }
 
 /* The bandeau (global.css, from 1024px) on paper, first visit or not.
@@ -256,7 +256,7 @@
     width: min(75rem, 100% - 4rem); margin: 0 auto; padding: 30px 0 18px;
   }
   .pcd-shelf-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 40px; }
-  .pcd-shelf-k { margin: 0; font: 700 12.5px var(--font-caps); letter-spacing: .18em; text-transform: uppercase; color: #b08a3e; }
+  .pcd-shelf-k { margin: 0; font: 700 12.5px var(--font-caps); letter-spacing: .18em; text-transform: uppercase; color: #8a6a2c; }
   .pcd-shelf h1 { margin: 8px 0 0; font: 400 clamp(40px, 3.6vw, 54px)/1.02 var(--serif); letter-spacing: -.01em; }
   .pcd-shelf h1 em { font-style: italic; color: #a5552e; }
   .pcd-shelf-x { max-width: 34rem; margin: 12px 0 0; font: italic 400 17px/1.5 var(--serif); color: var(--muted); }

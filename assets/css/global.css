@@ -249,7 +249,7 @@
   --ink-soft: #333;
   --ink-2: #555;
   --muted: #6f6f6f;
-  --muted-warm: #787369;
+  --muted-warm: #736e64; /* 4.8:1 on the cards' #faf9f6 (was #787369, 4.47) */
   --faint: #a8a49c; /* decorative only — below text contrast by design */
   --rule-soft: #eee;
   --rule: #e4e2dd;
@@ -308,6 +308,9 @@
 :root {
   --island-pad: 0;
   --fam-l: 42%;
+  /* --fam-text (site/path-family.css) may go down to a family's
+     --fam-text-l in light; dark lifts the floor so it stays at --fam-l. */
+  --fam-text-floor: 0%;
 }
 
 :root[data-theme="dark"] {
@@ -355,6 +358,7 @@
   --mark-soft: color-mix(in srgb, var(--mark) 24%, transparent);
   --island-pad: 0.8rem 1rem;
   --fam-l: 68%;
+  --fam-text-floor: 100%;
 }
 /* Same dark palette when the OS asks for it and the reader has not pinned
    light. Kept in step with the block above. */
@@ -362,6 +366,7 @@
   :root:not([data-theme="light"]) {
     color-scheme: dark;
     --fam-l: 68%;
+    --fam-text-floor: 100%;
     --paper: #1c1b19;
     --paper-raised: #242320;
     --wash: #22211e;

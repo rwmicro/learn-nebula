@@ -196,6 +196,9 @@ export function ParcoursShelf({
                   key={s}
                   href={`/parcours/${s}/`}
                   className="pcd-book"
+                  // A thin spine hides its title (container query): the link
+                  // keeps its name for screen readers either way.
+                  aria-label={pathName(b, "title", locale)}
                   data-book={s}
                   data-family={b.family ?? undefined}
                   data-out={cur === s ? "" : undefined}

@@ -353,7 +353,7 @@ function Card({ p, family, minutes, more }: { p: ReadingPathView; family: PathFa
 function Metro({ lines, height, paths }: { lines: PlacedLine[]; height: number; paths: ReadingPathView[] }) {
   const bySlug = new Map(paths.map((p) => [p.slug, p]));
   return (
-    <svg className="pcd-metro" viewBox={`0 0 1070 ${height}`} role="img" {...i18nAttrProps("aria-label", "pcd.secLines")} aria-label={t("pcd.secLines")}>
+    <svg className="pcd-metro" viewBox={`0 0 1070 ${height}`} role="group" {...i18nAttrProps("aria-label", "pcd.secLines")} aria-label={t("pcd.secLines")}>
       {lines.map((l) => {
         const n = l.stations.length;
         const step = (l.x1 - l.x0) / (n - 1);
