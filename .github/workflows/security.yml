@@ -4,8 +4,8 @@ name: Security
 # the build itself):
 #  - audit:    a HIGH/CRITICAL advisory in a production dependency fails;
 #  - gitleaks: a secret in the pushed/PR commits fails;
-#  - codeql:   SAST on the app, the server and public/js; findings land in
-#              the Security tab (they don't fail the run).
+# CodeQL runs through GitHub's default setup (Settings > Code security),
+# which refuses a second, workflow-based configuration: none here.
 # Weekly too, so an advisory published on an unchanged lockfile shows up.
 
 on:
@@ -34,6 +34,8 @@ jobs:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: 22
+          # Nothing is installed, so there is no store to cache.
+          package-manager-cache: false
       # Reads pnpm-lock.yaml only, no install. Dev-only advisories (build
       # tools never shipped in the image) are left to Dependabot's PRs.
       - name: pnpm audit
@@ -50,26 +52,3 @@ jobs:
       - uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.9
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-  codeql:
-    name: CodeQL
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    permissions:
-      contents: read
-      security-events: write
-      actions: read
-    steps:
-      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
-      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
-        with:
-          languages: javascript-typescript
-          build-mode: none
-          config: |
-            paths-ignore:
-              - public/js/*.bundle.js
-              - public/ort
-              - tests/fixtures
-      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
-        with:
-          category: /language:javascript-typescript
