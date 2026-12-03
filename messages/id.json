@@ -1467,6 +1467,13 @@
     "ofSession": "sesi"
   },
   "rv": {
+    "rhythm": "Ritmemu",
+    "rhythmDone": "selesai",
+    "rhythmComing": "mendatang",
+    "rhythmBar": "{day}: {n} kartu",
+    "week": "Pengulangan (7 hr)",
+    "known": "Dikuasai",
+    "todayRing": "{n}% sesi hari ini selesai",
     "today": "Hari ini",
     "cards": "kartu",
     "about": "sekitar {n} menit",

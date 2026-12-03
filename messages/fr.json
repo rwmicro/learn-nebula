@@ -1467,6 +1467,13 @@
     "ofSession": "de séance"
   },
   "rv": {
+    "rhythm": "Ton rythme",
+    "rhythmDone": "faites",
+    "rhythmComing": "prévues",
+    "rhythmBar": "{day} : {n} cartes",
+    "week": "Révisions (7 j)",
+    "known": "Acquises",
+    "todayRing": "{n} % de la séance du jour fait",
     "today": "Aujourd’hui",
     "cards": "cartes",
     "about": "environ {n} min",

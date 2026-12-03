@@ -1467,6 +1467,13 @@
     "ofSession": "de sesión"
   },
   "rv": {
+    "rhythm": "Tu ritmo",
+    "rhythmDone": "hechas",
+    "rhythmComing": "previstas",
+    "rhythmBar": "{day}: {n} tarjetas",
+    "week": "Repasos (7 d)",
+    "known": "Dominadas",
+    "todayRing": "{n} % de la sesión de hoy hecho",
     "today": "Hoy",
     "cards": "tarjetas",
     "about": "unos {n} min",

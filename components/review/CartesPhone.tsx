@@ -5,7 +5,10 @@ import type { PathFamily } from "@/lib/path-family";
 import { useEffect, useState } from "react";
 import { t } from "@/lib/i18n";
 import { useLocale } from "@/lib/client/use-locale";
-import { dayKey } from "@/lib/srs";
+import { dayKey, forecast, type CardState } from "@/lib/srs";
+import { loadLog, successRate } from "@/lib/srs-log";
+import { rhythm, todayShare } from "@/lib/review-rhythm";
+import { RvRhythm } from "@/components/review/RvRhythm";
 import { deckSettings, loadSettings } from "@/lib/client/srs-settings";
 import { dueQuestions, loadAllNoteDecks } from "@/lib/note-quiz";
 import { deckMastery, isStarted, loadDeckProgress, quickCounts, storageOk } from "@/lib/client/review-item";
@@ -92,21 +95,31 @@ export function CartesPhone({ decks }: { decks: PhoneDeck[] }) {
   const [notes, setNotes] = useState(0);
   const [saved, setSaved] = useState(0);
   const [run, setRun] = useState(0);
+  // Rhythm card: reviews logged per day, success over 30 days, and the
+  // reviews planned for the week (every seen card, decks and note questions).
+  const [hist, setHist] = useState<{ log: ReturnType<typeof loadLog>; next: number[]; rate: number | null } | null>(null);
 
   useEffect(() => {
     if (!storageOk()) return;
     const today = dayKey();
     const s = loadSettings();
     const out: Record<string, Count> = {};
+    const states: CardState[] = [];
     for (const d of decks) {
       const cfg = deckSettings(s, d.slug);
       const p = loadDeckProgress(d.slug);
+      states.push(...Object.values(p.cards));
       out[d.slug] = { ...quickCounts(p, d.count, cfg, today), paused: cfg.paused, started: isStarted(p), m: deckMastery(p, d.count, cfg) };
     }
     setCounts(out);
     const noteDecks = loadAllNoteDecks(localStorage);
     setNotes(dueQuestions(noteDecks, today).length);
     setSaved(Object.values(noteDecks).reduce((n, d) => n + Object.keys(d.items).length, 0));
+    for (const nd of Object.values(noteDecks))
+      for (const id of Object.keys(nd.items)) if (nd.cards[id]) states.push(nd.cards[id]);
+    const log = loadLog();
+    const r = successRate(log, today);
+    setHist({ log, next: forecast(states, today, 7), rate: r.reviews ? Math.round((100 * r.ok) / r.reviews) : null });
     const reads = Object.values(loadStore())
       .map((e) => e.r)
       .filter((r): r is number => typeof r === "number");
@@ -126,6 +139,9 @@ export function CartesPhone({ decks }: { decks: PhoneDeck[] }) {
     return !c?.started ? -2 : c.paused ? -1 : c.due + c.fresh;
   };
   const started = Object.values(counts ?? {}).some((c) => c.started);
+  const doneToday = hist?.log[dayKey()]?.[0] ?? 0;
+  const share = todayShare(doneToday, total);
+  const known = Object.values(counts ?? {}).reduce((n, c) => n + c.m.known, 0);
   // Before the counts load (or without storage) the regular card shows.
   const state = counts === null ? "counts" : !started && saved === 0 ? "new" : total === 0 ? "done" : "counts";
   const starters = state === "new" ? starterDecks(decks) : [];
@@ -247,6 +263,19 @@ export function CartesPhone({ decks }: { decks: PhoneDeck[] }) {
         </section>
       ) : (
       <section className="rv-today">
+        {/* Today's session as a ring: what is done out of done + left. */}
+        <span
+          className={`rv-ring${share === 0 ? " is-empty" : ""}`}
+          role="img"
+          aria-label={tr("rv.todayRing", { n: share })}
+          style={{ "--rv-share": share } as React.CSSProperties}
+        >
+          <svg viewBox="0 0 36 36" aria-hidden="true">
+            <circle cx="18" cy="18" r="15.5" pathLength="100" />
+            <circle cx="18" cy="18" r="15.5" pathLength="100" />
+          </svg>
+          <b aria-hidden="true">{share}%</b>
+        </span>
         <p className="rv-kicker">{tr("rv.today")}</p>
         <p className="rv-big">
           <b>{total}</b>
@@ -272,6 +301,16 @@ export function CartesPhone({ decks }: { decks: PhoneDeck[] }) {
           {tr("cartesIndex.today")}
         </a>
       </section>
+      )}
+
+      {started && hist && (
+        <RvRhythm
+          days={rhythm(hist.log, hist.next, dayKey(), total)}
+          rate={hist.rate}
+          known={known}
+          locale={locale}
+          tr={tr}
+        />
       )}
 
       {started && (

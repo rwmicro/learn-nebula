@@ -263,3 +263,185 @@
     padding: 0 1.25rem;
   }
 }
+
+/* Today's ring (on the green card) and the "Ton rythme" card
+   (components/review/RvRhythm.tsx). At every width, like the rest of .rv. */
+@media all {
+  .rv-today {
+    position: relative;
+  }
+  .rv-ring {
+    position: absolute;
+    top: 1rem;
+    inset-inline-end: 1rem;
+    display: grid;
+    place-items: center;
+    width: 3.25rem;
+    height: 3.25rem;
+  }
+  .rv-ring svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    rotate: -90deg;
+    fill: none;
+    stroke-width: 3.2;
+  }
+  .rv-ring circle:first-child {
+    stroke: color-mix(in srgb, var(--garden-deep-ink) 22%, transparent);
+  }
+  .rv-ring circle:last-child {
+    stroke: var(--garden-deep-ink);
+    stroke-linecap: round;
+    stroke-dasharray: calc(var(--rv-share) * 1px) 100px;
+  }
+  /* An empty session draws no dot of a cap. */
+  .rv-ring.is-empty circle:last-child {
+    stroke: none;
+  }
+  .rv-ring b {
+    font: 700 0.75rem var(--font-ui);
+    font-variant-numeric: tabular-nums;
+  }
+  :dir(rtl) .rv-ring svg {
+    scale: -1 1;
+  }
+
+  .rv-rhythm {
+    margin-top: 0.625rem;
+    padding: 0.875rem 1rem 0.75rem;
+    border: 0.5px solid var(--dash-edge);
+    border-radius: var(--radius-lg);
+    background: var(--dash-card);
+    box-shadow: var(--dash-shadow);
+    font-family: var(--font-ui);
+  }
+  .rv-rhythm-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+  main .rv-rhythm h2 {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font: 600 1rem/1.25 var(--font-ui);
+    color: var(--ink);
+  }
+  .rv-rhythm-key {
+    display: flex;
+    gap: 0.75rem;
+    margin: 0;
+    font: 500 0.75rem var(--font-ui);
+    color: var(--muted);
+  }
+  .rv-rhythm-key span::before {
+    content: "";
+    display: inline-block;
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-inline-end: 0.3rem;
+    border-radius: 2px;
+    background: var(--garden);
+  }
+  .rv-rhythm-key .is-due::before {
+    background: color-mix(in srgb, var(--garden) 30%, var(--dash-card));
+  }
+  .rv-rhythm-bars {
+    display: grid;
+    grid-template-columns: repeat(14, minmax(0, 1fr));
+    gap: 0.25rem;
+    margin: 0.875rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .rv-rhythm-bars li {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.3rem;
+    margin: 0;
+  }
+  .rv-rhythm-bars li::marker {
+    content: none;
+  }
+  /* Today stands on its own: a hairline before it, the past behind. */
+  .rv-rhythm-bars li.is-today::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 1.1rem;
+    inset-inline-start: -0.15rem;
+    border-inline-start: 1px dashed var(--rule-strong);
+  }
+  .rv-rhythm-col {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    width: 100%;
+    max-width: 1.25rem;
+    height: 4.25rem;
+  }
+  .rv-rhythm-col i {
+    display: block;
+    min-height: 3px;
+    background: var(--garden);
+  }
+  .rv-rhythm-col i:first-child {
+    border-radius: 3px 3px 0 0;
+  }
+  .rv-rhythm-col i.is-due {
+    background: color-mix(in srgb, var(--garden) 30%, var(--dash-card));
+  }
+  .rv-rhythm-col i.is-zero {
+    height: 3px;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--ink) 10%, var(--dash-card));
+  }
+  .rv-rhythm-day {
+    font: 500 0.6875rem/1 var(--font-ui);
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .rv-rhythm-bars li.is-today .rv-rhythm-day {
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .rv-rhythm-figs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 0.875rem 0 0;
+    padding-top: 0.75rem;
+    border-top: 0.5px solid var(--dash-edge);
+  }
+  .rv-rhythm-figs > div {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    padding-inline: 0.75rem;
+  }
+  .rv-rhythm-figs > div:first-child {
+    padding-inline-start: 0;
+  }
+  .rv-rhythm-figs > div + div {
+    border-inline-start: 0.5px solid var(--dash-edge);
+  }
+  .rv-rhythm-figs dt {
+    font: 500 0.75rem/1.2 var(--font-ui);
+    color: var(--muted);
+  }
+  .rv-rhythm-figs dd {
+    order: -1;
+    margin: 0;
+    font: 700 1.125rem/1.3 var(--font-ui);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+  .rv-rhythm-figs dd.is-none {
+    font-size: 0.9375rem;
+    color: var(--muted);
+  }
+}

@@ -1467,6 +1467,13 @@
     "ofSession": "本次用时"
   },
   "rv": {
+    "rhythm": "你的节奏",
+    "rhythmDone": "已复习",
+    "rhythmComing": "待复习",
+    "rhythmBar": "{day}：{n} 张",
+    "week": "复习次数（7 天）",
+    "known": "已掌握",
+    "todayRing": "今日已完成 {n}%",
     "today": "今天",
     "cards": "张卡片",
     "about": "约 {n} 分钟",

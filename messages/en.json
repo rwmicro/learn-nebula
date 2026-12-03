@@ -1467,6 +1467,13 @@
     "ofSession": "session"
   },
   "rv": {
+    "rhythm": "Your rhythm",
+    "rhythmDone": "done",
+    "rhythmComing": "coming",
+    "rhythmBar": "{day}: {n} cards",
+    "week": "Reviews (7 d)",
+    "known": "Known",
+    "todayRing": "{n}% of today's session done",
     "today": "Today",
     "cards": "cards",
     "about": "about {n} min",

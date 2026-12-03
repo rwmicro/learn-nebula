@@ -1467,6 +1467,13 @@
     "ofSession": "مدة الجلسة"
   },
   "rv": {
+    "rhythm": "إيقاعك",
+    "rhythmDone": "منجزة",
+    "rhythmComing": "قادمة",
+    "rhythmBar": "{day}: {n} بطاقة",
+    "week": "المراجعات (7 أيام)",
+    "known": "محفوظة",
+    "todayRing": "أُنجز {n}٪ من جلسة اليوم",
     "today": "اليوم",
     "cards": "بطاقات",
     "about": "نحو {n} د",
