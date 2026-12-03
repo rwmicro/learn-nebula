@@ -204,9 +204,10 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
-          # SBOM + full build provenance, attached to the index as attestations.
-          sbom: true
-          provenance: mode=max
+          # No attestation manifests in the index: the Pi's podman stopped
+          # taking :latest once sbom/provenance added `unknown/unknown`
+          # entries (Dec 2026). buildx's default min provenance is off too.
+          provenance: false
 
       # Gate before the signature: a fixable CRITICAL CVE in what was just
       # pushed fails the run here, so the image is never signed, and the
