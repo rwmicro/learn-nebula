@@ -138,7 +138,7 @@
     grid-template-areas: "tools tools tools" "date brand ." "nav nav nav";
     max-width: 75rem;
     margin-inline: auto;
-    padding: 0 1rem;
+    padding: 0;
   }
   html:root body:not(:has(.na-root, .graph-page)) .site-bar .site-bar-tools {
     justify-self: center;

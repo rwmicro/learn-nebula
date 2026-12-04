@@ -131,3 +131,16 @@ describe("chess play", () => {
     expect(svg).toContain("<line");
   });
 });
+
+describe("last games", () => {
+  it("keeps the three newest, drops what doesn't parse", async () => {
+    const { parseLast, pushLast } = await import("./chess-play");
+    expect(parseLast(null)).toEqual([]);
+    expect(parseLast("{")).toEqual([]);
+    const g = (t: number) => ({ t, level: "debutant", score: 1 as const, elo: 812, d: 12 });
+    let list = parseLast(JSON.stringify([g(1), { t: "x" }, { ...g(2), level: "nope" }]));
+    expect(list).toEqual([g(1)]);
+    for (const t of [2, 3, 4]) list = pushLast(list, g(t));
+    expect(list.map((x) => x.t)).toEqual([4, 3, 2]);
+  });
+});

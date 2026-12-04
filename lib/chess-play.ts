@@ -96,6 +96,50 @@ export function parseElo(raw: string | null): EloRecord {
   }
 }
 
+/** The last few games, newest first, for the setup screen's "Tes dernières
+ *  parties" (revue UI desktop 2026-12-04). Kept apart from the rating. */
+export const LAST_KEY = "gkChessLast";
+export const LAST_MAX = 3;
+
+export interface LastGame {
+  /** When it ended, in seconds. */
+  t: number;
+  /** The bot's level id (LEVELS). */
+  level: string;
+  score: 0 | 0.5 | 1;
+  /** The rating after the game and its change; null when unrated. */
+  elo: number | null;
+  d: number | null;
+}
+
+export function parseLast(raw: string | null): LastGame[] {
+  try {
+    const a = raw ? (JSON.parse(raw) as unknown) : null;
+    if (!Array.isArray(a)) return [];
+    const ok = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+    return a
+      .filter(
+        (g): g is LastGame =>
+          !!g &&
+          typeof g === "object" &&
+          ok((g as LastGame).t) &&
+          typeof (g as LastGame).level === "string" &&
+          LEVELS.some((l) => l.id === (g as LastGame).level) &&
+          [0, 0.5, 1].includes((g as LastGame).score) &&
+          ((g as LastGame).elo === null || ok((g as LastGame).elo)) &&
+          ((g as LastGame).d === null || ok((g as LastGame).d)),
+      )
+      .map((g) => ({ t: g.t, level: g.level, score: g.score, elo: g.elo, d: g.d }))
+      .slice(0, LAST_MAX);
+  } catch {
+    return [];
+  }
+}
+
+export function pushLast(list: readonly LastGame[], game: LastGame): LastGame[] {
+  return [game, ...list].slice(0, LAST_MAX);
+}
+
 /** The usual Elo update; K 40 for the first 20 games, then 20. `score` is
  *  1 (won), 0.5 (draw) or 0 (lost). */
 export function updateElo(rec: EloRecord, opponent: number, score: 0 | 0.5 | 1): EloRecord {

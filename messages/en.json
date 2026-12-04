@@ -2064,7 +2064,14 @@
     "endWin": "You won!",
     "endLoss": "You lost",
     "endDraw": "Draw",
-    "endClose": "Close"
+    "endClose": "Close",
+    "lastTitle": "Your last games",
+    "lastNone": "No game yet.",
+    "lastNoneText": "Your last three games will show here, with the opponent, the result and how your Elo moved.",
+    "lastWon": "Won",
+    "lastLost": "Lost",
+    "lastDraw": "Draw",
+    "lastUnrated": "unrated"
   },
   "chat": {
     "title": "Garden",

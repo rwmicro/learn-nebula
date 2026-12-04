@@ -2064,7 +2064,14 @@
     "endWin": "¡Victoria!",
     "endLoss": "Derrota",
     "endDraw": "Tablas",
-    "endClose": "Cerrar"
+    "endClose": "Cerrar",
+    "lastTitle": "Tus últimas partidas",
+    "lastNone": "Aún no hay partidas.",
+    "lastNoneText": "Aquí aparecerán tus tres últimas partidas, con el rival, el resultado y la evolución de tu Elo.",
+    "lastWon": "Ganada",
+    "lastLost": "Perdida",
+    "lastDraw": "Tablas",
+    "lastUnrated": "sin Elo"
   },
   "chat": {
     "title": "Jardín",

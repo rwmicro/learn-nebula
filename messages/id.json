@@ -2064,7 +2064,14 @@
     "endWin": "Menang!",
     "endLoss": "Kalah",
     "endDraw": "Remis",
-    "endClose": "Tutup"
+    "endClose": "Tutup",
+    "lastTitle": "Permainan terakhirmu",
+    "lastNone": "Belum ada permainan.",
+    "lastNoneText": "Tiga permainan terakhirmu akan tampil di sini, dengan lawan, hasil, dan perubahan Elo-mu.",
+    "lastWon": "Menang",
+    "lastLost": "Kalah",
+    "lastDraw": "Remis",
+    "lastUnrated": "tanpa Elo"
   },
   "chat": {
     "title": "Kebun",

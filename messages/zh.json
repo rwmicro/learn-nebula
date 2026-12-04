@@ -2064,7 +2064,14 @@
     "endWin": "胜利！",
     "endLoss": "失败",
     "endDraw": "和棋",
-    "endClose": "关闭"
+    "endClose": "关闭",
+    "lastTitle": "最近的对局",
+    "lastNone": "还没有对局。",
+    "lastNoneText": "这里会显示你最近的三局：对手、结果和 Elo 变化。",
+    "lastWon": "胜",
+    "lastLost": "负",
+    "lastDraw": "和",
+    "lastUnrated": "不计分"
   },
   "chat": {
     "title": "花园",

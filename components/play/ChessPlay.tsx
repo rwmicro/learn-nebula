@@ -36,7 +36,12 @@ import {
   type Level,
   type SavedGame,
   type Verdict,
+  LAST_KEY,
+  parseLast,
+  pushLast,
+  type LastGame,
 } from "@/lib/chess-play";
+import { SCENES_MORE } from "@/lib/deco-art";
 import { ChessBoard, PieceIcon } from "./ChessBoard";
 import { Engine, FULL_STRENGTH } from "./chess-engine";
 import { scrollMotion } from "@/lib/client/scroll-motion";
@@ -245,6 +250,7 @@ export function ChessPlay({ notes }: { notes: Notes }) {
 
   const [phase, setPhase] = useState<"setup" | "play" | "over">("setup");
   const [rec, setRec] = useState<EloRecord | null>(null);
+  const [last, setLast] = useState<LastGame[] | null>(null);
   const [prefs, setPrefs] = useState<ChessPrefs>({ eval: true, color: "w" });
   const [level, setLevel] = useState<Level>(LEVELS[1]);
   const [color, setColor] = useState<"w" | "b">("w");
@@ -281,6 +287,7 @@ export function ChessPlay({ notes }: { notes: Notes }) {
     setLevel(levelFor(r.elo));
     setPrefs(read(PREFS_KEY, parsePrefs));
     setSaved(read(GAME_KEY, parseSavedGame));
+    setLast(read(LAST_KEY, parseLast));
     return () => engine.current?.stop();
   }, []);
 
@@ -325,6 +332,15 @@ export function ChessPlay({ notes }: { notes: Notes }) {
     } catch {
       /* storage blocked */
     }
+    const games = pushLast(read(LAST_KEY, parseLast), {
+      t: Math.round(Date.now() / 1000),
+      level: levelRef.current.id,
+      score,
+      elo: delta === null ? null : after.elo,
+      d: delta,
+    });
+    write(LAST_KEY, games);
+    setLast(games);
     write(GAME_KEY, null);
     setSaved(null);
     setRec(after);
@@ -918,6 +934,36 @@ export function ChessPlay({ notes }: { notes: Notes }) {
           </button>
           {ready === "error" && <p className="chess-error">{tr("chess.error")}</p>}
         </div>
+        {/* The last three games, or a table waiting for its first. */}
+        {last && (
+          <section className="chess-last" aria-labelledby="chess-last-h">
+            <h2 id="chess-last-h">{tr("chess.lastTitle")}</h2>
+            {last.length === 0 ? (
+              <div className="chess-card chess-last-empty">
+                <div className="deco" dangerouslySetInnerHTML={{ __html: SCENES_MORE.duel }} />
+                <p>
+                  <b>{tr("chess.lastNone")}</b>
+                  {tr("chess.lastNoneText")}
+                </p>
+              </div>
+            ) : (
+              <ol className="chess-card chess-last-list">
+                {last.map((g) => (
+                  <li key={g.t} className={`is-${g.score === 1 ? "won" : g.score === 0 ? "lost" : "draw"}`}>
+                    <b>{tr(g.score === 1 ? "chess.lastWon" : g.score === 0 ? "chess.lastLost" : "chess.lastDraw")}</b>
+                    <span>Stockfish · {tr(`chess.lv_${g.level}`)}</span>
+                    <span className="chess-last-elo">
+                      {g.elo === null || g.d === null ? tr("chess.lastUnrated") : `${g.d >= 0 ? "+" : "−"}${Math.abs(g.d)} → ${g.elo}`}
+                    </span>
+                    <time dateTime={new Date(g.t * 1000).toISOString()}>
+                      {new Date(g.t * 1000).toLocaleDateString(locale, { day: "numeric", month: "short" })}
+                    </time>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+        )}
       </div>
     );
   }

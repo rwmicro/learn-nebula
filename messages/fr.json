@@ -2064,7 +2064,14 @@
     "endWin": "Victoire !",
     "endLoss": "Défaite",
     "endDraw": "Partie nulle",
-    "endClose": "Fermer"
+    "endClose": "Fermer",
+    "lastTitle": "Tes dernières parties",
+    "lastNone": "Aucune partie pour l’instant.",
+    "lastNoneText": "Tes trois dernières parties s’afficheront ici, avec l’adversaire, le résultat et l’évolution de ton Elo.",
+    "lastWon": "Gagnée",
+    "lastLost": "Perdue",
+    "lastDraw": "Nulle",
+    "lastUnrated": "sans Elo"
   },
   "chat": {
     "title": "Jardin",

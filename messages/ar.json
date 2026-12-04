@@ -2064,7 +2064,14 @@
     "endWin": "فوز!",
     "endLoss": "خسارة",
     "endDraw": "تعادل",
-    "endClose": "إغلاق"
+    "endClose": "إغلاق",
+    "lastTitle": "آخر مبارياتك",
+    "lastNone": "لا توجد مباريات بعد.",
+    "lastNoneText": "ستظهر هنا آخر ثلاث مباريات لك، مع الخصم والنتيجة وتغيّر تصنيف Elo.",
+    "lastWon": "فوز",
+    "lastLost": "خسارة",
+    "lastDraw": "تعادل",
+    "lastUnrated": "دون تصنيف"
   },
   "chat": {
     "title": "الحديقة",
