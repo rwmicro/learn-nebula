@@ -66,6 +66,10 @@ export function SiteBar() {
           <span className="site-bar-lang">
             <LangSwitcher compact />
           </span>
+          {/* From 1024px, the masthead's inline editions (site/site-bar-wide.css). */}
+          <span className="site-bar-langs">
+            <LangSwitcher />
+          </span>
           <span className="contents" dangerouslySetInnerHTML={{ __html: paletteButtonHtml() }} />
           <span className="contents" dangerouslySetInnerHTML={{ __html: themeToggleHtml() }} />
           <AccountChip />

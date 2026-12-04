@@ -182,29 +182,7 @@
   .pcd-colo div b { font: 500 30px var(--serif); color: var(--ink); margin-left: 18px; }
 }
 
-/* The bar's own container query folds the links under 900px, which it is
-   up to a 1440px window here: they stay, smaller, and the search keeps only
-   its icon. Up to 1680px, since a signed-in reader's tools (cards due, coins)
-   pushed Jouer and Parler onto a second line at about 1590px (an iPad
-   window, 5 Nov 2026). */
-@media (min-width: 1024px) and (max-width: 1679px) {
-  body:has(.pcd) .site-bar-nav { display: block !important; flex: 1; min-width: 0; }
-  body:has(.pcd) .site-bar-menu { display: none !important; }
-  /* One line, never two: with a reader signed in (cards due, coins) the
-     tools take 300px more. */
-  body:has(.pcd) .site-bar-nav ul { gap: 12px; flex-wrap: nowrap; }
-  body:has(.pcd) .site-bar-nav a { font-size: 11px; letter-spacing: .1em; white-space: nowrap; }
-  body:has(.pcd) .site-bar .palette-kbd,
-  body:has(.pcd) .site-bar .palette-btn-label { display: none; }
-  body:has(.pcd) .site-bar .palette-btn[data-palette-open] { min-width: 0; width: 42px; padding: 0; justify-content: center; }
-}
 @media (min-width: 1024px) and (max-width: 1279px) {
-  /* Too narrow for the blackletter name and six links beside a signed-in
-     reader's tools: the bar's own linocut logo stands in for it. */
-  body:has(.pcd) .site-bar-brand .site-bar-logo { width: 30px; height: 30px; }
-  body:has(.pcd):not(:has(.na-chrome)) .site-bar { padding-left: 48px; }
-  body:has(.pcd) .site-bar-brand { display: flex; flex: none; margin-right: 18px; }
-  body:has(.pcd) .site-bar-brand :is(span, .site-bar-page) { display: none; }
   .pcd-room { grid-template-columns: 240px minmax(0, 1fr); gap: 30px; }
   .pcd-langs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .pcd-time { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -223,19 +201,6 @@
   :root:not([data-theme="light"]) .pcd-time .dice { background: #2a241c; border-color: #3a332a; color: var(--ink); }
   :root:not([data-theme="light"]) .pcd-seal { box-shadow: 0 0 0 3px var(--paper), 0 0 0 4px #c9503e; }
   :root:not([data-theme="light"]) .pcd-shelf-k { color: #b08a3e; }
-}
-
-/* The bandeau (global.css, from 1024px) on paper, first visit or not.
-   Prefixed html:root, so they outweigh global.css's bandeau rules in
-   either order. */
-@media (min-width: 1024px) {
-  html:root body:has(.pcd) .site-bar { padding: 4px 0 0; }
-  /* The same width as on every other page (global.css: min(75rem, 100vw -
-     4rem)), over the picture: full width with 48 px gutters here, the name,
-     links and tools jumped sideways on the way in and out of /parcours/. */
-  html:root body:has(.pcd) .site-bar-inner { max-width: min(75rem, calc(100vw - 4rem)); margin-inline: auto; }
-  html:root body:has(.pcd) .site-bar .site-bar-brand { display: inline-flex; margin: 0; }
-  html:root body:has(.pcd) .site-bar .site-bar-brand .site-bar-name { display: inline; }
 }
 
 /* The dice's button (ParcoursDeskBits' DeskDice), on its dark card. */
