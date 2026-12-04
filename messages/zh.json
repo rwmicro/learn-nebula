@@ -1337,7 +1337,8 @@
     "wordRepeat": "在笔记中跟读",
     "numbersText": "笔记、路线、语言",
     "cardsToday": "{n} 张卡片",
-    "cardsToday1": "1 张卡片"
+    "cardsToday1": "1 张卡片",
+    "streakOne": "天连续"
   },
   "noteApp": {
     "back": "返回",
@@ -1426,7 +1427,9 @@
     "disciplines": "学科",
     "notes1": "1 篇笔记",
     "notesN": "{n} 篇笔记",
-    "bedAria": "本周花盆：七天中 {n} 天活跃"
+    "bedAria": "本周花盆：七天中 {n} 天活跃",
+    "statDay": "活跃天数",
+    "statJalon": "里程碑"
   },
   "rs": {
     "close": "关闭复习",
@@ -1957,7 +1960,8 @@
     "count": "{n}/{total}",
     "already": "已达成：{what}",
     "stepsLabel": "阶段",
-    "steps": "阶段：{list}。已达成 {n} 个。"
+    "steps": "阶段：{list}。已达成 {n} 个。",
+    "got": "已达成"
   },
   "chess": {
     "title": "下国际象棋",

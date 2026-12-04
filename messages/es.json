@@ -1337,7 +1337,8 @@
     "wordRepeat": "Repetirla en la ficha",
     "numbersText": "Notas, recorridos, idiomas",
     "cardsToday": "{n} tarjetas",
-    "cardsToday1": "1 tarjeta"
+    "cardsToday1": "1 tarjeta",
+    "streakOne": "día seguido"
   },
   "noteApp": {
     "back": "Volver",
@@ -1426,7 +1427,9 @@
     "disciplines": "Disciplinas",
     "notes1": "1 nota",
     "notesN": "{n} notas",
-    "bedAria": "Esta semana en macetas: {n} días activos de siete"
+    "bedAria": "Esta semana en macetas: {n} días activos de siete",
+    "statDay": "día activo",
+    "statJalon": "hito"
   },
   "rs": {
     "close": "Cerrar la sesión",
@@ -1957,7 +1960,8 @@
     "count": "{n} de {total}",
     "already": "Ya: {what}",
     "stepsLabel": "Niveles",
-    "steps": "Niveles: {list}. {n} alcanzado(s)."
+    "steps": "Niveles: {list}. {n} alcanzado(s).",
+    "got": "Alcanzado"
   },
   "chess": {
     "title": "Jugar al ajedrez",

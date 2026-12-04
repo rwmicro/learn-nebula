@@ -1337,7 +1337,8 @@
     "wordRepeat": "Practise it in the note",
     "numbersText": "Notes, paths, languages",
     "cardsToday": "{n} cards",
-    "cardsToday1": "1 card"
+    "cardsToday1": "1 card",
+    "streakOne": "day in a row"
   },
   "noteApp": {
     "back": "Back",
@@ -1426,7 +1427,9 @@
     "disciplines": "Disciplines",
     "notes1": "1 note",
     "notesN": "{n} notes",
-    "bedAria": "This week in pots: {n} active days out of seven"
+    "bedAria": "This week in pots: {n} active days out of seven",
+    "statDay": "active day",
+    "statJalon": "milestone"
   },
   "rs": {
     "close": "Close the session",
@@ -1957,7 +1960,8 @@
     "count": "{n} of {total}",
     "already": "Already: {what}",
     "stepsLabel": "Steps",
-    "steps": "Steps: {list}. {n} reached."
+    "steps": "Steps: {list}. {n} reached.",
+    "got": "Reached"
   },
   "chess": {
     "title": "Play chess",

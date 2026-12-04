@@ -220,7 +220,12 @@ export function MoiPhone() {
       <header className="moi-top">
         <div>
           <p className="moi-kick">{tr("moi.kicker")}</p>
-          <h1>{tr("moi.title")}</h1>
+          {/* "Moi" in the phone's tab bar; on a computer the page is the
+              menu's "Ma progression" (phone/moi.css shows one). */}
+          <h1>
+            <span className="moi-h1-phone">{tr("moi.title")}</span>
+            <span className="moi-h1-desk">{tr("progression.title")}</span>
+          </h1>
         </div>
         <div className="moi-top-r">
           {account === "in" && hint.coins != null && (
@@ -255,7 +260,7 @@ export function MoiPhone() {
                 </svg>
               </b>
               <small>
-                {tr("dash.streak")}
+                {tr(run <= 1 ? "dash.streakOne" : "dash.streak")}
                 {best > run && <> · {tr("moi.record", { n: best })}</>}
               </small>
             </a>
@@ -312,11 +317,11 @@ export function MoiPhone() {
             </a>
             <div>
               <b>{allActive}</b>
-              <small>{tr("moi.statDays")}</small>
+              <small>{tr(allActive <= 1 ? "moi.statDay" : "moi.statDays")}</small>
             </div>
             <div>
               <b>{jalonsReached}</b>
-              <small>{tr("moi.statJalons")}</small>
+              <small>{tr(jalonsReached <= 1 ? "moi.statJalon" : "moi.statJalons")}</small>
             </div>
           </div>
         )}
@@ -334,6 +339,9 @@ export function MoiPhone() {
         </div>
       ) : (
         <>
+          {/* The week's words and what to do next: beside the bed from
+              1024px (progression.css), in the flow on a phone. */}
+          <div className="moi-aside">
           <p className="moi-say">
             {weekLine} {tr(potLine)}
           </p>
@@ -364,9 +372,10 @@ export function MoiPhone() {
               <span className="moi-do-btn">{tr("moi.review")}</span>
             </a>
           )}
+          </div>
 
           {jalons && (
-            <section aria-labelledby="moi-jalons">
+            <section className="moi-jalons" aria-labelledby="moi-jalons">
               <div className="moi-row-h">
                 <h2 className="moi-h" id="moi-jalons">
                   {tr("jalons.title")}
@@ -377,6 +386,7 @@ export function MoiPhone() {
             </section>
           )}
 
+          <div className="moi-seasons">
           <div className="moi-row-h">
             <h2 className="moi-h">{tr("moi.seasons")}</h2>
             <span>{tr("moi.weeks", { n: 12 })}</span>
@@ -394,9 +404,10 @@ export function MoiPhone() {
             </div>
             <p className="moi-cal-foot">{tr("moi.bloomDays", { n: activeDays })}</p>
           </div>
+          </div>
 
           {growing.length > 0 && (
-            <>
+            <div className="moi-growing">
               <div className="moi-row-h">
                 <h2 className="moi-h">{tr("moi.growing")}</h2>
                 <a className="moi-row-link" href="/disciplines/">
@@ -404,15 +415,15 @@ export function MoiPhone() {
                 </a>
               </div>
               <Growing rows={growing} tr={tr} />
-            </>
+            </div>
           )}
         </>
       )}
 
-      <h2 className="moi-h" id="moi-reglages">
+      <h2 className="moi-h moi-settings-h" id="moi-reglages">
         {tr("settings.title")}
       </h2>
-      <div className="moi-card moi-list">
+      <div className="moi-card moi-list moi-settings">
         {account !== "off" && (
           <a className="moi-set moi-set--btn" href="/compte/">
             <i className="moi-set-ico" aria-hidden="true">

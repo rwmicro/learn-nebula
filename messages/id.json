@@ -1337,7 +1337,8 @@
     "wordRepeat": "Ulangi di catatan",
     "numbersText": "Catatan, jalur, bahasa",
     "cardsToday": "{n} kartu",
-    "cardsToday1": "1 kartu"
+    "cardsToday1": "1 kartu",
+    "streakOne": "hari berturut-turut"
   },
   "noteApp": {
     "back": "Kembali",
@@ -1426,7 +1427,9 @@
     "disciplines": "Disiplin",
     "notes1": "1 catatan",
     "notesN": "{n} catatan",
-    "bedAria": "Minggu ini dalam pot: {n} hari aktif dari tujuh"
+    "bedAria": "Minggu ini dalam pot: {n} hari aktif dari tujuh",
+    "statDay": "hari aktif",
+    "statJalon": "pencapaian"
   },
   "rs": {
     "close": "Tutup sesi",
@@ -1957,7 +1960,8 @@
     "count": "{n} dari {total}",
     "already": "Sudah: {what}",
     "stepsLabel": "Tahap",
-    "steps": "Tahap: {list}. {n} tercapai."
+    "steps": "Tahap: {list}. {n} tercapai.",
+    "got": "Tercapai"
   },
   "chess": {
     "title": "Main catur",

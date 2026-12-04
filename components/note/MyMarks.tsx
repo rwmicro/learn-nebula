@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { SCENES_MORE } from "@/lib/deco-art";
 import { t } from "@/lib/i18n";
 import { useLocale } from "@/lib/client/use-locale";
 import { ActivityCalendar } from "@/components/progress/ActivityCalendar";
@@ -58,7 +59,12 @@ export function MyMarks() {
         <h2 id="marks-bm" className="progression-h2">
           {tr("bookmarksTitle")}
         </h2>
-        {bm && bm.length === 0 && <p className="progression-muted">{tr("bookmarksEmpty")}</p>}
+        {bm && bm.length === 0 && (
+          <>
+            <div className="progression-empty-scene deco" dangerouslySetInnerHTML={{ __html: SCENES_MORE.later }} />
+            <p className="progression-muted">{tr("bookmarksEmpty")}</p>
+          </>
+        )}
         {bm && bm.length > 0 && (
           <ul className="marks-list">
             {bm.map((b) => (
@@ -86,7 +92,12 @@ export function MyMarks() {
         <h2 id="marks-hl" className="progression-h2">
           {tr("highlightsTitle")}
         </h2>
-        {hl && hl.length === 0 && <p className="progression-muted">{tr("highlightsEmpty")}</p>}
+        {hl && hl.length === 0 && (
+          <>
+            <div className="progression-empty-scene deco" dangerouslySetInnerHTML={{ __html: SCENES_MORE.highlight }} />
+            <p className="progression-muted">{tr("highlightsEmpty")}</p>
+          </>
+        )}
         {hl && hl.length > 0 && (
           <ul className="marks-hl">
             {hl.map((h) => (

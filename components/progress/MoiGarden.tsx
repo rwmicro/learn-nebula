@@ -104,8 +104,25 @@ export function MilestoneBadges({ rows, tr }: { rows: MilestoneRow[]; tr: Tr }) 
     const n = r.next ?? r.reached[r.reached.length - 1];
     return tr(n === 1 && r.kind === "read" ? "jalons.read1" : `jalons.${r.kind}`, { n });
   };
+  // A step already reached stays on show, first, beside the next ones: the
+  // row only told what was still ahead.
+  const earned = rows.filter((r) => r.next !== null && r.reached.length > 0);
   return (
     <ul className="moi-badges">
+      {earned.map((r) => {
+        const n = r.reached[r.reached.length - 1];
+        return (
+          <li key={`got-${r.kind}`} className="got moi-badge-earned">
+            <span className={`moi-badge moi-badge--${r.kind}`} style={{ "--p": "100%" } as CSSProperties} aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="m5 12.5 4.5 4.5L19 7.5" />
+              </svg>
+            </span>
+            <b>{tr(n === 1 && r.kind === "read" ? "jalons.read1" : `jalons.${r.kind}`, { n })}</b>
+            <small>{tr("jalons.got")}</small>
+          </li>
+        );
+      })}
       {rows.map((r) => {
         const done = r.next === null;
         const started = r.value > r.from || r.reached.length > 0;

@@ -1337,7 +1337,8 @@
     "wordRepeat": "Répéter dans la fiche",
     "numbersText": "Notes, parcours, langues",
     "cardsToday": "{n} cartes",
-    "cardsToday1": "1 carte"
+    "cardsToday1": "1 carte",
+    "streakOne": "jour d’affilée"
   },
   "noteApp": {
     "back": "Retour",
@@ -1426,7 +1427,9 @@
     "disciplines": "Disciplines",
     "notes1": "1 note",
     "notesN": "{n} notes",
-    "bedAria": "Cette semaine en pots : {n} jours actifs sur sept"
+    "bedAria": "Cette semaine en pots : {n} jours actifs sur sept",
+    "statDay": "jour actif",
+    "statJalon": "jalon"
   },
   "rs": {
     "close": "Fermer la séance",
@@ -1957,7 +1960,8 @@
     "count": "{n} sur {total}",
     "already": "Déjà : {what}",
     "stepsLabel": "Paliers",
-    "steps": "Paliers : {list}. {n} atteint(s)."
+    "steps": "Paliers : {list}. {n} atteint(s).",
+    "got": "Atteint"
   },
   "chess": {
     "title": "Jouer aux échecs",
