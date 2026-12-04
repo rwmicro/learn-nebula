@@ -222,7 +222,7 @@
   }
   .pcd-shelf-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 40px; }
   .pcd-shelf-k { margin: 0; font: 700 12.5px var(--font-caps); letter-spacing: .18em; text-transform: uppercase; color: #8a6a2c; }
-  .pcd-shelf h1 { margin: 8px 0 0; font: 400 clamp(40px, 3.6vw, 54px)/1.02 var(--serif); letter-spacing: -.01em; }
+  .pcd-shelf h1 { margin: 8px 0 0; font: var(--title-page); letter-spacing: -.01em; }
   .pcd-shelf h1 em { font-style: italic; color: #a5552e; }
   .pcd-shelf-x { max-width: 34rem; margin: 12px 0 0; font: italic 400 17px/1.5 var(--serif); color: var(--muted); }
   .pcd-shelf-q { flex: none; width: 340px; padding-bottom: 6px; }
