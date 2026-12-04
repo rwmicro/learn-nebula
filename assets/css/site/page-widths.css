@@ -38,6 +38,6 @@
   /* Signed in, /compte/ pairs its cards (account.css): wider too. The
      sign-in form and the "off" card keep the text measure. */
   html body main.acct-page.acct-page:has(> .acct) {
-    max-width: 68rem;
+    max-width: 75rem;
   }
 }

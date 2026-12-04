@@ -1971,7 +1971,8 @@
     "already": "Sudah: {what}",
     "stepsLabel": "Tahap",
     "steps": "Tahap: {list}. {n} tercapai.",
-    "got": "Tercapai"
+    "got": "Tercapai",
+    "left": "kurang {n}"
   },
   "chess": {
     "title": "Main catur",
@@ -2845,7 +2846,7 @@
     "micError": "Mikrofon berhenti ({e}). Periksa apakah situs boleh memakai mikrofon, atau ketik jawabanmu.",
     "heroKicker": "Bicara · teman bicara bersuara",
     "exprOfDay": "Ungkapan hari ini",
-    "thisWeek": "Percakapanmu, 7 hari",
+    "thisWeek": "Percakapanmu minggu ini",
     "thisWeekN": "{n} adegan",
     "soonLang": {
       "roumain": "Bahasa Rumania",

@@ -1054,3 +1054,22 @@
 html body:has(.graph-page) > footer.site-foot.gf {
   display: none;
 }
+
+/* From 1100px the corner overlays line up with the site bar's frame
+   (75rem, centred), not the screen's edges (revue UI desktop 2026-12-04). */
+@media (min-width: 1100px) {
+  .graph-page {
+    --cg-edge: max(1rem, calc(50vw - 37.5rem));
+  }
+  .graph-page .cg-intro,
+  .graph-page .graph-hint-desktop {
+    left: var(--cg-edge);
+  }
+  .graph-page .cg-intro {
+    padding-left: 0.8rem;
+  }
+  .graph-page .cg-locate,
+  .graph-page .cg-panel {
+    right: var(--cg-edge);
+  }
+}

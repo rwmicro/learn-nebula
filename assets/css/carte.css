@@ -306,3 +306,18 @@
     display: none;
   }
 }
+
+/* From 1100px the countries fill the page's width in two columns (revue UI
+   desktop 2026-12-04); the sort keeps working, grid items take `order` as
+   flex ones did. */
+@media (min-width: 1100px) {
+  html body .carte-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 3rem;
+    max-width: none;
+  }
+  .carte-list > .carte-region {
+    grid-column: 1 / -1;
+  }
+}

@@ -1971,7 +1971,8 @@
     "already": "Already: {what}",
     "stepsLabel": "Steps",
     "steps": "Steps: {list}. {n} reached.",
-    "got": "Reached"
+    "got": "Reached",
+    "left": "{n} to go"
   },
   "chess": {
     "title": "Play chess",
@@ -2845,7 +2846,7 @@
     "micError": "The microphone stopped ({e}). Check that the site may use the microphone, or type your answer.",
     "heroKicker": "Speak · a partner, out loud",
     "exprOfDay": "Expression of the day",
-    "thisWeek": "Your talks, last 7 days",
+    "thisWeek": "Your talks this week",
     "thisWeekN": "{n} scenes",
     "soonLang": {
       "roumain": "Romanian",

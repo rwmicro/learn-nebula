@@ -1971,7 +1971,8 @@
     "already": "已达成：{what}",
     "stepsLabel": "阶段",
     "steps": "阶段：{list}。已达成 {n} 个。",
-    "got": "已达成"
+    "got": "已达成",
+    "left": "还差 {n}"
   },
   "chess": {
     "title": "下国际象棋",
@@ -2845,7 +2846,7 @@
     "micError": "麦克风已停止（{e}）。请检查网站是否有使用麦克风的权限，或直接输入你的回答。",
     "heroKicker": "口语 · 大声对话的伙伴",
     "exprOfDay": "每日一句",
-    "thisWeek": "你的对话，近 7 天",
+    "thisWeek": "你本周的对话",
     "thisWeekN": "{n} 个场景",
     "soonLang": {
       "roumain": "罗马尼亚语",

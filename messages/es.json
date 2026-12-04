@@ -1971,7 +1971,8 @@
     "already": "Ya: {what}",
     "stepsLabel": "Niveles",
     "steps": "Niveles: {list}. {n} alcanzado(s).",
-    "got": "Alcanzado"
+    "got": "Alcanzado",
+    "left": "faltan {n}"
   },
   "chess": {
     "title": "Jugar al ajedrez",
@@ -2845,7 +2846,7 @@
     "micError": "El micrófono se detuvo ({e}). Comprueba que el sitio puede usar el micrófono, o escribe tu respuesta.",
     "heroKicker": "Hablar · un compañero en voz alta",
     "exprOfDay": "Expresión del día",
-    "thisWeek": "Tus conversaciones, 7 días",
+    "thisWeek": "Tus conversaciones esta semana",
     "thisWeekN": "{n} escenas",
     "soonLang": {
       "roumain": "Rumano",

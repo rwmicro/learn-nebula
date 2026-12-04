@@ -6,7 +6,9 @@ import { useLocale } from "@/lib/client/use-locale";
 import { calendarDays, loadActivity } from "@/lib/personal";
 import { loadStore } from "@/lib/reading-progress";
 import { NOTE_PREFIX, parseNoteDeck } from "@/lib/note-quiz";
-import { STEPS, disciplinesOf, longestRun, milestones, type MilestoneRow } from "@/lib/milestones";
+import { STEPS, byProximity, disciplinesOf, longestRun, milestones, progressToNext, type MilestoneRow } from "@/lib/milestones";
+import { MilestoneBadges } from "@/components/progress/MoiGarden";
+import { SCENES_MORE } from "@/lib/deco-art";
 
 // "Jalons" (/compte/ and Moi): a few milestones from this browser's records
 // (lib/milestones.ts), each kind as one row titled by the milestone ahead,
@@ -43,7 +45,7 @@ export const MILESTONE_ICON: Record<MilestoneRow["kind"], string> = {
   disciplines: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z",
 };
 
-export function Milestones({ className = "" }: { className?: string }) {
+export function Milestones({ className = "", badges = false }: { className?: string; badges?: boolean }) {
   const locale = useLocale();
   const tr = (k: string, v?: Record<string, string | number>) => t(k, v, locale);
   const [rows, setRows] = useState<MilestoneRow[] | null>(null);
@@ -66,6 +68,33 @@ export function Milestones({ className = "" }: { className?: string }) {
   if (!rows) return null;
   const label = (r: MilestoneRow, n: number) =>
     tr(n === 1 && r.kind === "read" ? "jalons.read1" : `jalons.${r.kind}`, { n });
+  if (badges) {
+    // Moi's rings (components/progress/MoiGarden.tsx), then the closest
+    // milestone ahead with what's left (revue UI desktop 2026-12-04).
+    const ordered = byProximity(rows);
+    const next = ordered.find((r) => r.next !== null);
+    return (
+      <section className={`jalons jalons--badges ${className}`} aria-labelledby="jalons-h" data-pagefind-ignore>
+        <h2 id="jalons-h" className="jalons-h">
+          {tr("jalons.title")}
+        </h2>
+        <MilestoneBadges rows={ordered} tr={tr} />
+        {next && next.next !== null && (
+          <div className="jalons-next">
+            <span className="jalons-next-tx">
+              <small>{tr("jalons.closest")}</small>
+              <b>{label(next, next.next)}</b>
+              <span>{tr("jalons.left", { n: next.next - next.value })}</span>
+              <i aria-hidden="true">
+                <em style={{ width: `${Math.round(100 * progressToNext(next))}%` }} />
+              </i>
+            </span>
+            <span className="jalons-next-scene deco" dangerouslySetInnerHTML={{ __html: SCENES_MORE.later }} />
+          </div>
+        )}
+      </section>
+    );
+  }
   return (
     <section className={`jalons ${className}`} aria-labelledby="jalons-h" data-pagefind-ignore>
       <h2 id="jalons-h" className="jalons-h">

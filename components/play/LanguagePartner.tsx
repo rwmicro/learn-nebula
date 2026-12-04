@@ -747,14 +747,17 @@ export function LanguagePartner({ notes }: { notes: Partial<Record<PartnerLang, 
 
   // From 1024px: the band's first exchange (the scene's first two lines),
   // an expression of the day from all the language's scenes, and the
-  // conversations of the last seven days.
+  // conversations of this week.
   const heroLines = data.scenes[scene === "libre" ? "cafe" : scene].exprs;
   const allExprs = SCENE_IDS.flatMap((s) => data.scenes[s].exprs);
   const dayExpr = today ? allExprs[Math.floor(Date.parse(today) / 86_400_000) % allExprs.length] : null;
   const weekDays: string[] = [];
   const weekly: number[] = [];
-  for (let i = 6; i >= 0; i--) {
-    const d = today ? new Date(Date.parse(today) - i * 86_400_000) : null;
+  // Monday to Sunday of this week, as on Défis and the home (it was the
+  // last seven days, so the letters started on a different day each time).
+  const monday = today ? Date.parse(today) - ((new Date(Date.parse(today)).getUTCDay() + 6) % 7) * 86_400_000 : 0;
+  for (let i = 0; i < 7; i++) {
+    const d = today ? new Date(monday + i * 86_400_000) : null;
     const key = d?.toISOString().slice(0, 10);
     weekDays.push(d ? d.toLocaleDateString(locale, { weekday: "narrow", timeZone: "UTC" }) : "");
     weekly.push(key ? history.filter((r) => r.at.slice(0, 10) === key).length : 0);

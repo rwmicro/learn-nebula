@@ -1085,10 +1085,10 @@
     "less": "Voir moins"
   },
   "streak": {
-    "days": "jours de suite",
+    "days": "jours d’affilée",
     "best": "record",
     "freezes": "gels de série",
-    "daysOne": "jour de suite",
+    "daysOne": "jour d’affilée",
     "freezesOne": "gel de série",
     "nextAria": "Progression vers la série de {m} jours",
     "goal": "Série de {m} jours : +{bonus} pièces",
@@ -1971,7 +1971,8 @@
     "already": "Déjà : {what}",
     "stepsLabel": "Paliers",
     "steps": "Paliers : {list}. {n} atteint(s).",
-    "got": "Atteint"
+    "got": "Atteint",
+    "left": "encore {n}"
   },
   "chess": {
     "title": "Jouer aux échecs",
@@ -2845,7 +2846,7 @@
     "micError": "Le micro s'est arrêté ({e}). Vérifie que le site a le droit d'utiliser le micro, ou écris ta réponse.",
     "heroKicker": "Parler · un partenaire à voix haute",
     "exprOfDay": "Expression du jour",
-    "thisWeek": "Tes conversations, 7 jours",
+    "thisWeek": "Tes conversations cette semaine",
     "thisWeekN": "{n} scènes",
     "soonLang": {
       "roumain": "Roumain",
