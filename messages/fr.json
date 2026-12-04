@@ -1821,7 +1821,16 @@
       "tandemText": "Un appel audio avec un ami, sur invitation, pour lire et faire répéter les phrases de cette note.",
       "tandem": "Lancer un tandem"
     },
-    "chairTitle": "Une chaise attend l’autre personne"
+    "chairTitle": "Une chaise attend l’autre personne",
+    "howTitle": "Comment ça marche",
+    "how1": "Lance un tandem",
+    "how1Sub": "Le site crée une salle et te donne un lien.",
+    "how2": "Envoie le lien",
+    "how2Sub": "Ton partenaire l’ouvre sur son appareil, sans compte.",
+    "how3": "Lisez la même phrase",
+    "how3Sub": "À tour de rôle, l’autre écoute et fait répéter.",
+    "how4": "Ou défie quelqu’un sur une note",
+    "how4Sub": "« Défier quelqu’un » apparaît sous les notes qui ont au moins deux questions à choix."
   },
   "duel": {
     "title": "Duel",

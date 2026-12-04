@@ -1821,7 +1821,16 @@
       "tandemText": "An audio call with a friend, by invitation only, to read and practise this note's phrases.",
       "tandem": "Start a tandem"
     },
-    "chairTitle": "A chair is waiting for the other one"
+    "chairTitle": "A chair is waiting for the other one",
+    "howTitle": "How it works",
+    "how1": "Start a tandem",
+    "how1Sub": "The site opens a room and gives you a link.",
+    "how2": "Send the link",
+    "how2Sub": "Your partner opens it on their device, no account needed.",
+    "how3": "Read the same sentence",
+    "how3Sub": "Taking turns, the other listens and asks for it again.",
+    "how4": "Or challenge someone on a note",
+    "how4Sub": "“Challenge someone” shows under notes with at least two multiple-choice questions."
   },
   "duel": {
     "title": "Duel",

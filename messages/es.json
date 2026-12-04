@@ -1821,7 +1821,16 @@
       "tandemText": "Una llamada de audio con un amigo, solo por invitación, para leer y hacer repetir las frases de esta nota.",
       "tandem": "Iniciar un tándem"
     },
-    "chairTitle": "Una silla espera a la otra persona"
+    "chairTitle": "Una silla espera a la otra persona",
+    "howTitle": "Cómo funciona",
+    "how1": "Empieza un tándem",
+    "how1Sub": "El sitio crea una sala y te da un enlace.",
+    "how2": "Envía el enlace",
+    "how2Sub": "Tu compañero lo abre en su dispositivo, sin cuenta.",
+    "how3": "Leed la misma frase",
+    "how3Sub": "Por turnos, el otro escucha y hace repetir.",
+    "how4": "O reta a alguien sobre una nota",
+    "how4Sub": "«Retar a alguien» aparece bajo las notas con al menos dos preguntas de opción."
   },
   "duel": {
     "title": "Duelo",

@@ -1821,7 +1821,16 @@
       "tandemText": "Panggilan suara dengan seorang teman, hanya lewat undangan, untuk membaca dan melatih frasa-frasa catatan ini.",
       "tandem": "Mulai tandem"
     },
-    "chairTitle": "Sebuah kursi menunggu yang lain"
+    "chairTitle": "Sebuah kursi menunggu yang lain",
+    "howTitle": "Cara kerjanya",
+    "how1": "Mulai tandem",
+    "how1Sub": "Situs membuat ruang dan memberimu tautan.",
+    "how2": "Kirim tautannya",
+    "how2Sub": "Partnermu membukanya di perangkatnya, tanpa akun.",
+    "how3": "Baca kalimat yang sama",
+    "how3Sub": "Bergantian, yang lain mendengarkan dan meminta mengulang.",
+    "how4": "Atau tantang seseorang di sebuah catatan",
+    "how4Sub": "“Tantang seseorang” muncul di bawah catatan yang punya minimal dua soal pilihan."
   },
   "duel": {
     "title": "Duel",

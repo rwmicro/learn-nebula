@@ -332,3 +332,15 @@
     color: var(--ink);
   }
 }
+
+/* From 1100px, at the masthead's width: the three lists side by side
+   (revue UI desktop 2026-12-04). */
+@media (min-width: 1100px) {
+  .jardin-cols {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 3rem;
+  }
+  .jardin-side {
+    display: contents;
+  }
+}

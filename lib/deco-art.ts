@@ -173,14 +173,6 @@ export const SCENES_MORE = {
       sprout(120, 98, 22, 0.8) +
       `<path d="M88 98V66c0-22 14-36 32-36s32 14 32 36v32" fill="var(--deco-card)" fill-opacity=".35" stroke="var(--f2)" stroke-width="3"/><path d="M84 98h72" stroke="var(--f0)" stroke-width="4" stroke-linecap="round"/><circle cx="120" cy="26" r="5" fill="var(--f2)"/><path d="M100 54c2-8 8-14 14-16" stroke="var(--deco-card)" stroke-width="3" stroke-linecap="round" fill="none"/>`,
   ),
-  /** Duel / tandem: two chairs at a chess table. */
-  duel: svg(
-    "0 0 320 160",
-    `<path d="M20 148c40-14 240-14 280 0z" fill="var(--ground)"/><rect x="118" y="84" width="84" height="8" rx="3" fill="var(--f0)"/><rect x="156" y="92" width="8" height="48" rx="2" fill="var(--f0)"/>` +
-      `<g transform="translate(136 64)">${[0, 1, 2, 3].map((i) => `<rect x="${i * 12}" y="${i % 2 ? 8 : 0}" width="12" height="8" fill="var(--f2)"/><rect x="${i * 12}" y="${i % 2 ? 0 : 8}" width="12" height="8" fill="var(--f3)"/>`).join("")}<rect y="16" width="48" height="4" fill="var(--f1)"/></g>` +
-      `<g transform="translate(70 60)" fill="var(--f1)"><rect width="8" height="80" rx="3"/><rect y="40" width="40" height="8" rx="3"/><rect x="32" y="44" width="6" height="36" rx="2"/></g>` +
-      `<g transform="translate(212 60)" fill="var(--f2)"><rect x="32" width="8" height="80" rx="3"/><rect y="40" width="40" height="8" rx="3"/><rect x="2" y="44" width="6" height="36" rx="2"/></g>`,
-  ),
 };
 
 /** The month's challenge: a trellis, one storey per path to finish, the vine

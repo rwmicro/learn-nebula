@@ -83,6 +83,8 @@ export function Frise({ entries, before }: { entries: TimelineEntry[]; before?: 
               </label>
             ))}
           </div>
+          {/* Two columns from 1100px (frise.css). */}
+          <div className="frise-body">
           {eras.map((era) => (
             <section
               key={era.id}
@@ -171,6 +173,7 @@ export function Frise({ entries, before }: { entries: TimelineEntry[]; before?: 
               </ol>
             </section>
           ))}
+          </div>
         </>
       )}
     </main>

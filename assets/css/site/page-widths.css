@@ -28,6 +28,13 @@
   html body main.progression.progression {
     max-width: 75rem;
   }
+  /* The masthead's width too, the text kept short by columns: the frise's
+     periods in two (frise.css), the garden's three lists side by side
+     (jardin.css). */
+  html body main.frise-page.frise-page,
+  html body main.jardin-page.jardin-page {
+    max-width: 75rem;
+  }
   /* Signed in, /compte/ pairs its cards (account.css): wider too. The
      sign-in form and the "off" card keep the text measure. */
   html body main.acct-page.acct-page:has(> .acct) {

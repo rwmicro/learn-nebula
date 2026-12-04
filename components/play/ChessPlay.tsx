@@ -41,7 +41,7 @@ import {
   pushLast,
   type LastGame,
 } from "@/lib/chess-play";
-import { SCENES_MORE } from "@/lib/deco-art";
+import { SCENES } from "@/lib/deco-art";
 import { ChessBoard, PieceIcon } from "./ChessBoard";
 import { Engine, FULL_STRENGTH } from "./chess-engine";
 import { scrollMotion } from "@/lib/client/scroll-motion";
@@ -940,7 +940,7 @@ export function ChessPlay({ notes }: { notes: Notes }) {
             <h2 id="chess-last-h">{tr("chess.lastTitle")}</h2>
             {last.length === 0 ? (
               <div className="chess-card chess-last-empty">
-                <div className="deco" dangerouslySetInnerHTML={{ __html: SCENES_MORE.duel }} />
+                <div className="deco" dangerouslySetInnerHTML={{ __html: SCENES.duel }} />
                 <p>
                   <b>{tr("chess.lastNone")}</b>
                   {tr("chess.lastNoneText")}
