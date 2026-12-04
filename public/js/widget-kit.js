@@ -271,9 +271,11 @@ function withGoals(node, goals, ctx, key) {
  * Mounts every `.widget[data-widget]` whose name is in `builders`, the same
  * way widgets.js does: parse data-props, replace the fallback, mark live.
  * A widget that throws leaves its fallback line in place. A builder that
- * reports its state (third argument, ctx.report) can carry goals.
+ * reports its state (third argument, ctx.report) can carry goals. With
+ * `planche` ({ label, titles }), the figures named in `titles` are drawn as
+ * Planche plates.
  */
-export function mount(builders) {
+export function mount(builders, planche) {
   let index = 0;
   for (const fig of document.querySelectorAll(".widget[data-widget]")) {
     const name = fig.getAttribute("data-widget");
@@ -302,9 +304,20 @@ export function mount(builders) {
       const node = build(props, fig, ctx);
       if (!node) continue;
       const goals = parseGoals(props);
-      fig.replaceChildren(
-        goals.length && ctx.state !== undefined ? withGoals(node, goals, ctx, name + ":" + index) : node,
-      );
+      const body = goals.length && ctx.state !== undefined ? withGoals(node, goals, ctx, name + ":" + index) : node;
+      // A pack drawn in the Planche style (assets/css/planche.css) gets a
+      // titled plate: the widget's name, then its kind.
+      const title = planche && planche.titles[name];
+      if (title) {
+        fig.classList.add("planche");
+        fig.replaceChildren(
+          el("div", { class: "pl-head" }, [
+            el("p", { class: "pl-title" }, [title]),
+            el("span", { class: "pl-label" }, ["Widget · " + planche.label]),
+          ]),
+          body,
+        );
+      } else fig.replaceChildren(body);
       fig.classList.add("is-live");
       if (typeof node.onMount === "function") node.onMount();
     } catch (e) {

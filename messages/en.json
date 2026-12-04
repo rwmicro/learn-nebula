@@ -1215,7 +1215,8 @@
     "links": "{n} links",
     "growingTitle": "What grew in the last three months",
     "newNotes": "+{n} notes",
-    "undated": "The curve counts dated notes only: {n} have no date."
+    "undated": "The curve counts dated notes only: {n} have no date.",
+    "peakShort": "the biggest month: {month}"
   },
   "fiche": {
     "back": "Back to the path",

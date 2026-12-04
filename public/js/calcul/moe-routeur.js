@@ -53,8 +53,8 @@ export function moeRouteur(props, fig, ctx) {
     grid.style.setProperty("--ca-e", String(E));
     const head = el("div", { class: "ca-moe-row is-head" }, [
       el("span", { class: "ca-moe-tok" }, ["token"]),
-      el("span", { class: "ca-moe-cells" }, Array.from({ length: E }, (_, e) => el("i", {}, [String(e + 1)]))),
-      el("span", { class: "ca-moe-mix" }, ["experts utilisés et poids"]),
+      el("span", { class: "ca-moe-cells" }, Array.from({ length: E }, (_, e) => el("i", {}, [`E${e + 1}`]))),
+      el("span", { class: "ca-moe-mix" }, ["experts · poids"]),
     ]);
     const rows = toks.map((t) => {
       const sc = softmax(routerLogits(t, E, 2.2));
@@ -62,10 +62,14 @@ export function moeRouteur(props, fig, ctx) {
       const max = Math.max(...sc);
       return el("div", { class: "ca-moe-row" }, [
         el("span", { class: "ca-moe-tok" }, [t]),
-        el("span", { class: "ca-moe-cells" }, sc.map((s, e) => el("i", { class: sel.idx.includes(e) ? "is-on" : "", style: `--s:${(s / max).toFixed(3)}`, title: `expert ${e + 1} : ${fmt(s * 100, 1)} %` }))),
+        el("span", { class: "ca-moe-cells" }, sc.map((s, e) => {
+          const j = sel.idx.indexOf(e);
+          // --w: the expert's weight in the mix, drawn as the bar at the foot of a chosen cell.
+          return el("i", { class: j >= 0 ? "is-on" : "", style: `--s:${(s / max).toFixed(3)}` + (j >= 0 ? `;--w:${(sel.w[j] * 100).toFixed(1)}%` : ""), title: `expert ${e + 1} : ${fmt(s * 100, 1)} %` });
+        })),
         el("span", { class: "ca-moe-mix" }, [
           ...(shared ? [el("b", { class: "is-shared" }, [shared > 1 ? `P1-P${shared}` : "P"])] : []),
-          ...sel.idx.map((e, j) => el("b", {}, [`E${e + 1} ${fmt(sel.w[j] * 100)} %`])),
+          ...sel.idx.map((e, j) => el("b", {}, [el("em", {}, [`E${e + 1}`]), ` ${fmt(sel.w[j] * 100)} %`])),
         ]),
       ]);
     });
@@ -74,28 +78,54 @@ export function moeRouteur(props, fig, ctx) {
     // Load per expert over the batch
     const { load, imbalance } = loads(B, k, useBias);
     const W = drawWidth(fig, 560, 300);
-    const H = 150;
+    const H = 210;
+    const top = 34;
+    const base = H - 22;
+    const x0 = 34;
     const mean = (B.length * k) / E;
     const max = Math.max(...load, mean * 1.2);
-    const bw = (W - 30) / E;
+    const sc = (base - top) / max;
+    const bw = (W - x0 - 4) / E;
     const s = svg("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: "img", "aria-label": "charge par expert" });
+    // A few round gridlines (0, 100, 200…) so the bars can be read.
+    const stepY = max > 400 ? 200 : max > 160 ? 100 : 50;
+    for (let v = 0; v <= max; v += stepY) {
+      const y = base - v * sc;
+      s.appendChild(svg("line", { x1: x0, x2: W - 4, y1: y, y2: y, class: "ca-grid" }));
+      s.appendChild(svg("text", { x: x0 - 6, y: y + 4, "text-anchor": "end", class: "ca-tick" }, [String(v)]));
+    }
+    const hot = (l) => l > mean * 1.2;
     load.forEach((l, e) => {
-      const h = ((H - 30) * l) / max;
-      s.appendChild(svg("rect", { x: 24 + e * bw + 1, y: H - 18 - h, width: Math.max(2, bw - 2), height: h, class: "ca-bar" + (l > mean * 1.5 ? " is-hot" : l < mean * 0.5 ? " is-cold" : "") }));
-      if (E <= 16) s.appendChild(svg("text", { x: 24 + e * bw + bw / 2, y: H - 5, "text-anchor": "middle", class: "ca-tick" }, [String(e + 1)]));
+      const h = l * sc;
+      const x = x0 + e * bw + Math.min(4, bw * 0.08);
+      const w = Math.max(2, bw - Math.min(8, bw * 0.16));
+      s.appendChild(svg("rect", { x, y: base - h, width: w, height: h, class: "ca-bar" + (hot(l) ? " is-hot" : l < mean * 0.5 ? " is-cold" : "") }));
+      if (E <= 16) {
+        s.appendChild(svg("text", { x: x + w / 2, y: H - 6, "text-anchor": "middle", class: "ca-tick" }, [`E${e + 1}`]));
+        if (l) s.appendChild(svg("text", { x: x + w / 2, y: base - h - 5, "text-anchor": "middle", class: "ca-val" + (hot(l) ? " is-hot" : "") }, [String(l)]));
+      }
     });
-    const ym = H - 18 - ((H - 30) * mean) / max;
-    s.appendChild(svg("line", { x1: 22, x2: W - 4, y1: ym, y2: ym, class: "ca-half" }));
-    s.appendChild(svg("text", { x: W - 6, y: ym - 4, "text-anchor": "end", class: "ca-lbl" }, ["charge idéale"]));
-    loadPlot.replaceChildren(el("p", { class: "ca-cap" }, [`Charge sur un lot de ${B.length} tokens (${B.length * k} affectations)`]), s);
+    s.appendChild(svg("line", { x1: x0, x2: W - 4, y1: base, y2: base, class: "ca-axis" }));
+    const ym = base - mean * sc;
+    s.appendChild(svg("line", { x1: x0, x2: W - 4, y1: ym, y2: ym, class: "ca-half" }));
+    s.appendChild(svg("text", { x: W - 6, y: ym - 6, "text-anchor": "end", class: "ca-lbl" }, [`charge idéale = ${fmt(mean)}`]));
+    if (imbalance > 1.6) {
+      const e = load.indexOf(Math.max(...load));
+      const cx = x0 + e * bw + bw / 2;
+      const right = cx < W / 2;
+      s.appendChild(svg("text", { x: right ? cx + 14 : cx - 14, y: 14, "text-anchor": right ? "start" : "end", class: "ca-note" }, [`${fmt(imbalance, 2)} × l'idéal : l'expert ${e + 1} ralentit tout le lot`]));
+    }
+    loadPlot.replaceChildren(el("p", { class: "ca-cap" }, [`Charge sur un lot de ${B.length} tokens · ${fmt(B.length * k)} affectations`]), s);
 
     const mp = moeParams({ layers: 58, experts: E, k, shared, expertM: 44, otherB: 14.5 });
     const ds = moeParams({ layers: 58, experts: 256, k: 8, shared: 1, expertM: 44, otherB: 14.5 });
-    out.replaceChildren(table([
-      ["Déséquilibre", `${fmt(imbalance, 2)} × la charge idéale pour l'expert le plus chargé${imbalance > 1.6 ? " : il ralentit tout le lot" : ""}`],
-      ["Calcul par token", `${k + shared} expert${k + shared > 1 ? "s" : ""} sur ${E + shared}, soit ${fmt(((k + shared) / (E + shared)) * 100)} % des experts`],
-      ["Avec des experts de la taille de DeepSeek-V3", `${fmt(mp.totalB)} Md de paramètres stockés, ${fmt(mp.activeB, 1)} Md actifs par token (${fmt(mp.ratio * 100, 1)} %). DeepSeek-V3 lui-même : 256 experts, k = 8, 1 partagé → ${fmt(ds.totalB)} Md, ${fmt(ds.activeB)} Md actifs.`],
-    ]));
+    const t = table([
+      ["Déséquilibre", `${fmt(imbalance, 2)} ×`, `la charge idéale pour l'expert le plus chargé${imbalance > 1.6 ? " : il ralentit tout le lot" : ""}`],
+      ["Calcul par token", `${k + shared} / ${E + shared}`, `soit ${fmt(((k + shared) / (E + shared)) * 100)} % des experts`],
+      ["À l'échelle de DeepSeek-V3", `${fmt(mp.totalB)} Md`, `de paramètres stockés, ${fmt(mp.activeB, 1)} Md actifs par token (${fmt(mp.ratio * 100, 1)} %). DeepSeek-V3 lui-même : 256 experts, k = 8, 1 partagé → ${fmt(ds.totalB)} Md, ${fmt(ds.activeB)} Md actifs.`],
+    ]);
+    if (imbalance > 1.6) t.rows[0].classList.add("is-hot");
+    out.replaceChildren(t);
     note.textContent = balanced
       ? "Équilibrage actif : un biais par expert, ajusté après chaque lot (monté si l'expert est sous-employé, baissé s'il est surchargé), change qui est choisi mais pas le poids du mélange."
       : "Sans équilibrage, le routeur favorise quelques experts : ils saturent pendant que d'autres n'apprennent rien. Cochez l'équilibrage.";
@@ -107,7 +137,8 @@ export function moeRouteur(props, fig, ctx) {
     el("label", { class: "ca-field ca-wide" }, [el("span", {}, ["Phrase"]), input]),
     el("div", { class: "sci-sliders" }, [sE.node, sK.node, sS.node]),
     el("div", { class: "ca-scroll" }, [grid]),
-    el("div", { class: "w-controls" }, [el("label", { class: "sci-check" }, [bal, " équilibrer la charge (biais par expert, sans perte auxiliaire)"])]),
+    el("p", { class: "ca-legend" }, [el("span", { class: "pl-tag", "data-c": "actif" }, ["expert choisi"]), " la barre du bas = son poids dans le mélange · les cases vides ne calculent rien"]),
+    el("div", { class: "w-controls" }, [el("label", { class: "sci-check" }, [bal, " Équilibrer la charge ", el("span", { class: "ca-aside" }, ["(biais par expert, sans perte auxiliaire)"])])]),
     loadPlot,
     note,
     out,

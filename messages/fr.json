@@ -1215,7 +1215,8 @@
     "links": "{n} liens",
     "growingTitle": "Ce qui pousse ces trois derniers mois",
     "newNotes": "+{n} notes",
-    "undated": "La courbe ne compte que les notes datées : {n} n’ont pas de date."
+    "undated": "La courbe ne compte que les notes datées : {n} n’ont pas de date.",
+    "peakShort": "le plus gros mois : {month}"
   },
   "fiche": {
     "back": "Retour au parcours",

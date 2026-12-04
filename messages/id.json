@@ -1215,7 +1215,8 @@
     "links": "{n} tautan",
     "growingTitle": "Yang tumbuh dalam tiga bulan terakhir",
     "newNotes": "+{n} catatan",
-    "undated": "Kurva hanya menghitung catatan bertanggal: {n} tidak bertanggal."
+    "undated": "Kurva hanya menghitung catatan bertanggal: {n} tidak bertanggal.",
+    "peakShort": "bulan terbanyak: {month}"
   },
   "fiche": {
     "back": "Kembali ke jalur",

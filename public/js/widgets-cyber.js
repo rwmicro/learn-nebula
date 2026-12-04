@@ -24,4 +24,17 @@ mount({
   "chemin-ad": cheminAd,
   "kill-chain": killChain,
   cassage,
+}, {
+  label: "cyber",
+  titles: {
+    echange: "Le protocole, message par message",
+    "pare-feu": "La chaîne du pare-feu",
+    cors: "CORS : ce que le navigateur laisse lire",
+    nat: "Traduction d'adresses (NAT)",
+    "tunnel-ssh": "Tunnel SSH",
+    jwt: "Jeton JWT",
+    "chemin-ad": "Chemin d'attaque Active Directory",
+    "kill-chain": "La chaîne d'attaque, jour par jour",
+    cassage: "Casser un mot de passe",
+  },
 });

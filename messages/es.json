@@ -1215,7 +1215,8 @@
     "links": "{n} enlaces",
     "growingTitle": "Lo que creció en los últimos tres meses",
     "newNotes": "+{n} notas",
-    "undated": "La curva solo cuenta las notas con fecha: {n} no tienen fecha."
+    "undated": "La curva solo cuenta las notas con fecha: {n} no tienen fecha.",
+    "peakShort": "el mes más grande: {month}"
   },
   "fiche": {
     "back": "Volver al recorrido",
