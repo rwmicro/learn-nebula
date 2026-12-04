@@ -1338,7 +1338,8 @@
     "numbersText": "ملاحظات، مسارات، لغات",
     "cardsToday": "{n} بطاقات",
     "cardsToday1": "بطاقة واحدة",
-    "streakOne": "يوم متتالٍ"
+    "streakOne": "يوم متتالٍ",
+    "run0": "0 يوم"
   },
   "noteApp": {
     "back": "رجوع",

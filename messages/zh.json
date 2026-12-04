@@ -1338,7 +1338,8 @@
     "numbersText": "笔记、路线、语言",
     "cardsToday": "{n} 张卡片",
     "cardsToday1": "1 张卡片",
-    "streakOne": "天连续"
+    "streakOne": "天连续",
+    "run0": "0 天"
   },
   "noteApp": {
     "back": "返回",

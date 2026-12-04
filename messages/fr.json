@@ -1338,7 +1338,8 @@
     "numbersText": "Notes, parcours, langues",
     "cardsToday": "{n} cartes",
     "cardsToday1": "1 carte",
-    "streakOne": "jour d’affilée"
+    "streakOne": "jour d’affilée",
+    "run0": "0 jour"
   },
   "noteApp": {
     "back": "Retour",
@@ -2863,7 +2864,7 @@
     "intro": "Tout ce que j’ai appris à maîtriser, partagé pour ne jamais être oublié : des notes reliées, des parcours pour les lire dans l’ordre, des cartes pour s’en souvenir. Pas besoin de compte : ta progression reste sur ton appareil.",
     "wayPathText": "{n} suites de notes, dans l’ordre, avec des questions",
     "weekMinText": "lues cette semaine",
-    "runText": "de suite",
+    "runText": "d’affilée",
     "todayHint": "la note, le mot et les révisions du jour",
     "start": "Pour commencer",
     "startHint": "une note et un mot, chaque jour différents",

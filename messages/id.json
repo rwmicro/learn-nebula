@@ -1338,7 +1338,8 @@
     "numbersText": "Catatan, jalur, bahasa",
     "cardsToday": "{n} kartu",
     "cardsToday1": "1 kartu",
-    "streakOne": "hari berturut-turut"
+    "streakOne": "hari berturut-turut",
+    "run0": "0 hari"
   },
   "noteApp": {
     "back": "Kembali",

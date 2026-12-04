@@ -1338,7 +1338,8 @@
     "numbersText": "Notas, recorridos, idiomas",
     "cardsToday": "{n} tarjetas",
     "cardsToday1": "1 tarjeta",
-    "streakOne": "día seguido"
+    "streakOne": "día seguido",
+    "run0": "0 días"
   },
   "noteApp": {
     "back": "Volver",
