@@ -526,6 +526,19 @@ export function Duel() {
           {err === "create" && <p className="duo-err">{tr("duo.err.create")}</p>}
         </section>
         <p className="duo-note">{tr("duo.nothingStored")}</p>
+        {/* Beside the card from 1100px (duel.css): what happens next. */}
+        <aside className="duo-how" aria-labelledby="duo-how-h">
+          <div className="duo-how-scene deco" dangerouslySetInnerHTML={{ __html: SCENES.duel }} />
+          <h2 id="duo-how-h">{tr("duo.howTitle")}</h2>
+          <ol>
+            {[1, 2, 3, 4].map((n) => (
+              <li key={n}>
+                <b>{tr(`duo.how${n}`)}</b>
+                <small>{tr(`duo.how${n}Sub`)}</small>
+              </li>
+            ))}
+          </ol>
+        </aside>
       </>
     );
   } else if (phase === "error") {

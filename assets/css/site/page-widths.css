@@ -22,16 +22,22 @@
     margin-inline: auto;
     padding-inline: 0;
   }
-  /* Two columns on these (defis.css, progression.css): wider. */
-  html body main.defis.defis {
-    max-width: 60rem;
-  }
+  /* Two columns on these (defis.css, progression.css): as wide as the
+     masthead's rules (site/site-bar-wide.css). */
+  html body main.defis.defis,
   html body main.progression.progression {
-    max-width: 68rem;
+    max-width: 75rem;
+  }
+  /* The masthead's width too, the text kept short by columns: the frise's
+     periods in two (frise.css), the garden's three lists side by side
+     (jardin.css). */
+  html body main.frise-page.frise-page,
+  html body main.jardin-page.jardin-page {
+    max-width: 75rem;
   }
   /* Signed in, /compte/ pairs its cards (account.css): wider too. The
      sign-in form and the "off" card keep the text measure. */
   html body main.acct-page.acct-page:has(> .acct) {
-    max-width: 68rem;
+    max-width: 75rem;
   }
 }

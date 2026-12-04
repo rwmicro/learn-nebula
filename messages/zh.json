@@ -1215,7 +1215,8 @@
     "links": "{n} 个链接",
     "growingTitle": "最近三个月的生长",
     "newNotes": "+{n} 篇",
-    "undated": "曲线只统计有日期的笔记：{n} 篇没有日期。"
+    "undated": "曲线只统计有日期的笔记：{n} 篇没有日期。",
+    "peakShort": "最多的一个月：{month}"
   },
   "fiche": {
     "back": "返回路线",
@@ -1337,7 +1338,9 @@
     "wordRepeat": "在笔记中跟读",
     "numbersText": "笔记、路线、语言",
     "cardsToday": "{n} 张卡片",
-    "cardsToday1": "1 张卡片"
+    "cardsToday1": "1 张卡片",
+    "streakOne": "天连续",
+    "run0": "0 天"
   },
   "noteApp": {
     "back": "返回",
@@ -1426,7 +1429,9 @@
     "disciplines": "学科",
     "notes1": "1 篇笔记",
     "notesN": "{n} 篇笔记",
-    "bedAria": "本周花盆：七天中 {n} 天活跃"
+    "bedAria": "本周花盆：七天中 {n} 天活跃",
+    "statDay": "活跃天数",
+    "statJalon": "里程碑"
   },
   "rs": {
     "close": "关闭复习",
@@ -1557,7 +1562,16 @@
     "noRun": "还没有连续记录",
     "runOne": "连续 1 天",
     "runMany": "连续 {n} 天",
-    "pots": "每读一天，就有一盆发芽。"
+    "pots": "每读一天，就有一盆发芽。",
+    "noRunNow": "当前没有连续记录",
+    "lastSprout": "上次发芽：{date}。今天读一篇笔记或复习一张卡片，开始新的连续记录。",
+    "monthLeft": "还剩 {n} 天 · {date} 结束",
+    "monthLastDay": "今天是最后一天",
+    "weekNone": "本周还没有完成挑战",
+    "weekOne": "本周完成了 1 个挑战",
+    "weekMany": "本周完成了 {n} 个挑战",
+    "weekHint": "每完成一个每日挑战点亮一个圆点。",
+    "weekLast": "{day}：{goal}"
   },
   "practice": {
     "title": "练习",
@@ -1809,7 +1823,16 @@
       "tandemText": "仅限邀请的语音通话，和朋友一起朗读、练习这篇笔记中的句子。",
       "tandem": "发起语伴通话"
     },
-    "chairTitle": "有一把椅子在等对方"
+    "chairTitle": "有一把椅子在等对方",
+    "howTitle": "怎么玩",
+    "how1": "发起结对练习",
+    "how1Sub": "网站会创建一个房间并给你一个链接。",
+    "how2": "发送链接",
+    "how2Sub": "对方在自己的设备上打开，无需账户。",
+    "how3": "朗读同一句话",
+    "how3Sub": "轮流来，另一方听并让你重复。",
+    "how4": "或就一篇笔记发起对决",
+    "how4Sub": "至少有两道选择题的笔记下方会出现“发起对决”。"
   },
   "duel": {
     "title": "对战",
@@ -1948,7 +1971,9 @@
     "count": "{n}/{total}",
     "already": "已达成：{what}",
     "stepsLabel": "阶段",
-    "steps": "阶段：{list}。已达成 {n} 个。"
+    "steps": "阶段：{list}。已达成 {n} 个。",
+    "got": "已达成",
+    "left": "还差 {n}"
   },
   "chess": {
     "title": "下国际象棋",
@@ -2051,7 +2076,14 @@
     "endWin": "胜利！",
     "endLoss": "失败",
     "endDraw": "和棋",
-    "endClose": "关闭"
+    "endClose": "关闭",
+    "lastTitle": "最近的对局",
+    "lastNone": "还没有对局。",
+    "lastNoneText": "这里会显示你最近的三局：对手、结果和 Elo 变化。",
+    "lastWon": "胜",
+    "lastLost": "负",
+    "lastDraw": "和",
+    "lastUnrated": "不计分"
   },
   "chat": {
     "title": "花园",
@@ -2815,7 +2847,7 @@
     "micError": "麦克风已停止（{e}）。请检查网站是否有使用麦克风的权限，或直接输入你的回答。",
     "heroKicker": "口语 · 大声对话的伙伴",
     "exprOfDay": "每日一句",
-    "thisWeek": "你的对话，近 7 天",
+    "thisWeek": "你本周的对话",
     "thisWeekN": "{n} 个场景",
     "soonLang": {
       "roumain": "罗马尼亚语",

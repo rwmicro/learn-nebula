@@ -1085,10 +1085,10 @@
     "less": "Voir moins"
   },
   "streak": {
-    "days": "jours de suite",
+    "days": "jours d’affilée",
     "best": "record",
     "freezes": "gels de série",
-    "daysOne": "jour de suite",
+    "daysOne": "jour d’affilée",
     "freezesOne": "gel de série",
     "nextAria": "Progression vers la série de {m} jours",
     "goal": "Série de {m} jours : +{bonus} pièces",
@@ -1215,7 +1215,8 @@
     "links": "{n} liens",
     "growingTitle": "Ce qui pousse ces trois derniers mois",
     "newNotes": "+{n} notes",
-    "undated": "La courbe ne compte que les notes datées : {n} n’ont pas de date."
+    "undated": "La courbe ne compte que les notes datées : {n} n’ont pas de date.",
+    "peakShort": "le plus gros mois : {month}"
   },
   "fiche": {
     "back": "Retour au parcours",
@@ -1337,7 +1338,9 @@
     "wordRepeat": "Répéter dans la fiche",
     "numbersText": "Notes, parcours, langues",
     "cardsToday": "{n} cartes",
-    "cardsToday1": "1 carte"
+    "cardsToday1": "1 carte",
+    "streakOne": "jour d’affilée",
+    "run0": "0 jour"
   },
   "noteApp": {
     "back": "Retour",
@@ -1426,7 +1429,9 @@
     "disciplines": "Disciplines",
     "notes1": "1 note",
     "notesN": "{n} notes",
-    "bedAria": "Cette semaine en pots : {n} jours actifs sur sept"
+    "bedAria": "Cette semaine en pots : {n} jours actifs sur sept",
+    "statDay": "jour actif",
+    "statJalon": "jalon"
   },
   "rs": {
     "close": "Fermer la séance",
@@ -1557,7 +1562,16 @@
     "noRun": "Pas encore de série",
     "runOne": "1 jour d’affilée",
     "runMany": "{n} jours d’affilée",
-    "pots": "Chaque jour lu fait pousser un pot."
+    "pots": "Chaque jour lu fait pousser un pot.",
+    "noRunNow": "Pas de série en cours",
+    "lastSprout": "Dernière pousse {date}. Lis une note ou révise une carte aujourd’hui pour en lancer une nouvelle.",
+    "monthLeft": "{n} jours restants · se termine le {date}",
+    "monthLastDay": "Dernier jour aujourd’hui",
+    "weekNone": "Aucun défi réussi cette semaine",
+    "weekOne": "1 défi réussi cette semaine",
+    "weekMany": "{n} défis réussis cette semaine",
+    "weekHint": "Un point par défi du jour réussi.",
+    "weekLast": "{day} : {goal}"
   },
   "practice": {
     "title": "S’entraîner",
@@ -1809,7 +1823,16 @@
       "tandemText": "Un appel audio avec un ami, sur invitation, pour lire et faire répéter les phrases de cette note.",
       "tandem": "Lancer un tandem"
     },
-    "chairTitle": "Une chaise attend l’autre personne"
+    "chairTitle": "Une chaise attend l’autre personne",
+    "howTitle": "Comment ça marche",
+    "how1": "Lance un tandem",
+    "how1Sub": "Le site crée une salle et te donne un lien.",
+    "how2": "Envoie le lien",
+    "how2Sub": "Ton partenaire l’ouvre sur son appareil, sans compte.",
+    "how3": "Lisez la même phrase",
+    "how3Sub": "À tour de rôle, l’autre écoute et fait répéter.",
+    "how4": "Ou défie quelqu’un sur une note",
+    "how4Sub": "« Défier quelqu’un » apparaît sous les notes qui ont au moins deux questions à choix."
   },
   "duel": {
     "title": "Duel",
@@ -1948,7 +1971,9 @@
     "count": "{n} sur {total}",
     "already": "Déjà : {what}",
     "stepsLabel": "Paliers",
-    "steps": "Paliers : {list}. {n} atteint(s)."
+    "steps": "Paliers : {list}. {n} atteint(s).",
+    "got": "Atteint",
+    "left": "encore {n}"
   },
   "chess": {
     "title": "Jouer aux échecs",
@@ -2051,7 +2076,14 @@
     "endWin": "Victoire !",
     "endLoss": "Défaite",
     "endDraw": "Partie nulle",
-    "endClose": "Fermer"
+    "endClose": "Fermer",
+    "lastTitle": "Tes dernières parties",
+    "lastNone": "Aucune partie pour l’instant.",
+    "lastNoneText": "Tes trois dernières parties s’afficheront ici, avec l’adversaire, le résultat et l’évolution de ton Elo.",
+    "lastWon": "Gagnée",
+    "lastLost": "Perdue",
+    "lastDraw": "Nulle",
+    "lastUnrated": "sans Elo"
   },
   "chat": {
     "title": "Jardin",
@@ -2815,7 +2847,7 @@
     "micError": "Le micro s'est arrêté ({e}). Vérifie que le site a le droit d'utiliser le micro, ou écris ta réponse.",
     "heroKicker": "Parler · un partenaire à voix haute",
     "exprOfDay": "Expression du jour",
-    "thisWeek": "Tes conversations, 7 jours",
+    "thisWeek": "Tes conversations cette semaine",
     "thisWeekN": "{n} scènes",
     "soonLang": {
       "roumain": "Roumain",
@@ -2834,7 +2866,7 @@
     "intro": "Tout ce que j’ai appris à maîtriser, partagé pour ne jamais être oublié : des notes reliées, des parcours pour les lire dans l’ordre, des cartes pour s’en souvenir. Pas besoin de compte : ta progression reste sur ton appareil.",
     "wayPathText": "{n} suites de notes, dans l’ordre, avec des questions",
     "weekMinText": "lues cette semaine",
-    "runText": "de suite",
+    "runText": "d’affilée",
     "todayHint": "la note, le mot et les révisions du jour",
     "start": "Pour commencer",
     "startHint": "une note et un mot, chaque jour différents",

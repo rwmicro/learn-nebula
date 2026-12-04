@@ -35,6 +35,16 @@ export function nat(props, fig, ctx) {
       el("table", {}, [cell("Source", s, cs), cell("Destination", d, cd)]),
     ]);
 
+  // Between the two packets: what the router did to it.
+  const arrow = (what) =>
+    el("div", { class: "cy-nat-arrow" }, [
+      el("span", { class: "pl-tag", "data-c": "alerte" }, [what]),
+      el("span", { class: "cy-nat-shaft", "aria-hidden": "true" }),
+    ]);
+  function lit(ip) {
+    hosts.forEach((h, i) => h.toggleAttribute("data-on", lan[i] === ip));
+  }
+
   function rows(mark, cls) {
     if (!table.rows.length) {
       tbody.replaceChildren(
@@ -73,9 +83,11 @@ export function nat(props, fig, ctx) {
   }
   function out(ip) {
     const r = table.out(ip, SRC_PORTS[n++ % SRC_PORTS.length], server);
+    lit(ip);
     pkts.replaceChildren(
-      pkt("Avant le routeur (réseau local)", `${ip}:${r.port}`, server),
-      pkt("Après le routeur (Internet)", `${wan}:${r.pub}`, server, true),
+      pkt("Avant le routeur", `${ip}:${r.port}`, server),
+      arrow("réécrit la source"),
+      pkt("Après le routeur", `${wan}:${r.pub}`, server, true),
     );
     rows(r, "is-new");
     note.replaceChildren(
@@ -87,8 +99,10 @@ export function nat(props, fig, ctx) {
   }
   function reply(r) {
     replies++;
+    lit(r.ip);
     pkts.replaceChildren(
       pkt("Arrive d'Internet", server, `${wan}:${r.pub}`),
+      arrow("réécrit la destination"),
       pkt(
         "Remis sur le réseau local",
         server,
@@ -107,8 +121,10 @@ export function nat(props, fig, ctx) {
   }
   function inbound() {
     dropped++;
+    lit(null);
     pkts.replaceChildren(
       pkt("Arrive d'Internet", "198.51.100.9:33891", `${wan}:22`),
+      arrow("aucune ligne"),
       el("div", { class: "cy-pkt" }, [
         el("h4", {}, ["Remis sur le réseau local"]),
         el("span", { class: "cy-verdict is-ko" }, ["Jeté"]),
@@ -136,16 +152,16 @@ export function nat(props, fig, ctx) {
   if (lan[1]) out(lan[1]);
   return el("div", { class: "w-root cy-nat" }, [
     el("div", { class: "cy-nat-net" }, [
-      el("div", { class: "cy-nat-side" }, [
-        el("h4", {}, ["Réseau local"]),
+      el("div", { class: "cy-nat-side", "data-c": "pousse" }, [
+        el("h4", {}, ["Réseau local · privé"]),
         ...hosts,
       ]),
       el("div", { class: "cy-router" }, [
         el("b", {}, ["Routeur"]),
         `public ${wan}`,
       ]),
-      el("div", { class: "cy-nat-side" }, [
-        el("h4", {}, ["Internet"]),
+      el("div", { class: "cy-nat-side", "data-c": "externe" }, [
+        el("h4", {}, ["Internet · public"]),
         el("div", { class: "cy-host" }, [
           el("span", {}, [server]),
           el("span", { class: "w-hint" }, ["serveur"]),
@@ -159,6 +175,7 @@ export function nat(props, fig, ctx) {
       ]),
     ]),
     pkts,
+    el("p", { class: "cy-nat-cap" }, ["Table de traduction du routeur"]),
     el("div", { class: "cy-scroll" }, [
       el("table", { class: "cy-nat-table" }, [
         el("thead", {}, [
@@ -177,6 +194,6 @@ export function nat(props, fig, ctx) {
         tbody,
       ]),
     ]),
-    note,
+    el("div", { class: "cy-nat-what" }, [el("b", {}, ["Ce qui change"]), note]),
   ]);
 }

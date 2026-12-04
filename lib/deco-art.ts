@@ -140,9 +140,60 @@ export function weekPots(done: readonly boolean[], today: number): string[] {
     const seed = i === today && !d ? `<ellipse cx="22" cy="42" rx="3.5" ry="2.5" fill="var(--f0)"/>` : "";
     return svg(
       "0 0 44 70",
-      `<path d="M8 48h28l-4 18H12z" fill="${d ? "var(--f1)" : "var(--deco-empty)"}"/><rect x="5" y="44" width="34" height="7" rx="2" fill="${d ? "var(--f0)" : "var(--deco-empty-2)"}"/>${d ? sprout(22, 44, h, 0.62) : seed}`,
+      `<path d="M8 48h28l-4 18H12z" fill="var(--deco-pot)"/><rect x="5" y="44" width="34" height="7" rx="2" fill="var(--deco-rim)"/>${d ? sprout(22, 44, h, 0.62) : seed}`,
     );
   });
+}
+
+const ground = (w: number, y: number) => `<path d="M${w * 0.08} ${y}c${w * 0.15}-14 ${w * 0.69}-14 ${w * 0.84} 0z" fill="var(--ground)"/>`;
+
+/** More empty states and asides (revue UI desktop 2026-12-04). */
+export const SCENES_MORE = {
+  /** "À lire plus tard", empty: a book left on the ground, a ribbon planted like a seed label. */
+  later: svg(
+    "0 0 240 110",
+    ground(240, 102) +
+      `<g transform="translate(70 62) rotate(-6)"><path d="M40 8C30 2 14 2 2 5v32c12-3 28-3 38 3z" fill="var(--f2)"/><path d="M40 8c10-6 26-6 38-3v32c-12-3-28-3-38 3z" fill="var(--f1)"/><path d="M10 14c8-2 16-2 22 1M10 22c8-2 16-2 22 1M48 15c8-3 16-3 22-1M48 23c8-3 16-3 22-1" stroke="var(--f3)" stroke-width="2.4" stroke-linecap="round"/></g>` +
+      `<rect x="160" y="40" width="4" height="60" rx="2" fill="var(--f0)"/><path d="M164 40h22l-6 8 6 8h-22z" fill="var(--deco-mark)"/>` +
+      sprout(196, 100, 10, 0.5),
+  ),
+  /** Highlights, empty: a bee looping over a flower, leaving a highlighter streak. */
+  highlight: svg(
+    "0 0 240 110",
+    ground(240, 102) +
+      `<path d="M40 44h86" stroke="var(--deco-mark)" stroke-width="10" stroke-linecap="round" opacity=".55"/>` +
+      `<path d="M126 44c18-2 30 10 22 22s-26 0-14-14c8-8 24-6 36 4" fill="none" stroke="var(--f2)" stroke-width="2" stroke-dasharray="3 6" stroke-linecap="round"/>` +
+      `<g transform="translate(176 46)"><ellipse cx="0" cy="0" rx="11" ry="8" fill="var(--deco-mark)"/><path d="M-3 -7v14M3 -7v14" stroke="var(--f0)" stroke-width="2.4"/><ellipse cx="-3" cy="-11" rx="6" ry="4" fill="var(--deco-card)" stroke="var(--f2)" stroke-width="1.5"/><ellipse cx="5" cy="-11" rx="6" ry="4" fill="var(--deco-card)" stroke="var(--f2)" stroke-width="1.5"/><circle cx="10" cy="-1" r="1.6" fill="var(--f0)"/></g>` +
+      `<path d="M70 100V70" stroke="var(--f0)" stroke-width="3" stroke-linecap="round"/>${leafPair(70, 86, 0.5)}<g fill="var(--blossom)"><circle cx="70" cy="62" r="6"/><circle cx="62" cy="68" r="5"/><circle cx="78" cy="68" r="5"/></g><circle cx="70" cy="67" r="3" fill="var(--deco-mark)"/>`,
+  ),
+  /** Hard cards, none: a sprout safe under a glass cloche. */
+  cloche: svg(
+    "0 0 240 110",
+    ground(240, 102) +
+      sprout(120, 98, 22, 0.8) +
+      `<path d="M88 98V66c0-22 14-36 32-36s32 14 32 36v32" fill="var(--deco-card)" fill-opacity=".35" stroke="var(--f2)" stroke-width="3"/><path d="M84 98h72" stroke="var(--f0)" stroke-width="4" stroke-linecap="round"/><circle cx="120" cy="26" r="5" fill="var(--f2)"/><path d="M100 54c2-8 8-14 14-16" stroke="var(--deco-card)" stroke-width="3" stroke-linecap="round" fill="none"/>`,
+  ),
+};
+
+/** The month's challenge: a trellis, one storey per path to finish, the vine
+ *  climbing one storey per path done (`want` storeys, at most 3). */
+export function trellis(done: number, want: number): string {
+  const n = Math.max(1, Math.min(3, want));
+  const top = 14;
+  const step = (102 - 14 - 30) / n;
+  const ys = Array.from({ length: n + 1 }, (_, i) => 72 - i * step);
+  const rungs = ys.map((y) => `M22 ${y.toFixed(1)}h46`).join("");
+  const cross = ys.slice(0, -1).map((y, i) => `M22 ${y.toFixed(1)}L68 ${ys[i + 1].toFixed(1)}M68 ${y.toFixed(1)}L22 ${ys[i + 1].toFixed(1)}`).join("");
+  const nums = ys.slice(1).map((y, i) => `<text x="74" y="${(y + step / 2 + 3).toFixed(1)}">${i + 1}</text>`).join("");
+  const climb = Math.min(done, n);
+  return svg(
+    "0 0 90 110",
+    `<path d="M6 104c20-8 58-8 78 0z" fill="var(--ground)"/>` +
+      `<g stroke="var(--f0)" stroke-width="3" stroke-linecap="round" fill="none"><path d="M22 102V${top}M68 102V${top}${rungs}"/></g>` +
+      `<g stroke="var(--f3)" stroke-width="2"><path d="${cross}"/></g>` +
+      `<g fill="var(--f2)" font-family="Alegreya Sans, sans-serif" font-size="9" font-weight="700">${nums}</g>` +
+      sprout(36, 102, 10 + (climb ? 30 + (climb - 1) * step : 0), 0.6),
+  );
 }
 
 /** Three frames of a seed coming up, shown one after the other while loading. */

@@ -1215,7 +1215,8 @@
     "links": "{n} links",
     "growingTitle": "What grew in the last three months",
     "newNotes": "+{n} notes",
-    "undated": "The curve counts dated notes only: {n} have no date."
+    "undated": "The curve counts dated notes only: {n} have no date.",
+    "peakShort": "the biggest month: {month}"
   },
   "fiche": {
     "back": "Back to the path",
@@ -1337,7 +1338,9 @@
     "wordRepeat": "Practise it in the note",
     "numbersText": "Notes, paths, languages",
     "cardsToday": "{n} cards",
-    "cardsToday1": "1 card"
+    "cardsToday1": "1 card",
+    "streakOne": "day in a row",
+    "run0": "0 days"
   },
   "noteApp": {
     "back": "Back",
@@ -1426,7 +1429,9 @@
     "disciplines": "Disciplines",
     "notes1": "1 note",
     "notesN": "{n} notes",
-    "bedAria": "This week in pots: {n} active days out of seven"
+    "bedAria": "This week in pots: {n} active days out of seven",
+    "statDay": "active day",
+    "statJalon": "milestone"
   },
   "rs": {
     "close": "Close the session",
@@ -1557,7 +1562,16 @@
     "noRun": "No run yet",
     "runOne": "1 day in a row",
     "runMany": "{n} days in a row",
-    "pots": "Each day you read grows a pot."
+    "pots": "Each day you read grows a pot.",
+    "noRunNow": "No streak right now",
+    "lastSprout": "Last sprout on {date}. Read a note or review a card today to start a new one.",
+    "monthLeft": "{n} days left · ends on {date}",
+    "monthLastDay": "Last day today",
+    "weekNone": "No challenge completed this week",
+    "weekOne": "1 challenge completed this week",
+    "weekMany": "{n} challenges completed this week",
+    "weekHint": "One dot per daily challenge completed.",
+    "weekLast": "{day}: {goal}"
   },
   "practice": {
     "title": "Practice",
@@ -1809,7 +1823,16 @@
       "tandemText": "An audio call with a friend, by invitation only, to read and practise this note's phrases.",
       "tandem": "Start a tandem"
     },
-    "chairTitle": "A chair is waiting for the other one"
+    "chairTitle": "A chair is waiting for the other one",
+    "howTitle": "How it works",
+    "how1": "Start a tandem",
+    "how1Sub": "The site opens a room and gives you a link.",
+    "how2": "Send the link",
+    "how2Sub": "Your partner opens it on their device, no account needed.",
+    "how3": "Read the same sentence",
+    "how3Sub": "Taking turns, the other listens and asks for it again.",
+    "how4": "Or challenge someone on a note",
+    "how4Sub": "“Challenge someone” shows under notes with at least two multiple-choice questions."
   },
   "duel": {
     "title": "Duel",
@@ -1948,7 +1971,9 @@
     "count": "{n} of {total}",
     "already": "Already: {what}",
     "stepsLabel": "Steps",
-    "steps": "Steps: {list}. {n} reached."
+    "steps": "Steps: {list}. {n} reached.",
+    "got": "Reached",
+    "left": "{n} to go"
   },
   "chess": {
     "title": "Play chess",
@@ -2051,7 +2076,14 @@
     "endWin": "You won!",
     "endLoss": "You lost",
     "endDraw": "Draw",
-    "endClose": "Close"
+    "endClose": "Close",
+    "lastTitle": "Your last games",
+    "lastNone": "No game yet.",
+    "lastNoneText": "Your last three games will show here, with the opponent, the result and how your Elo moved.",
+    "lastWon": "Won",
+    "lastLost": "Lost",
+    "lastDraw": "Draw",
+    "lastUnrated": "unrated"
   },
   "chat": {
     "title": "Garden",
@@ -2815,7 +2847,7 @@
     "micError": "The microphone stopped ({e}). Check that the site may use the microphone, or type your answer.",
     "heroKicker": "Speak · a partner, out loud",
     "exprOfDay": "Expression of the day",
-    "thisWeek": "Your talks, last 7 days",
+    "thisWeek": "Your talks this week",
     "thisWeekN": "{n} scenes",
     "soonLang": {
       "roumain": "Romanian",

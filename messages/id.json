@@ -1215,7 +1215,8 @@
     "links": "{n} tautan",
     "growingTitle": "Yang tumbuh dalam tiga bulan terakhir",
     "newNotes": "+{n} catatan",
-    "undated": "Kurva hanya menghitung catatan bertanggal: {n} tidak bertanggal."
+    "undated": "Kurva hanya menghitung catatan bertanggal: {n} tidak bertanggal.",
+    "peakShort": "bulan terbanyak: {month}"
   },
   "fiche": {
     "back": "Kembali ke jalur",
@@ -1337,7 +1338,9 @@
     "wordRepeat": "Ulangi di catatan",
     "numbersText": "Catatan, jalur, bahasa",
     "cardsToday": "{n} kartu",
-    "cardsToday1": "1 kartu"
+    "cardsToday1": "1 kartu",
+    "streakOne": "hari berturut-turut",
+    "run0": "0 hari"
   },
   "noteApp": {
     "back": "Kembali",
@@ -1426,7 +1429,9 @@
     "disciplines": "Disiplin",
     "notes1": "1 catatan",
     "notesN": "{n} catatan",
-    "bedAria": "Minggu ini dalam pot: {n} hari aktif dari tujuh"
+    "bedAria": "Minggu ini dalam pot: {n} hari aktif dari tujuh",
+    "statDay": "hari aktif",
+    "statJalon": "pencapaian"
   },
   "rs": {
     "close": "Tutup sesi",
@@ -1557,7 +1562,16 @@
     "noRun": "Belum ada runtunan",
     "runOne": "1 hari berturut-turut",
     "runMany": "{n} hari berturut-turut",
-    "pots": "Setiap hari kamu membaca, satu pot tumbuh."
+    "pots": "Setiap hari kamu membaca, satu pot tumbuh.",
+    "noRunNow": "Belum ada rentetan saat ini",
+    "lastSprout": "Tunas terakhir {date}. Baca satu catatan atau ulas satu kartu hari ini untuk memulai yang baru.",
+    "monthLeft": "Sisa {n} hari · berakhir {date}",
+    "monthLastDay": "Hari ini hari terakhir",
+    "weekNone": "Belum ada tantangan selesai minggu ini",
+    "weekOne": "1 tantangan selesai minggu ini",
+    "weekMany": "{n} tantangan selesai minggu ini",
+    "weekHint": "Satu titik untuk setiap tantangan harian yang selesai.",
+    "weekLast": "{day}: {goal}"
   },
   "practice": {
     "title": "Latihan",
@@ -1809,7 +1823,16 @@
       "tandemText": "Panggilan suara dengan seorang teman, hanya lewat undangan, untuk membaca dan melatih frasa-frasa catatan ini.",
       "tandem": "Mulai tandem"
     },
-    "chairTitle": "Sebuah kursi menunggu yang lain"
+    "chairTitle": "Sebuah kursi menunggu yang lain",
+    "howTitle": "Cara kerjanya",
+    "how1": "Mulai tandem",
+    "how1Sub": "Situs membuat ruang dan memberimu tautan.",
+    "how2": "Kirim tautannya",
+    "how2Sub": "Partnermu membukanya di perangkatnya, tanpa akun.",
+    "how3": "Baca kalimat yang sama",
+    "how3Sub": "Bergantian, yang lain mendengarkan dan meminta mengulang.",
+    "how4": "Atau tantang seseorang di sebuah catatan",
+    "how4Sub": "“Tantang seseorang” muncul di bawah catatan yang punya minimal dua soal pilihan."
   },
   "duel": {
     "title": "Duel",
@@ -1948,7 +1971,9 @@
     "count": "{n} dari {total}",
     "already": "Sudah: {what}",
     "stepsLabel": "Tahap",
-    "steps": "Tahap: {list}. {n} tercapai."
+    "steps": "Tahap: {list}. {n} tercapai.",
+    "got": "Tercapai",
+    "left": "kurang {n}"
   },
   "chess": {
     "title": "Main catur",
@@ -2051,7 +2076,14 @@
     "endWin": "Menang!",
     "endLoss": "Kalah",
     "endDraw": "Remis",
-    "endClose": "Tutup"
+    "endClose": "Tutup",
+    "lastTitle": "Permainan terakhirmu",
+    "lastNone": "Belum ada permainan.",
+    "lastNoneText": "Tiga permainan terakhirmu akan tampil di sini, dengan lawan, hasil, dan perubahan Elo-mu.",
+    "lastWon": "Menang",
+    "lastLost": "Kalah",
+    "lastDraw": "Remis",
+    "lastUnrated": "tanpa Elo"
   },
   "chat": {
     "title": "Kebun",
@@ -2815,7 +2847,7 @@
     "micError": "Mikrofon berhenti ({e}). Periksa apakah situs boleh memakai mikrofon, atau ketik jawabanmu.",
     "heroKicker": "Bicara · teman bicara bersuara",
     "exprOfDay": "Ungkapan hari ini",
-    "thisWeek": "Percakapanmu, 7 hari",
+    "thisWeek": "Percakapanmu minggu ini",
     "thisWeekN": "{n} adegan",
     "soonLang": {
       "roumain": "Bahasa Rumania",

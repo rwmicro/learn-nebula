@@ -16,13 +16,21 @@ export function num(v, def, min = -Infinity, max = Infinity) {
   return Math.max(min, Math.min(max, x));
 }
 
-/** Readout table: rows of [label, value]. */
+/**
+ * Readout table: rows of [label, value], or [label, figure, words] where the
+ * figure gets its own column (`.num`, set in figures by the Planche style).
+ */
 export function table(rows) {
   return el(
     "table",
     { class: "w-table" },
     rows.map((r) =>
-      el("tr", {}, [el("th", { scope: "row" }, [r[0]]), el("td", {}, [r[1]])]),
+      el("tr", {}, [
+        el("th", { scope: "row" }, [r[0]]),
+        ...(r.length > 2
+          ? [el("td", { class: "num" }, [r[1]]), el("td", {}, [r[2]])]
+          : [el("td", {}, [r[1]])]),
+      ]),
     ),
   );
 }

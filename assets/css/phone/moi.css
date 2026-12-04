@@ -115,13 +115,16 @@
 .moi {
   display: none;
 }
+/* Moi is the page at every width now (revue UI desktop 2026-12-04):
+   the desktop title, summary, welcome and calendar make way for it; a
+   computer lays it out in progression.css. */
+main.progression > :is(.progression-title, .progression-intro, .app-settings, .progression-summary, .progression-welcome),
+main.progression .progression-marks--cal {
+  display: none;
+}
 @media (max-width: 639.98px) {
-  main.progression > :is(.progression-title, .progression-intro, .app-settings, .progression-summary, .progression-welcome) {
-    display: none;
-  }
   /* Moi has its own twelve weeks of activity; the export, import and link
      cards open from its "Exporter ou importer" row. */
-  main.progression .progression-marks--cal,
   main.progression:not(.moi-transfer-open) > :is(.progression-actions, .progression-privacy) {
     display: none;
   }
@@ -140,6 +143,7 @@
   body:has(.moi) .site-bar .account-chip {
     display: none;
   }
+}
   .moi {
     display: block;
     margin-bottom: 2rem;
@@ -516,8 +520,7 @@
     font: var(--btn-font);
     text-decoration: none;
   }
-}
-@media (max-width: 639.98px) and (prefers-color-scheme: dark) {
+@media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .moi-bed {
     --bed-sky: linear-gradient(#17221b, #1d1a15);
     --bed-soil: #2a2219;
@@ -531,7 +534,6 @@
   :root:not([data-theme="light"]) .moi-bed-sun { display: none; }
   :root:not([data-theme="light"]) .moi-bed-night { display: inline; }
 }
-@media (max-width: 639.98px) {
   /* Milestones as badges in a row that scrolls sideways, closest first. */
   .moi-badges {
     display: flex;
@@ -753,8 +755,6 @@
     outline: 2px solid var(--link);
     outline-offset: -2px;
   }
-}
-@media (max-width: 639.98px) {
   /* The rest of the page (marks, review charts, export and import) in the
      same cards and headings as Moi. */
   main.progression .progression-h2 {
@@ -782,14 +782,12 @@
     border-radius: var(--btn-radius);
     font: var(--btn-font);
   }
-}
 
 /* Moi's review section (components/review/ReviewStats.tsx) on a phone: the
    three figures on one card with a hairline between each (the summary's
    2-column rules, written for seven stats, broke this 3-column grid's top
    rule and left one separator), then each chart on its own card, and the
    empty lines in the interface's sans instead of a block of italic serif. */
-@media (max-width: 639.98px) {
   main.progression .progression-muted {
     margin: 0;
     font: 400 0.9375rem/1.4 var(--font-ui);
@@ -874,5 +872,24 @@
   main.progression .progression-review-block .progression-leeches li:last-child {
     border-bottom: 0;
     padding-bottom: 0;
+  }
+
+/* The page's name: "Moi" in the phone's tab bar, the menu's "Ma progression"
+   from 640px. The wrappers MoiPhone.tsx adds for the desktop grid
+   (progression.css) stay out of the phone's flow. */
+.moi-h1-desk {
+  display: none;
+}
+.moi-aside,
+.moi-seasons,
+.moi-growing {
+  display: contents;
+}
+@media (min-width: 640px) {
+  .moi-h1-phone {
+    display: none;
+  }
+  .moi-h1-desk {
+    display: inline;
   }
 }

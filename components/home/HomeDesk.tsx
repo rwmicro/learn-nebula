@@ -7,6 +7,8 @@ import { LazyGraph, useHomeData, useReadingStore } from "@/components/home/HomeC
 import { useReviewDue } from "@/components/account/AccountChip";
 import { FamilyIcon, glyphStroke as s } from "@/components/ui/FamilyIcon";
 import { localDay } from "@/lib/personal";
+import { weekPots } from "@/lib/deco-art";
+import { loadLog } from "@/lib/srs-log";
 import { ERAGNY, paintingText } from "@/lib/paintings";
 import { PathNowCard } from "@/components/paths/PathNowCard";
 import { daysAgo } from "@/lib/note-quiz";
@@ -318,25 +320,39 @@ export function HomeDesk({
     return daysAgo(d, locale);
   };
 
+  // The week in terracotta pots, as on Défis and Moi (lib/deco-art.ts).
+  const potDone = week.map((d) => !!me?.days[d] && (me.days[d].r > 0 || me.days[d].c > 0));
+  const pots = weekPots(potDone, week.indexOf(today));
   const weekDays = (
-    <div className="hd-days" aria-hidden="true">
-      {week.map((d, i) => {
-        const on = !!me?.days[d] && (me.days[d].r > 0 || me.days[d].c > 0);
-        return (
-          <span key={d}>
-            <i className={on ? "on" : d === today ? "now" : undefined}>
-              {on && (
-                <svg viewBox="0 0 24 24" {...s} strokeWidth={3}>
-                  <path d="m5 12.5 4.5 4.5L19 7.5" />
-                </svg>
-              )}
-            </i>
-            {weekLetters[i]}
-          </span>
-        );
-      })}
+    <div className="hd-days deco" aria-hidden="true">
+      {week.map((d, i) => (
+        <span key={d}>
+          <i className={potDone[i] ? "on" : d === today ? "now" : undefined} dangerouslySetInnerHTML={{ __html: pots[i] }} />
+          {weekLetters[i]}
+        </span>
+      ))}
     </div>
   );
+
+  // Today's three small goals (Défis), at a glance in the side column.
+  const goals = useMemo(() => {
+    if (!me) return null;
+    const day = me.days[today];
+    let right = 0;
+    try {
+      const [n, f] = loadLog()[dayKey(me.now)] ?? [0, 0];
+      right = n - f;
+    } catch {
+      /* storage blocked */
+    }
+    return [
+      { key: "cards", have: day?.c ?? 0, want: 20 },
+      { key: "read", have: day?.r ?? 0, want: 1 },
+      { key: "right", have: right, want: 5 },
+    ];
+  }, [me, today]);
+  const hoursLeft = me ? Math.max(0, 24 - me.now.getHours()) : 0;
+
 
   return (
     <section className="hd" data-pagefind-ignore data-first={first ? "" : undefined} aria-label={tr("nav.home")}>
@@ -402,7 +418,7 @@ export function HomeDesk({
           </div>
           <div className="hd-flame">
             <Flame />
-            <b>{me?.run === 1 ? tr("dash.run1") : tr("dash.run", { n: me?.run ?? 0 })}</b> {tr("desk.runText")}
+            <b>{me?.run === 1 ? tr("dash.run1") : !me?.run ? tr("dash.run0") : tr("dash.run", { n: me.run })}</b> {tr("desk.runText")}
           </div>
         </a>
       ) : (
@@ -538,6 +554,25 @@ export function HomeDesk({
                 <small>{tr(due.decks === 1 ? "desk.cardsSub1" : "desk.cardsSub", { m: Math.max(1, Math.round((due.n * 25) / 60)), d: due.decks })}</small>
               </span>
               <em>{tr("desk.review")}</em>
+            </a>
+          )}
+          {!first && goals && (
+            <a className="hd-card hd-goals" href="/defis/">
+              <p className="k">
+                {tr("defis.today")}
+                <span>{hoursLeft > 1 ? tr("defis.hoursLeft", { n: hoursLeft }) : tr("defis.lastHour")}</span>
+              </p>
+              <ul>
+                {goals.map((g) => (
+                  <li key={g.key} className={g.have >= g.want ? "done" : undefined}>
+                    <span>{tr(`defis.${g.key}`, { n: g.want })}</span>
+                    <i aria-hidden="true">
+                      <em style={{ width: `${Math.min(100, (100 * g.have) / g.want)}%` }} />
+                    </i>
+                    <b>{g.have >= g.want ? tr("defis.done") : `${Math.min(g.have, g.want)} / ${g.want}`}</b>
+                  </li>
+                ))}
+              </ul>
             </a>
           )}
           {!first && fading.length > 0 && (

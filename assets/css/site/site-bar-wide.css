@@ -114,3 +114,99 @@
     box-shadow: 0 6px 0 -4px #b8924a;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   From 1024px, every page but a note and the graph opens on the home's own
+   masthead (components/layout/Header.tsx), not the bandeau above: the tools
+   and the inline language editions on top, the edition date on the left of
+   the blackletter name, centred, the double rule, then the links in tracked
+   capitals between dots (revue UI desktop 2026-12-04). A note keeps the
+   bandeau, which leaves its text the first screen, and the graph its slim
+   bar over the canvas. The inline editions (.site-bar-langs) exist only for
+   this layout; everywhere else the compact dropdown (.site-bar-lang) stays. */
+.site-bar-langs {
+  display: none;
+}
+@media (min-width: 1024px) {
+  html:root body:not(:has(.na-root, .graph-page)) .site-bar {
+    margin-bottom: 1.6rem;
+    padding: 0;
+    border-bottom: 0;
+  }
+  html:root body:not(:has(.na-root, .graph-page)) .site-bar .site-bar-inner {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-areas: "tools tools tools" "date brand ." "nav nav nav";
+    max-width: 75rem;
+    margin-inline: auto;
+    padding: 0;
+  }
+  html:root body:not(:has(.na-root, .graph-page)) .site-bar .site-bar-tools {
+    justify-self: center;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.4rem 0.6rem;
+    padding: 0.5rem 0 0;
+  }
+  html:root body:not(:has(.na-root, .graph-page)) .site-bar .site-bar-lang {
+    display: none;
+  }
+  html:root body:not(:has(.na-root, .graph-page)) .site-bar .site-bar-langs {
+    display: contents;
+  }
+  html:root body:not(:has(.na-root, .graph-page)) .site-bar .site-bar-brand {
+    justify-self: center;
+    padding: 1rem 0 1.1rem;
+  }
+  html:root body:not(:has(.na-root, .graph-page)) .site-bar .site-bar-brand .site-bar-logo {
+    display: none;
+  }
+  html:root body:not(:has(.na-root, .graph-page)) .site-bar .site-bar-brand .site-bar-name {
+    font-size: clamp(3.6rem, 6.4vw, 6rem);
+  }
+  html:root body:not(:has(.na-root, .graph-page)) .site-bar .site-bar-brand:hover {
+    color: var(--ink);
+  }
+  html:root body:not(:has(.na-root, .graph-page)) .site-bar .site-bar-date {
+    justify-self: start;
+    max-width: none;
+    margin: 0;
+    padding: 0 1rem 0 0;
+    border: 0;
+    font: 400 0.78rem var(--font-ui);
+    letter-spacing: 0.04em;
+  }
+  html:root body:not(:has(.na-root, .graph-page)) .site-bar .site-bar-inner .site-bar-nav {
+    border-top: 5px double var(--ink);
+    padding: 0.5rem 0;
+  }
+  html:root body:not(:has(.na-root, .graph-page)) .site-bar .site-bar-inner .site-bar-nav ul {
+    gap: 0.25rem 0;
+  }
+  html:root body:not(:has(.na-root, .graph-page)) .site-bar .site-bar-inner .site-bar-nav li + li {
+    margin-inline-start: 0;
+  }
+  html:root body:not(:has(.na-root, .graph-page)) .site-bar .site-bar-inner .site-bar-nav li + li::before {
+    content: "·";
+    margin-inline: 1.1rem;
+    color: var(--ink-soft);
+    font-weight: 700;
+  }
+  html:root body:not(:has(.na-root, .graph-page)) .site-bar .site-bar-inner .site-bar-nav a {
+    padding: 0.25rem 0;
+    font: 600 0.95rem var(--font-caps);
+    letter-spacing: 0.08em;
+    color: var(--ink);
+  }
+  html:root body:not(:has(.na-root, .graph-page)) .site-bar .site-bar-inner .site-bar-nav a[aria-current="page"] {
+    color: var(--garden);
+    box-shadow: none;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.45rem;
+  }
+}
+@media (min-width: 1024px) {
+  html:root body:not(:has(.na-root, .graph-page)) .site-bar .site-bar-langs > * {
+    order: -1;
+  }
+}

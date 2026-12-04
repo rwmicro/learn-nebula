@@ -5,8 +5,9 @@ import { PageHeader } from "@/components/ui/PageHeader";
 
 /**
  * /jardin/: the vault in numbers (lib/garden-stats.ts), rendered on the
- * server with no client JS. The growth chart is a plain SVG: running total
- * as an area, notes planted each month as bars underneath, on one time axis.
+ * server with no client JS. The growth chart is a plain SVG drawn as a
+ * Planche plate (assets/css/planche.css): running total as a line, notes
+ * planted each month as bars underneath, the biggest month in amber.
  */
 export function GardenStats({ stats, builtAt }: { stats: Stats; builtAt: Date }) {
   const disc = (name: string) => {
@@ -41,7 +42,7 @@ export function GardenStats({ stats, builtAt }: { stats: Stats; builtAt: Date })
       </dl>
 
       {stats.months.length > 1 && (
-        <section className="jardin-section" aria-labelledby="jardin-growth">
+        <section className="jardin-section planche" aria-labelledby="jardin-growth">
           <h2 id="jardin-growth" className="jardin-h" {...i18nProps("jardin.growthTitle")}>
             {t("jardin.growthTitle")}
           </h2>
@@ -194,7 +195,14 @@ function GrowthChart({ months, narrow = false }: { months: MonthCount[]; narrow?
         {months.map((m, i) => {
           const h = m.planted ? Math.max(1.5, (m.planted / maxPlanted) * BH) : 0;
           return (
-            <rect key={m.month} x={x(i) - bw / 2} y={base - h} width={bw} height={h} className="jardin-bar">
+            <rect
+              key={m.month}
+              x={x(i) - bw / 2}
+              y={base - h}
+              width={bw}
+              height={h}
+              className={i === peakI ? "jardin-bar is-peak" : "jardin-bar"}
+            >
               <title>{`${m.month} : ${m.planted}`}</title>
             </rect>
           );
@@ -202,6 +210,18 @@ function GrowthChart({ months, narrow = false }: { months: MonthCount[]; narrow?
         <text x={x(peakI)} y={yB(months[peakI].planted) - 4} textAnchor="middle" className="jardin-ann">
           {months[peakI].planted}
         </text>
+        {!narrow && (
+          // Named beside its bar, on the side with room (Planche: amber = what stands out).
+          <text
+            x={x(peakI) + (peakI < n * 0.7 ? 22 : -22)}
+            y={yB(months[peakI].planted) - 4}
+            textAnchor={peakI < n * 0.7 ? "start" : "end"}
+            className="jardin-peak"
+            {...i18nProps("jardin.peakShort", { month: monthLabel(months[peakI].month) })}
+          >
+            {t("jardin.peakShort", { month: monthLabel(months[peakI].month) })}
+          </text>
+        )}
         <text x={L - 6} y={base - BH / 2 + 4} textAnchor="end" {...i18nProps("jardin.perMonth")}>
           {t("jardin.perMonth")}
         </text>

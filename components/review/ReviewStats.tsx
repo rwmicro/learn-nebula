@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { SCENES, SCENES_MORE } from "@/lib/deco-art";
 import { t } from "@/lib/i18n";
 import { useLocale } from "@/lib/client/use-locale";
 import { addDays, dayKey, forecast, isLeech, type CardState } from "@/lib/srs";
@@ -83,7 +84,8 @@ export function ReviewStats({ decks }: { decks: AnkiDeck[] }) {
       </dl>
 
       {/* Each chart in its own block: one card per block on a phone. */}
-      <div className="progression-review-block">
+      <div className={`progression-review-block${week === 0 ? " is-empty" : ""}`}>
+        {week === 0 && <div className="progression-empty-scene deco" dangerouslySetInnerHTML={{ __html: SCENES.rest }} />}
         <h3 className="progression-h3">{tr("statsForecast")}</h3>
         {week === 0 ? (
           <p className="progression-muted">{tr("statsForecastEmpty")}</p>
@@ -100,7 +102,8 @@ export function ReviewStats({ decks }: { decks: AnkiDeck[] }) {
         )}
       </div>
 
-      <div className="progression-review-block">
+      <div className={`progression-review-block${s.leeches.length === 0 ? " is-empty" : ""}`}>
+      {s.leeches.length === 0 && <div className="progression-empty-scene deco" dangerouslySetInnerHTML={{ __html: SCENES_MORE.cloche }} />}
       <h3 className="progression-h3">{tr("statsLeeches")}</h3>
       {s.leeches.length === 0 ? (
         <p className="progression-muted">{tr("statsNoLeech")}</p>

@@ -15,6 +15,9 @@
   --deco-fruit: hsl(8 66% 58%);
   --deco-empty: var(--rule);
   --deco-empty-2: var(--rule-strong);
+  /* Terracotta pots, as in Moi's garden beds (phone/moi.css). */
+  --deco-pot: #c3714b;
+  --deco-rim: #a65a39;
   --blossom: hsl(345 70% 78%);
 }
 .deco svg {
@@ -29,6 +32,8 @@
   --ground: hsl(var(--fam-h, 135) 10% 24%);
   --deco-road: hsl(var(--fam-h, 135) 8% 32%);
   --deco-fruit: hsl(8 55% 60%);
+  --deco-pot: #7a4a33;
+  --deco-rim: #5e3726;
   --blossom: hsl(345 55% 68%);
 }
 @media (prefers-color-scheme: dark) {
@@ -39,6 +44,8 @@
     --ground: hsl(var(--fam-h, 135) 10% 24%);
     --deco-road: hsl(var(--fam-h, 135) 8% 32%);
     --deco-fruit: hsl(8 55% 60%);
+    --deco-pot: #7a4a33;
+    --deco-rim: #5e3726;
     --blossom: hsl(345 55% 68%);
   }
 }

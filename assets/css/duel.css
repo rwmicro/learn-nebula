@@ -377,3 +377,76 @@
   margin: 0 0 0.4rem;
   font: 500 1.4rem/1.2 var(--font-text);
 }
+
+/* The landing's "Comment ça marche" (components/play/Duel.tsx): under the card on
+   a phone, beside it from 1100px, where the page takes the masthead's width
+   (revue UI desktop 2026-12-04). */
+.duo-how {
+  margin-top: 2rem;
+}
+.duo-how-scene {
+  width: min(100%, 24rem);
+  margin: 0 auto 1rem;
+}
+.duo-how h2 {
+  margin: 0 0 0.35rem;
+  padding: 0;
+  border: 0;
+  font: 700 0.8125rem/1.4 var(--font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--garden);
+}
+.duo-how ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: duo-how;
+}
+.duo-how li {
+  display: grid;
+  grid-template-columns: 2.2rem minmax(0, 1fr);
+  gap: 0.2rem 0.8rem;
+  margin: 0;
+  padding: 0.8rem 0;
+  border-top: 1px solid var(--rule);
+  counter-increment: duo-how;
+  font: 400 1rem/1.45 var(--font-ui);
+}
+.duo-how li::before {
+  content: counter(duo-how);
+  grid-row: 1 / span 2;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--garden-fill);
+  color: var(--garden-fill-ink);
+  font: 700 0.9rem var(--font-ui);
+}
+.duo-how b {
+  font-weight: 600;
+}
+.duo-how small {
+  grid-column: 2;
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+@media (min-width: 1100px) {
+  html body main.duo.duo:has(> .duo-how) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 4rem;
+    align-items: start;
+    max-width: 75rem;
+  }
+  main.duo:has(> .duo-how) > * {
+    grid-column: 1;
+  }
+  main.duo > .duo-how {
+    grid-column: 2;
+    grid-row: 1 / span 9;
+    margin-top: 0;
+  }
+}

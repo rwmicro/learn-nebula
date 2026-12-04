@@ -381,6 +381,7 @@ export function Progression({ decks = [] }: { decks?: AnkiDeck[] }) {
             {tr("linkButton")}
           </button>
         </div>
+        <p className="progression-privacy">{tr("privacy")}</p>
       </section>
 
       <p
@@ -402,7 +403,6 @@ export function Progression({ decks = [] }: { decks?: AnkiDeck[] }) {
         </label>
       )}
 
-      <p className="progression-privacy">{tr("privacy")}</p>
 
       <dialog
         ref={dialog}

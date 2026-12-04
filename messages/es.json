@@ -1215,7 +1215,8 @@
     "links": "{n} enlaces",
     "growingTitle": "Lo que creció en los últimos tres meses",
     "newNotes": "+{n} notas",
-    "undated": "La curva solo cuenta las notas con fecha: {n} no tienen fecha."
+    "undated": "La curva solo cuenta las notas con fecha: {n} no tienen fecha.",
+    "peakShort": "el mes más grande: {month}"
   },
   "fiche": {
     "back": "Volver al recorrido",
@@ -1337,7 +1338,9 @@
     "wordRepeat": "Repetirla en la ficha",
     "numbersText": "Notas, recorridos, idiomas",
     "cardsToday": "{n} tarjetas",
-    "cardsToday1": "1 tarjeta"
+    "cardsToday1": "1 tarjeta",
+    "streakOne": "día seguido",
+    "run0": "0 días"
   },
   "noteApp": {
     "back": "Volver",
@@ -1426,7 +1429,9 @@
     "disciplines": "Disciplinas",
     "notes1": "1 nota",
     "notesN": "{n} notas",
-    "bedAria": "Esta semana en macetas: {n} días activos de siete"
+    "bedAria": "Esta semana en macetas: {n} días activos de siete",
+    "statDay": "día activo",
+    "statJalon": "hito"
   },
   "rs": {
     "close": "Cerrar la sesión",
@@ -1557,7 +1562,16 @@
     "noRun": "Aún sin racha",
     "runOne": "1 día seguido",
     "runMany": "{n} días seguidos",
-    "pots": "Cada día de lectura hace crecer una maceta."
+    "pots": "Cada día de lectura hace crecer una maceta.",
+    "noRunNow": "Ninguna racha en curso",
+    "lastSprout": "Último brote el {date}. Lee una nota o repasa una tarjeta hoy para empezar otra.",
+    "monthLeft": "Quedan {n} días · termina el {date}",
+    "monthLastDay": "Hoy es el último día",
+    "weekNone": "Ningún reto superado esta semana",
+    "weekOne": "1 reto superado esta semana",
+    "weekMany": "{n} retos superados esta semana",
+    "weekHint": "Un punto por cada reto del día superado.",
+    "weekLast": "{day}: {goal}"
   },
   "practice": {
     "title": "Practicar",
@@ -1809,7 +1823,16 @@
       "tandemText": "Una llamada de audio con un amigo, solo por invitación, para leer y hacer repetir las frases de esta nota.",
       "tandem": "Iniciar un tándem"
     },
-    "chairTitle": "Una silla espera a la otra persona"
+    "chairTitle": "Una silla espera a la otra persona",
+    "howTitle": "Cómo funciona",
+    "how1": "Empieza un tándem",
+    "how1Sub": "El sitio crea una sala y te da un enlace.",
+    "how2": "Envía el enlace",
+    "how2Sub": "Tu compañero lo abre en su dispositivo, sin cuenta.",
+    "how3": "Leed la misma frase",
+    "how3Sub": "Por turnos, el otro escucha y hace repetir.",
+    "how4": "O reta a alguien sobre una nota",
+    "how4Sub": "«Retar a alguien» aparece bajo las notas con al menos dos preguntas de opción."
   },
   "duel": {
     "title": "Duelo",
@@ -1948,7 +1971,9 @@
     "count": "{n} de {total}",
     "already": "Ya: {what}",
     "stepsLabel": "Niveles",
-    "steps": "Niveles: {list}. {n} alcanzado(s)."
+    "steps": "Niveles: {list}. {n} alcanzado(s).",
+    "got": "Alcanzado",
+    "left": "faltan {n}"
   },
   "chess": {
     "title": "Jugar al ajedrez",
@@ -2051,7 +2076,14 @@
     "endWin": "¡Victoria!",
     "endLoss": "Derrota",
     "endDraw": "Tablas",
-    "endClose": "Cerrar"
+    "endClose": "Cerrar",
+    "lastTitle": "Tus últimas partidas",
+    "lastNone": "Aún no hay partidas.",
+    "lastNoneText": "Aquí aparecerán tus tres últimas partidas, con el rival, el resultado y la evolución de tu Elo.",
+    "lastWon": "Ganada",
+    "lastLost": "Perdida",
+    "lastDraw": "Tablas",
+    "lastUnrated": "sin Elo"
   },
   "chat": {
     "title": "Jardín",
@@ -2815,7 +2847,7 @@
     "micError": "El micrófono se detuvo ({e}). Comprueba que el sitio puede usar el micrófono, o escribe tu respuesta.",
     "heroKicker": "Hablar · un compañero en voz alta",
     "exprOfDay": "Expresión del día",
-    "thisWeek": "Tus conversaciones, 7 días",
+    "thisWeek": "Tus conversaciones esta semana",
     "thisWeekN": "{n} escenas",
     "soonLang": {
       "roumain": "Rumano",

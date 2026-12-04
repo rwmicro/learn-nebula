@@ -1,6 +1,6 @@
 "use client";
 
-import { weekPots } from "@/lib/deco-art";
+import { trellis, weekPots } from "@/lib/deco-art";
 import { useEffect, useState } from "react";
 import { t } from "@/lib/i18n";
 import { useLocale } from "@/lib/client/use-locale";
@@ -58,6 +58,10 @@ const ICON = {
 interface Data {
   run: number;
   week: ("y" | "t" | "f" | "")[];
+  /** Per day of this week, which of today's three goals were met (cards, read, right). */
+  goals: [boolean, boolean, boolean][];
+  /** The last day with a read or a review before today, "" if none. */
+  last: string;
   cards: number;
   read: number;
   right: number;
@@ -81,7 +85,23 @@ function load(paths: DefisPath[]): Data {
     const on = !!days[k] && (days[k].r > 0 || days[k].c > 0);
     return on ? "y" : k === today ? "t" : k > today ? "f" : "";
   }) as Data["week"];
-  const [n, f] = loadLog()[dayKey()] ?? [0, 0];
+  const log = loadLog();
+  const goals = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(monday);
+    d.setDate(monday.getDate() + i);
+    const k = localDay(d);
+    const [ln, lf] = log[dayKey(d)] ?? [0, 0];
+    return [
+      (days[k]?.c ?? 0) >= GOALS.cards,
+      (days[k]?.r ?? 0) >= GOALS.read,
+      ln - lf >= GOALS.right,
+    ] as [boolean, boolean, boolean];
+  });
+  const last = Object.keys(days)
+    .filter((k) => k < today && (days[k].r > 0 || days[k].c > 0))
+    .sort()
+    .pop() ?? "";
+  const [n, f] = log[dayKey()] ?? [0, 0];
   const month = new Date();
   month.setDate(1);
   month.setHours(0, 0, 0, 0);
@@ -98,6 +118,8 @@ function load(paths: DefisPath[]): Data {
   return {
     run: currentRun(days),
     week,
+    goals,
+    last,
     cards: days[today]?.c ?? 0,
     read: days[today]?.r ?? 0,
     right: n - f,
@@ -139,6 +161,18 @@ export function Defis({ paths }: { paths: DefisPath[] }) {
   const day = new Intl.DateTimeFormat(locale, { weekday: "narrow" });
   const names = Array.from({ length: 7 }, (_, i) => day.format(new Date(2024, 0, 1 + i)));
   const monthName = new Intl.DateTimeFormat(locale, { month: "long" }).format(new Date());
+  const now = new Date();
+  const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+  const daysLeft = monthEnd.getDate() - now.getDate();
+  const longDay = new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long" });
+  const dayMonth = new Intl.DateTimeFormat(locale, { day: "numeric", month: "long" });
+  const weekdayLong = new Intl.DateTimeFormat(locale, { weekday: "long" });
+  const goalNames = [tr("defis.cards", { n: GOALS.cards }), tr("defis.read"), tr("defis.right", { n: GOALS.right })];
+  const weekCount = d ? d.goals.reduce((a, g) => a + g.filter(Boolean).length, 0) : 0;
+  const lastDone = d
+    ? d.goals.map((g, i) => ({ g, i })).filter((x) => x.g.some(Boolean)).pop()
+    : undefined;
+  const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 
   const goal = (
     key: string,
@@ -177,6 +211,10 @@ export function Defis({ paths }: { paths: DefisPath[] }) {
     );
   };
 
+  const monday = new Date();
+  monday.setHours(12, 0, 0, 0);
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+
   // Only once the data is read: the build knows no "today".
   const todayIdx = d ? (new Date().getDay() + 6) % 7 : -1;
   const pots = weekPots(
@@ -192,8 +230,20 @@ export function Defis({ paths }: { paths: DefisPath[] }) {
           as the run goes on; today waits as a seed. */}
       <section className="defis-card defis-pots deco">
         <div className="defis-pots-h">
-          <b>{d?.run ? tr(d.run === 1 ? "defis.runOne" : "defis.runMany", { n: d.run }) : tr("defis.noRun")}</b>
-          <small>{tr(d?.run ? "defis.pots" : "defis.start")}</small>
+          <b>
+            {d?.run
+              ? tr(d.run === 1 ? "defis.runOne" : "defis.runMany", { n: d.run })
+              : tr(d?.last ? "defis.noRunNow" : "defis.noRun")}
+          </b>
+          {/* A reader who has grown something before is told when, not
+              "start your streak" as if they never had. */}
+          <small>
+            {d?.run
+              ? tr("defis.pots")
+              : d?.last
+                ? tr("defis.lastSprout", { date: longDay.format(new Date(`${d.last}T12:00:00`)) })
+                : tr("defis.start")}
+          </small>
         </div>
         <ol className="defis-week" aria-label={tr("defis.week")}>
           {names.map((n, i) => {
@@ -242,12 +292,54 @@ export function Defis({ paths }: { paths: DefisPath[] }) {
                     {(d?.paths ?? 0) >= GOALS.paths ? tr("defis.done") : `${d?.paths ?? 0} / ${GOALS.paths}`}
                   </em>
                 </span>
+                {d && (
+                  <small className="defi-sub">
+                    {daysLeft
+                      ? tr("defis.monthLeft", { n: daysLeft, date: dayMonth.format(monthEnd) })
+                      : tr("defis.monthLastDay")}
+                  </small>
+                )}
               </span>
+              {/* One storey per path, the vine climbing as they're finished. */}
+              <span className="defi-trellis deco" dangerouslySetInnerHTML={{ __html: trellis(d?.paths ?? 0, GOALS.paths) }} />
             </li>
           </ul>
           <p className="defis-note">{tr("defis.note")}</p>
         </div>
       </div>
+
+      {/* The week of daily challenges: one dot per goal met, per day. */}
+      <section className="defis-weekly" aria-labelledby="defis-weekly-h">
+        <div className="defis-h">
+          <h2 id="defis-weekly-h">{tr("defis.week")}</h2>
+          <span>{tr("defis.weekHint")}</span>
+        </div>
+        <div className="defis-card defis-weekly-card">
+          <ol className="defis-weekly-days">
+            {names.map((n, i) => (
+              <li key={i} className={i === todayIdx ? "now" : undefined}>
+                <span className="defis-dots" aria-label={d ? goalNames.filter((_, j) => d.goals[i][j]).join(", ") || undefined : undefined}>
+                  {[0, 1, 2].map((j) => (
+                    <i key={j} className={d?.goals[i][j] ? "on" : undefined} />
+                  ))}
+                </span>
+                <b>{n}</b>
+              </li>
+            ))}
+          </ol>
+          <p className="defis-weekly-tx">
+            {weekCount === 0 ? tr("defis.weekNone") : weekCount === 1 ? tr("defis.weekOne") : tr("defis.weekMany", { n: weekCount })}
+            {lastDone && (
+              <small>
+                {tr("defis.weekLast", {
+                  day: cap(weekdayLong.format(new Date(monday.getTime() + lastDone.i * 86_400_000))),
+                  goal: goalNames.filter((_, j) => lastDone.g[j]).join(", "),
+                })}
+              </small>
+            )}
+          </p>
+        </div>
+      </section>
     </main>
   );
 }

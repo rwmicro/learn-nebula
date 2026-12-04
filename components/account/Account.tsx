@@ -303,7 +303,7 @@ export function Account() {
         </div>
       </section>
 
-      <Milestones className="acct-card acct-card--jalons" />
+      <Milestones className="acct-card acct-card--jalons" badges />
 
       <section className="acct-card acct-card--wardrobe" aria-labelledby="acct-wardrobe">
         <h2 id="acct-wardrobe">{tr("avatar.title")}</h2>

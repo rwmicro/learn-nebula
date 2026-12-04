@@ -5,6 +5,7 @@ import { GardenStats } from "@/components/explore/GardenStats";
 import { SITE_TITLE } from "@/lib/site";
 import { pageMetadata } from "@/lib/node/seo";
 import "@/assets/css/jardin.css";
+import "@/assets/css/planche.css";
 
 export const metadata: Metadata = pageMetadata({
   title: `Le jardin en chiffres · ${SITE_TITLE}`,

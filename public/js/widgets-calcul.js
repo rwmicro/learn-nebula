@@ -18,4 +18,14 @@ mount({
   anniversaire,
   "moe-routeur": moeRouteur,
   "memoire-llm": memoireLlm,
+}, {
+  label: "calcul",
+  titles: {
+    "puissances-mod": "Puissances modulo n",
+    rsa: "RSA pas à pas",
+    "courbe-elliptique": "Courbe elliptique",
+    anniversaire: "Paradoxe des anniversaires",
+    "moe-routeur": "Le routeur d'experts",
+    "memoire-llm": "Mémoire d'un LLM",
+  },
 });
