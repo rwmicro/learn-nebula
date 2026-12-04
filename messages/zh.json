@@ -1557,7 +1557,16 @@
     "noRun": "还没有连续记录",
     "runOne": "连续 1 天",
     "runMany": "连续 {n} 天",
-    "pots": "每读一天，就有一盆发芽。"
+    "pots": "每读一天，就有一盆发芽。",
+    "noRunNow": "当前没有连续记录",
+    "lastSprout": "上次发芽：{date}。今天读一篇笔记或复习一张卡片，开始新的连续记录。",
+    "monthLeft": "还剩 {n} 天 · {date} 结束",
+    "monthLastDay": "今天是最后一天",
+    "weekNone": "本周还没有完成挑战",
+    "weekOne": "本周完成了 1 个挑战",
+    "weekMany": "本周完成了 {n} 个挑战",
+    "weekHint": "每完成一个每日挑战点亮一个圆点。",
+    "weekLast": "{day}：{goal}"
   },
   "practice": {
     "title": "练习",

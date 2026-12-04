@@ -1557,7 +1557,16 @@
     "noRun": "Pas encore de série",
     "runOne": "1 jour d’affilée",
     "runMany": "{n} jours d’affilée",
-    "pots": "Chaque jour lu fait pousser un pot."
+    "pots": "Chaque jour lu fait pousser un pot.",
+    "noRunNow": "Pas de série en cours",
+    "lastSprout": "Dernière pousse {date}. Lis une note ou révise une carte aujourd’hui pour en lancer une nouvelle.",
+    "monthLeft": "{n} jours restants · se termine le {date}",
+    "monthLastDay": "Dernier jour aujourd’hui",
+    "weekNone": "Aucun défi réussi cette semaine",
+    "weekOne": "1 défi réussi cette semaine",
+    "weekMany": "{n} défis réussis cette semaine",
+    "weekHint": "Un point par défi du jour réussi.",
+    "weekLast": "{day} : {goal}"
   },
   "practice": {
     "title": "S’entraîner",

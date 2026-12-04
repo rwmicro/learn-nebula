@@ -1557,7 +1557,16 @@
     "noRun": "No run yet",
     "runOne": "1 day in a row",
     "runMany": "{n} days in a row",
-    "pots": "Each day you read grows a pot."
+    "pots": "Each day you read grows a pot.",
+    "noRunNow": "No streak right now",
+    "lastSprout": "Last sprout on {date}. Read a note or review a card today to start a new one.",
+    "monthLeft": "{n} days left · ends on {date}",
+    "monthLastDay": "Last day today",
+    "weekNone": "No challenge completed this week",
+    "weekOne": "1 challenge completed this week",
+    "weekMany": "{n} challenges completed this week",
+    "weekHint": "One dot per daily challenge completed.",
+    "weekLast": "{day}: {goal}"
   },
   "practice": {
     "title": "Practice",

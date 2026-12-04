@@ -129,7 +129,7 @@
 }
 @media (min-width: 1024px) {
   html:root body:not(:has(.na-root, .graph-page)) .site-bar {
-    margin: 0 2rem 2.4rem;
+    margin-bottom: 1.6rem;
     padding: 0;
     border-bottom: 0;
   }

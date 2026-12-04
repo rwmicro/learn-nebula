@@ -1557,7 +1557,16 @@
     "noRun": "Belum ada runtunan",
     "runOne": "1 hari berturut-turut",
     "runMany": "{n} hari berturut-turut",
-    "pots": "Setiap hari kamu membaca, satu pot tumbuh."
+    "pots": "Setiap hari kamu membaca, satu pot tumbuh.",
+    "noRunNow": "Belum ada rentetan saat ini",
+    "lastSprout": "Tunas terakhir {date}. Baca satu catatan atau ulas satu kartu hari ini untuk memulai yang baru.",
+    "monthLeft": "Sisa {n} hari · berakhir {date}",
+    "monthLastDay": "Hari ini hari terakhir",
+    "weekNone": "Belum ada tantangan selesai minggu ini",
+    "weekOne": "1 tantangan selesai minggu ini",
+    "weekMany": "{n} tantangan selesai minggu ini",
+    "weekHint": "Satu titik untuk setiap tantangan harian yang selesai.",
+    "weekLast": "{day}: {goal}"
   },
   "practice": {
     "title": "Latihan",

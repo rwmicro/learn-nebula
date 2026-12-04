@@ -1557,7 +1557,16 @@
     "noRun": "Aún sin racha",
     "runOne": "1 día seguido",
     "runMany": "{n} días seguidos",
-    "pots": "Cada día de lectura hace crecer una maceta."
+    "pots": "Cada día de lectura hace crecer una maceta.",
+    "noRunNow": "Ninguna racha en curso",
+    "lastSprout": "Último brote el {date}. Lee una nota o repasa una tarjeta hoy para empezar otra.",
+    "monthLeft": "Quedan {n} días · termina el {date}",
+    "monthLastDay": "Hoy es el último día",
+    "weekNone": "Ningún reto superado esta semana",
+    "weekOne": "1 reto superado esta semana",
+    "weekMany": "{n} retos superados esta semana",
+    "weekHint": "Un punto por cada reto del día superado.",
+    "weekLast": "{day}: {goal}"
   },
   "practice": {
     "title": "Practicar",

@@ -289,14 +289,132 @@
   color: var(--ink-2);
 }
 
+/* The month's goal: what's left of it, and its trellis. */
+.defi-sub {
+  display: block;
+  margin-top: 0.4rem;
+  font: 400 0.8125rem/1.35 var(--font-ui);
+  color: var(--muted);
+}
+.defi-trellis {
+  flex: none;
+  width: 4.5rem;
+}
+
+/* The week of daily challenges (components/progress/Defis.tsx): seven days of three
+   dots, then the count. */
+.defis-weekly-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  padding: 1rem 1.1rem;
+}
+.defis-weekly-days {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.defis-weekly-days li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  font: 700 0.75rem/1 var(--font-ui);
+  color: var(--muted);
+  text-transform: uppercase;
+}
+.defis-weekly-days .now b {
+  padding: 0.15rem 0.4rem;
+  border-radius: var(--radius-sm);
+  background: var(--garden-fill);
+  color: var(--garden-fill-ink);
+}
+.defis-dots {
+  display: flex;
+  gap: 4px;
+}
+.defis-dots i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--rule);
+}
+.defis-dots i.on {
+  background: var(--garden);
+}
+.defis-weekly-tx {
+  font: 500 0.95rem/1.35 var(--font-ui);
+}
+.defis-weekly-tx small {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+/* From 1024px, as wide as the masthead: the week of pots beside the
+   month's goal, today's three goals in one card of three columns, then the
+   week of challenges (revue UI desktop 2026-12-04). */
 @media (min-width: 1024px) {
-  .defis {
-    max-width: 60rem;
+  html body main.defis.defis {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    column-gap: 1.75rem;
+    align-items: start;
+  }
+  .defis > * {
+    grid-column: 1 / -1;
   }
   .defis-cols {
+    display: contents;
+  }
+  .defis > .defis-pots {
+    grid-column: 1;
+    grid-row: 2;
+    align-self: stretch;
+    margin-top: 0;
+  }
+  .defis-pots .defis-week {
+    justify-content: flex-start;
+    gap: 1.6rem;
+    padding-inline: 1.25rem;
+  }
+  .defis-cols > .defis-col:last-child {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .defis-cols > .defis-col:last-child .defis-h {
+    padding-top: 0;
+  }
+  .defis-cols > .defis-col:first-child {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+  .defis-cols > .defis-col:first-child .defis-list {
     display: grid;
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    gap: 1.75rem;
-    align-items: start;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .defis-cols > .defis-col:first-child .defi {
+    padding: 1rem 1.1rem;
+  }
+  .defis-cols > .defis-col:first-child .defi + .defi::before {
+    inset: 1rem auto 1rem 0;
+    border-top: 0;
+    border-left: 0.5px solid var(--rule);
+  }
+  .defis-weekly {
+    grid-row: 4;
+    margin-top: 0.75rem;
+  }
+  .defis-weekly-card {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 1.3fr);
+    align-items: center;
+  }
+  .defis-weekly-tx {
+    padding-inline-start: 1.2rem;
+    border-inline-start: 1px solid var(--rule);
   }
 }
