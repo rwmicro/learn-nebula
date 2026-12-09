@@ -1440,8 +1440,15 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
     />
   );
 
+  // Who wrote the answer; a tap opens the assistant's settings, where the
+  // model is chosen.
   const deviceBadge = (via?: ChatMessage["via"]) => (
-    <span className="gc-badge">
+    <button
+      type="button"
+      className="gc-badge"
+      title={tr("chat.settings")}
+      onClick={() => openSettings()}
+    >
       {Ic.chip}
       {tr(
         via === "server"
@@ -1450,7 +1457,7 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
             ? "chat.byPhone"
             : "chat.byDevice",
       )}
-    </span>
+    </button>
   );
 
   /** A real answer, not one of the chat's own error lines. */
@@ -2043,9 +2050,20 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
         {Ic.dl}
         <span>{tr("chat.exportDownload")}</span>
       </button>
+      <hr />
+      <button
+        type="button"
+        role="menuitem"
+        onClick={() => {
+          setMenu(null);
+          openSettings();
+        }}
+      >
+        {Ic.gear}
+        <span>{tr("chat.settings")}</span>
+      </button>
       {wide && (
         <>
-          <hr />
           <button
             type="button"
             role="menuitem"

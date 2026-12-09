@@ -138,6 +138,8 @@ export function echoesPrompt(out: string, system = ""): boolean {
   if (/^\s*(?:cpu|gpu|npu) backend/i.test(head)) return true;
   if (/TopK:\s*\d+\s*,\s*Temp(?:erature)?:/i.test(head)) return true;
   if (/^\s*Fastest inference/i.test(head)) return true;
+  // Chromium without Gemini Nano ships a stub that sends the input back.
+  if (/not available in Chromium/i.test(head)) return true;
   if (/\bEnd\.\s*(?:User|Model|System)\s*:/.test(out)) return true;
   if (/^\s*System\s*:/.test(out)) return true;
   // The system prompt itself, copied back: a 60-character stretch of its
@@ -153,6 +155,7 @@ function leaksPrompt(out: string, system: string): boolean {
   if (/^\s*(?:cpu|gpu|npu) backend/i.test(head)) return true;
   if (/TopK:\s*\d+\s*,\s*Temp(?:erature)?:/i.test(head)) return true;
   if (/^\s*Fastest inference/i.test(head)) return true;
+  if (/not available in Chromium/i.test(head)) return true;
   const sys = squash(system).slice(0, 60);
   return sys.length >= 40 && squash(out).includes(sys);
 }

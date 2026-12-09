@@ -64,7 +64,10 @@ describe("markdownToHtml hooks", () => {
   it("turns [n] into cite() output, only for known sources", () => {
     const cite = (n: number) => (n <= 2 ? `<c>${n}</c>` : null);
     expect(markdownToHtml("Vrai [1]. Aussi [1, 2]. Pas [3].", { cite })).toBe(
-      "<p>Vrai<c>1</c>. Aussi<c>1</c><c>2</c>. Pas [3].</p>",
+      '<p><span class="cite-run">Vrai<c>1</c>.</span> <span class="cite-run">Aussi<c>1</c><c>2</c>.</span> Pas [3].</p>',
+    );
+    expect(markdownToHtml("Un [1][2] et **gras** [1]", { cite })).toBe(
+      '<p><span class="cite-run">Un<c>1</c><c>2</c></span> et <strong>gras</strong><span class="cite-run"><c>1</c></span></p>',
     );
     expect(markdownToHtml("[1](/posts/x/)", { cite })).toBe('<p><a href="/posts/x/">1</a></p>');
   });

@@ -11,6 +11,9 @@ describe("echoesPrompt", () => {
     // Caught from the first streamed characters, before anything is shown.
     expect(echoesPrompt("CPU backend", SYSTEM)).toBe(true);
     expect(echoesPrompt("Fastest inferenceTopK: 64, Temp: 1", "")).toBe(true);
+    expect(
+      echoesPrompt("On-device model is not available in Chromium, this API is just echoing back the input:\nQUESTION : x", ""),
+    ).toBe(true);
   });
 
   it("spots the template markers and the system prompt copied back", () => {

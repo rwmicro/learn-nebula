@@ -32,19 +32,26 @@ export function ModeTabs({
 }) {
   return (
     <div className="gc-modes" role="tablist" aria-label={tr("chat.modesAria")}>
-      {MODES.map(([m, k]) => (
-        <button
-          key={m}
-          type="button"
-          role="tab"
-          aria-selected={mode === m}
-          className={mode === m ? "on" : ""}
-          disabled={busy || (m === "own" && !ownAvailable)}
-          onClick={() => onMode(m)}
-        >
-          {tr(k)}
-        </button>
-      ))}
+      {MODES.map(([m, k]) => {
+        // Not `disabled`: a disabled button shows no tooltip, and the reader
+        // would never learn that a passage is what it waits for.
+        const needsPassage = m === "own" && !ownAvailable;
+        return (
+          <button
+            key={m}
+            type="button"
+            role="tab"
+            aria-selected={mode === m}
+            className={mode === m ? "on" : ""}
+            disabled={busy}
+            aria-disabled={needsPassage || undefined}
+            title={needsPassage ? tr("chat.ownNeedsPassage") : undefined}
+            onClick={() => !needsPassage && onMode(m)}
+          >
+            {tr(k)}
+          </button>
+        );
+      })}
     </div>
   );
 }
