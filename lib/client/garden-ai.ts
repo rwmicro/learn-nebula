@@ -2,36 +2,62 @@
 // by the chat (components/chat/GardenChat.tsx) and the vanilla note bundle
 // (public/js/translate.js).
 //
-// Everything runs on the reader's device: Chrome's Gemini Nano when it covers
-// the language (lib/client/browser-ai.ts), else the downloadable Qwen3.5-2B
-// (lib/client/local-llm.ts). The server only retrieves passages (/api/ask/context).
+// The writing is done by engines (lib/ai-engines.ts: the contract, the pick
+// and the fallback chain; lib/client/ai/: the engines), tried in the
+// reader's order. Today both run on the reader's device: Chrome's Gemini
+// Nano when it covers the language (lib/client/ai/nano.ts), else the
+// downloadable Qwen3.5-2B (lib/client/ai/local.ts). The server only
+// retrieves passages (/api/ask/context).
 // Its own generation (/api/ask, /api/ask/explain, /api/translate through
 // Claude or an OpenAI-compatible backend) is still there but not offered:
 // SERVER_LLM_OFFERED turns it back on as the last fallback.
 
+import { echoesPrompt } from "./browser-ai";
 import {
-  echoesPrompt,
-  nanoBroken,
-  openNanoSession,
-  promptAvailable,
-  promptOnDevice,
-} from "./browser-ai";
-import {
-  loadLocalModel,
-  localModelCached,
-  localModelEnabled,
-  localModelError,
-  localModelLoaded,
-  localModelLoading,
-  localModelSupported,
-  onLoadProgress,
-  promptLocal,
+  generateWith,
+  openSeriesWith,
+  orderEngines,
+  pickEngine,
   type ChatTurn,
-} from "./local-llm";
+  type Engine,
+  type EngineSeries,
+} from "../ai-engines";
+import { nanoEngine } from "./ai/nano";
+import { localEngine } from "./ai/local";
 
 import { SERVER_LLM_OFFERED } from "./garden-ai-flags";
 
 export { SERVER_LLM_OFFERED, deviceWord } from "./garden-ai-flags";
+
+/** Every engine this build knows, in the default order: Chrome's model
+ *  first (nothing to download), then the downloaded one. */
+const ENGINES = { nano: nanoEngine, local: localEngine } as const;
+export type EngineId = keyof typeof ENGINES;
+const DEFAULT_ORDER: readonly EngineId[] = ["nano", "local"];
+
+/** The reader's order of engines, saved as a JSON array of ids. */
+const ORDER_KEY = "gk-ai-order";
+
+/** The engines in the reader's order (lib/ai-engines.ts). */
+export function engines(): Engine<EngineId>[] {
+  let saved: string[] | null = null;
+  try {
+    const raw = JSON.parse(localStorage.getItem(ORDER_KEY) || "null");
+    if (Array.isArray(raw)) saved = raw.map(String);
+  } catch {
+    /* no storage, or not JSON: the default order */
+  }
+  return orderEngines(DEFAULT_ORDER, saved).map((id) => ENGINES[id] as Engine<EngineId>);
+}
+
+/** Save the reader's order (unknown ids are dropped when read). */
+export function setEngineOrder(order: readonly EngineId[]): void {
+  try {
+    localStorage.setItem(ORDER_KEY, JSON.stringify(order));
+  } catch {
+    /* private mode: the default order */
+  }
+}
 
 /** - "nano": Chrome's built-in model covers the language;
  *  - "local": the downloaded model is agreed to (it may still be loading);
@@ -41,29 +67,22 @@ export { SERVER_LLM_OFFERED, deviceWord } from "./garden-ai-flags";
 export type AiRoute = "nano" | "local" | "download" | "server" | "none";
 
 export async function aiRoute(lang: string, alsoLang = ""): Promise<AiRoute> {
-  // `alsoLang`: the question's own language, which generateOnDevice() tries
-  // first (fallbackLang = `lang`, the reader's locale).
-  if (
-    !nanoBroken() &&
-    ((await promptAvailable(lang)) ||
-      (!!alsoLang && alsoLang !== lang && (await promptAvailable(alsoLang))))
-  )
-    return "nano";
-  if (await localModelSupported()) {
-    if (!localModelEnabled()) return "download";
-    // Agreed to, but the files are not on the device (the download was cut
-    // short, or the browser cleared them): the reader is asked again rather
-    // than a gigabyte starting by itself, maybe on mobile data.
-    if (localModelLoaded() || localModelLoading() || (await localModelCached())) return "local";
-    return "download";
-  }
+  // `alsoLang`: the question's own language, which an engine may write
+  // instead of `lang` (fallbackLang = `lang`, the reader's locale).
+  const pick = await pickEngine(engines(), lang, alsoLang);
+  if (pick.kind === "ready") return pick.id;
+  // Only the downloaded model asks for a setup today (its download).
+  if (pick.kind === "setup") return "download";
   return SERVER_LLM_OFFERED ? "server" : "none";
 }
 
-/** Run one prompt on the device's model ("nano" or "local" route), streaming
- *  the text so far. Null when it can't answer; an abort rejects. */
+/** Run one prompt on the engine `route` names, streaming the text so far;
+ *  when it gives nothing, the next engine of the reader's order that can
+ *  take over without asking (Nano failed or echoed its prompt: the
+ *  downloaded model, when agreed to). Null when none answered; an abort
+ *  rejects. */
 export async function generateOnDevice(opts: {
-  route: "nano" | "local";
+  route: EngineId;
   system: string;
   prompt: string;
   history?: ChatTurn[];
@@ -76,103 +95,39 @@ export async function generateOnDevice(opts: {
   /** Chrome downloading Gemini Nano on its first use (0…1). */
   onDownload?: (fraction: number) => void;
 }): Promise<string | null> {
+  const { route, ...rest } = opts;
   // An answer saved before echoes were caught is the old prompt, not a turn.
   const history = (opts.history ?? []).filter(
     (t) => t.role === "user" || !echoesPrompt(t.content),
   );
-  if (opts.route === "nano") {
-    // The Prompt API session takes one prompt here: earlier turns go in front.
-    const past = history
-      .map(
-        (t) =>
-          `${t.role === "user" ? "Utilisateur" : "Assistant"} : ${t.content}`,
-      )
-      .join("\n\n");
-    const out = await promptOnDevice({
-      system: opts.system,
-      // Without the conversation when it doesn't fit Nano's input quota.
-      prompt: past ? [`${past}\n\nUtilisateur : ${opts.prompt}`, opts.prompt] : opts.prompt,
-      lang: opts.lang,
-      fallbackLang: opts.fallbackLang,
-      signal: opts.signal,
-      onText: opts.onText,
-      onDownload: opts.onDownload,
-    });
-    // Nano failed (or echoed its prompt and is now set aside): the
-    // downloaded model, when the reader agreed to it, answers instead.
-    if (out !== null || !localModelEnabled() || !(await localModelSupported()))
-      return out;
-  }
-  return promptLocal({
-    system: opts.system,
-    prompt: opts.prompt,
-    history,
-    maxTokens: opts.maxTokens,
-    signal: opts.signal,
-    onText: opts.onText,
-  });
+  return generateWith(engines(), route, { ...rest, history });
 }
 
-/** The device's model held ready for a series of unrelated prompts under
- *  one system prompt: a note translated block by block. */
-export interface DeviceSeries {
-  /** The answer, or null when the model gave nothing for this prompt. An
-   *  abort rejects. */
-  run(prompt: string, opts?: { maxTokens?: number; signal?: AbortSignal }): Promise<string | null>;
-  close(): void;
-}
+/** The engine held ready for a series of unrelated prompts under one system
+ *  prompt: a note translated block by block. */
+export type DeviceSeries = EngineSeries;
 
 /**
- * Open it: Nano's session is created once (lib/client/browser-ai.ts), the
+ * Open it on the engine `route` names (Nano's session is created once, the
  * downloaded model is loaded first, with `onLoad` following its download or
- * its loading (0…1). Null when no model can start; `reason()` then says why
- * when the device told.
+ * its loading, 0…1). What it can't do (a block too long for Nano's
+ * session), the next engine that can take over does. Null when no engine
+ * can start; deviceError() then says why when the device told.
  */
 export async function openDeviceSeries(opts: {
-  route: "nano" | "local";
+  route: EngineId;
   system: string;
   lang: string;
   fallbackLang?: string;
   signal?: AbortSignal;
   onLoad?: (fraction: number) => void;
 }): Promise<DeviceSeries | null> {
-  const localOk = async () => localModelEnabled() && (await localModelSupported());
-  const local = async (): Promise<DeviceSeries | null> => {
-    const off = onLoadProgress((p) => p.total > 0 && opts.onLoad?.(Math.min(1, p.loaded / p.total)));
-    const ok = await loadLocalModel();
-    off();
-    if (opts.signal?.aborted) throw new DOMException("Aborted", "AbortError");
-    if (!ok) return null;
-    return {
-      run: (prompt, o) => promptLocal({ system: opts.system, prompt, maxTokens: o?.maxTokens, signal: o?.signal }),
-      close() {},
-    };
-  };
-  if (opts.route === "local") return local();
-  const nano = await openNanoSession({
-    system: opts.system,
-    lang: opts.lang,
-    fallbackLang: opts.fallbackLang,
-    signal: opts.signal,
-    onDownload: opts.onLoad,
-  });
-  if (!nano) return (await localOk()) ? local() : null;
-  // Nano answers; what it can't (a block too long for its session), the
-  // downloaded model does when the reader has it.
-  let backup: DeviceSeries | null | undefined;
-  return {
-    async run(prompt, o) {
-      const out = await nano.prompt(prompt, o?.signal);
-      if (out !== null) return out;
-      if (backup === undefined) backup = (await localOk()) ? await local() : null;
-      return backup ? backup.run(prompt, o) : null;
-    },
-    close: () => nano.close(),
-  };
+  const { route, ...rest } = opts;
+  return openSeriesWith(engines(), route, rest);
 }
 
 /** Why the downloaded model last failed, in the device's words ("" if it
  *  didn't say). */
 export function deviceError(): string {
-  return localModelError();
+  return localEngine.lastError?.() ?? "";
 }
