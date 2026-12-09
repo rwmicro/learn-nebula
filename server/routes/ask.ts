@@ -8,7 +8,7 @@ import { stream } from "hono/streaming";
 import { env, canGenerate } from "../env.ts";
 import { Cooldown, InFlight, Quota } from "../ratelimit.ts";
 import { getIp, ndLine } from "../http.ts";
-import { search, scopePrefix, ragState, ASK_TOP_K, ASK_MIN_SCORE } from "../rag.ts";
+import { search, scopePrefix, ragState, askTopK, ASK_MIN_SCORE } from "../rag.ts";
 import { anthropicDeltas, chatConfig, openaiChatDeltas } from "../llm.ts";
 import { logQuestion, type RetrievalStats } from "../db.ts";
 import {
@@ -22,7 +22,6 @@ import {
   replyLangHint,
 } from "../../lib/ask-prompts.ts";
 
-const TOP_K = ASK_TOP_K;
 const MIN_SCORE = ASK_MIN_SCORE;
 const MAX_QUESTION = 1000;
 const MAX_SELECTION = 4000;
@@ -166,6 +165,8 @@ type AskPayload = {
   scope?: string;
   lang?: string;
   socratic?: boolean;
+  /** "large": the reader's own provider reads more excerpts. */
+  budget?: string;
 };
 type Prepared = {
   ip: string;
@@ -212,7 +213,7 @@ async function prepareAsk(c: Context): Promise<Prepared | { res: Response }> {
   try {
     const queryText = selection ? `${question}\n${selection}` : question;
     const ready = ragState().state === "ready";
-    const hits = await search(queryText, TOP_K, MIN_SCORE, prefix);
+    const hits = await search(queryText, askTopK(payload.budget), MIN_SCORE, prefix);
     if (ready) {
       retrieval = {
         hits: hits.length,

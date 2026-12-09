@@ -28,6 +28,11 @@ export interface BatchLimits {
  *  not a page. */
 export const BATCH: BatchLimits = { chars: 600, blocks: 8, alone: 280 };
 
+/** For the reader's own provider (a cloud model, or a 7B+ on their
+ *  computer): four times as much per call, so a note takes a few requests,
+ *  not dozens. */
+export const BATCH_LARGE: BatchLimits = { chars: 2400, blocks: 24, alone: 1200 };
+
 /**
  * Consecutive blocks grouped into batches (their indexes): table cells and
  * short lines travel together, a paragraph alone. `breaks[i]` true starts a

@@ -48,6 +48,8 @@ export async function askContext(
     scope?: string;
     lang?: string;
     socratic?: boolean;
+    /** "large": a model with room to read (the reader's own provider). */
+    budget?: "large";
   },
   signal: AbortSignal,
   doFetch: typeof fetch = fetch,
@@ -62,6 +64,7 @@ export async function askContext(
       scope: q.scope || undefined,
       lang: q.lang || undefined,
       socratic: q.socratic || undefined,
+      budget: q.budget,
     }),
     signal,
   });

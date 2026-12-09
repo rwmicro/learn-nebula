@@ -7,8 +7,7 @@ import {
   planBatches,
   progressOf,
   tagsBalanced,
-  worthTranslating,
-} from "./translate-plan";
+  worthTranslating, BATCH_LARGE } from "./translate-plan";
 
 describe("isRtl", () => {
   it("knows the right-to-left languages", () => {
@@ -112,5 +111,13 @@ describe("progressOf", () => {
   it("ends at 100 with nothing left", () => {
     expect(progressOf(1000, 1000, 30000)).toEqual({ pct: 100, secondsLeft: null });
     expect(progressOf(0, 0, 0)).toEqual({ pct: 100, secondsLeft: null });
+  });
+});
+
+describe("BATCH_LARGE", () => {
+  it("lets a model with room take a page in a few calls", () => {
+    const lengths = Array.from({ length: 40 }, () => 70);
+    expect(planBatches(lengths).length).toBe(5);
+    expect(planBatches(lengths, [], BATCH_LARGE).length).toBe(2);
   });
 });

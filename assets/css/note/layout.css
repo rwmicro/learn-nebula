@@ -397,7 +397,10 @@ main[data-family],
   .note-dock-bar .dock-ask:hover {
     background: var(--garden-fill-hover);
   }
-  .note-dock-bar .dock-ask[hidden] {
+  .note-dock-bar .dock-ask[hidden],
+  /* The chat is open (beside the page, or the page in its frame): its own
+     field asks, a second « Demander au jardin » would only repeat it. */
+  :root[data-chat-open] .note-dock-bar .dock-ask {
     display: none;
   }
 

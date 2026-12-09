@@ -2627,3 +2627,37 @@ html.gc-docked .gc-frame {
   color: var(--danger);
   margin-right: auto;
 }
+
+/* Phones, once the conversation started: the composer pill floats over the
+   end of the conversation, liquid glass (GardenChat attaches the drawn one,
+   lib/client/glass; .glass in phone/base.css until then, and without a
+   GPU). The conversation keeps room under its last answer for it
+   (--gc-comp-h, measured by GardenChat). From 640px it stays a plain card
+   under the conversation. */
+@media (max-width: 639.98px) {
+  .gc-main .gc-comp.gc-comp-pill {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 3;
+  }
+  .gc-main:has(> .gc-comp-pill) .gc-scroll {
+    padding-bottom: calc(var(--gc-comp-h, 64px) + 28px);
+    scroll-padding-bottom: calc(var(--gc-comp-h, 64px) + 28px);
+  }
+}
+@media (min-width: 640px) {
+  .gc-comp.gc-comp-pill.glass {
+    isolation: auto;
+    background: var(--gc-card);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border: 0.5px solid var(--rule-strong);
+    box-shadow: 0 4px 18px rgb(0 0 0 / 0.07);
+  }
+  .gc-comp.gc-comp-pill.glass::before,
+  .gc-comp.gc-comp-pill.glass::after {
+    display: none;
+  }
+}

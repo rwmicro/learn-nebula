@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { scopePrefix } from "./rag";
+import { askTopK, ASK_TOP_K, ASK_TOP_K_LARGE, scopePrefix } from "./rag";
 
 // scopePrefix() guards both the retrieval filter and the folder name echoed into
 // the system prompt, so anything that isn't a plain slug path must fall back to
@@ -33,5 +33,14 @@ describe("scopePrefix", () => {
     ]) {
       expect(scopePrefix(bad)).toBe("");
     }
+  });
+});
+
+describe("askTopK", () => {
+  it("gives the reader's own provider twice the excerpts, anything else the default", () => {
+    expect(askTopK("large")).toBe(ASK_TOP_K_LARGE);
+    expect(ASK_TOP_K_LARGE).toBe(2 * ASK_TOP_K);
+    expect(askTopK(undefined)).toBe(ASK_TOP_K);
+    expect(askTopK("huge")).toBe(ASK_TOP_K);
   });
 });
