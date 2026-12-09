@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { t, keyedText, knownKey, textSlug } from "@/lib/i18n";
 import { useLocale } from "@/lib/client/use-locale";
 import { addQuestion, loadNoteDeck, saveNoteDeck } from "@/lib/note-quiz";
-import { aiRoute, generateOnDevice, type AiRoute } from "@/lib/client/garden-ai";
+import { aiRoute, generateOnDevice, providerError, type AiRoute } from "@/lib/client/garden-ai";
 import {
   CORRECTOR,
   correctorEnabled,
@@ -416,9 +416,9 @@ export function LanguagePartner({ notes }: { notes: Partial<Record<PartnerLang, 
 
   // --- the model --------------------------------------------------------------
 
-  const ensureModel = async (): Promise<"nano" | "local" | null> => {
+  const ensureModel = async (): Promise<"provider" | "nano" | "local" | null> => {
     const r = route ?? (await aiRoute(lang));
-    if (r === "nano") return "nano";
+    if (r === "provider" || r === "nano") return r;
     if (r === "local" || r === "download") {
       if (r === "download") setLocalModelEnabled(true);
       const cached = await localModelCached();
@@ -479,7 +479,7 @@ export function LanguagePartner({ notes }: { notes: Partial<Record<PartnerLang, 
     const reply = raw ? parseReply(raw) : null;
     if (!reply?.line) {
       setTurns(list);
-      setFailWhy(r === "local" ? localModelError() : "");
+      setFailWhy(r === "local" ? localModelError() : r === "provider" ? providerError() : "");
       setFailed(true);
       setState("idle");
       return;
@@ -646,7 +646,7 @@ export function LanguagePartner({ notes }: { notes: Partial<Record<PartnerLang, 
       }
     }
     if (!meaning) {
-      const r = route === "nano" ? "nano" : "local";
+      const r = route === "nano" || route === "provider" ? route : "local";
       try {
         const out = await generateOnDevice({
           route: r,

@@ -129,3 +129,77 @@ test.describe("Garden chat, no model in the browser", () => {
     await expect(page.locator(".gc .gc-dl, .gc-sheet").first()).toBeVisible({ timeout: 15000 });
   });
 });
+
+test.describe("Garden chat, the reader's own provider", () => {
+  test.skip(({ isMobile }) => isMobile, "desktop panel");
+
+  /** A fake Ollama: /v1/models and a streamed /v1/chat/completions. */
+  const fakeOllama = async (page, calls) => {
+    await page.route("http://localhost:11434/v1/models", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        headers: { "access-control-allow-origin": "*" },
+        body: JSON.stringify({ data: [{ id: "llama3.2" }, { id: "qwen3:8b" }] }),
+      }),
+    );
+    await page.route("http://localhost:11434/v1/chat/completions", (route) => {
+      calls.push(JSON.parse(route.request().postData() || "{}"));
+      const chunks = ["<think>hmm</think>Réponse ", "d'Ollama [1]"];
+      route.fulfill({
+        status: 200,
+        contentType: "text/event-stream",
+        headers: { "access-control-allow-origin": "*" },
+        body:
+          chunks.map((c) => `data: ${JSON.stringify({ choices: [{ delta: { content: c } }] })}\n\n`).join("") +
+          "data: [DONE]\n\n",
+      });
+    });
+  };
+
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      delete self.LanguageModel;
+    });
+    await page.route("**/api/ask/context", (route) =>
+      route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(CONTEXT) }),
+    );
+  });
+
+  test("answers with the saved provider, and names it", async ({ page }) => {
+    const calls = [];
+    await fakeOllama(page, calls);
+    await page.addInitScript(() =>
+      localStorage.setItem(
+        "gk-ai-provider",
+        JSON.stringify({ preset: "ollama", baseUrl: "http://localhost:11434/v1", model: "llama3.2" }),
+      ),
+    );
+    await home(page);
+    await ask(page, "Qu'est-ce que la sémiologie ?");
+    await expect(page.locator(".gc")).toContainText("Réponse d'Ollama", { timeout: 15000 });
+    // The thinking is never shown; the badge names the model and its server.
+    await expect(page.locator(".gc")).not.toContainText("hmm");
+    await expect(page.locator(".gc .gc-badge-prov")).toContainText("llama3.2 · Ollama");
+    expect(calls[0].model).toBe("llama3.2");
+    expect(calls[0].messages[0]).toEqual({ role: "system", content: CONTEXT.system });
+  });
+
+  test("is set up in the settings: test, pick a model, save", async ({ page }) => {
+    const calls = [];
+    await fakeOllama(page, calls);
+    await home(page);
+    // No model in this browser: the sheet offers the reader's own.
+    await page.evaluate(() => window.dispatchEvent(new Event("gk:pin-chat")));
+    await page.locator(".gc-sheet .gc-btn.sec").last().click();
+    await page.locator(".gc .gc-set .gc-btn-fit").first().click();
+    await expect(page.locator(".gc .gc-prov select")).toHaveValue("ollama");
+    await expect(page.locator(".gc .gc-prov code")).toContainText("OLLAMA_ORIGINS=");
+    await page.locator(".gc .gc-prov .gc-field-row .gc-btn").click();
+    await expect(page.locator(".gc .gc-prov .gc-field-ok")).toBeVisible();
+    await page.locator(".gc .gc-prov .gc-btn.pri").click();
+    await expect(page.locator(".gc .gc-set")).toContainText("llama3.2 · Ollama");
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("gk-ai-provider") || "null"));
+    expect(saved).toEqual({ preset: "ollama", baseUrl: "http://localhost:11434/v1", model: "llama3.2" });
+  });
+});

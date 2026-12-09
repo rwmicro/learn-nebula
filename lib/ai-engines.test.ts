@@ -81,7 +81,9 @@ describe("generateWith", () => {
   it("falls back down the list when an engine gives nothing", async () => {
     const a = fake("nano", "ready", null);
     const b = fake("local", "setup", "B", { canBackUp: true });
-    expect(await generateWith([a.e, b.e], "nano", ask)).toBe("B");
+    const by: string[] = [];
+    expect(await generateWith([a.e, b.e], "nano", { ...ask, onEngine: (id) => by.push(id) })).toBe("B");
+    expect(by).toEqual(["local"]);
   });
   it("skips an engine that can't take over without asking", async () => {
     const a = fake("nano", "ready", null);

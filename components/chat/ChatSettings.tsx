@@ -1,6 +1,7 @@
 "use client";
 
-// The chat's settings screen: Gemini Nano's state (and « Réessayer » when
+// The chat's settings screen: the reader's own provider (ChatProvider),
+// Gemini Nano's state (and « Réessayer » when
 // Chrome set it aside), the downloaded model (switch, space, hold to delete),
 // what happens when nothing can answer. State and actions stay in GardenChat.
 
@@ -8,6 +9,7 @@ import { nanoSetAsideReason } from "@/lib/client/browser-ai";
 import { CORRECTOR, type LocalModel } from "@/lib/client/local-llm";
 import type { AiRoute } from "@/lib/client/garden-ai";
 import { HoldButton } from "@/components/ui/HoldButton";
+import { ChatProvider } from "@/components/chat/ChatProvider";
 import { Ic } from "@/components/chat/chat-icons";
 import { fmtDay, type Tr } from "@/components/chat/chat-helpers";
 
@@ -63,6 +65,7 @@ export function ChatSettings({
         {route === "nano" && (
           <p className="gc-fine gc-fine-left">{tr("chat.setNano")}</p>
         )}
+        <ChatProvider tr={tr} phone={phone} />
         {nano && (
           <>
             <div className="gc-grp">Gemini Nano (Chrome)</div>

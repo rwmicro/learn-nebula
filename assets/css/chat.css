@@ -1427,6 +1427,14 @@ button.gc-badge {
 .gc-set .gc-fine-left {
   margin: 0 18px;
 }
+/* .gc-scroll is a flex column: without this, a long settings screen
+   squeezed its boxes (overflow: hidden) instead of scrolling. */
+.gc-set > * {
+  flex-shrink: 0;
+}
+.gc-set {
+  padding-bottom: 24px;
+}
 .gc-box {
   margin: 0 18px;
   background: var(--gc-card);
@@ -2503,4 +2511,119 @@ html.gc-docked .gc-frame {
   .gc .gc-uedit {
     transition: none;
   }
+}
+
+/* « Ton fournisseur d'IA » in the settings (components/chat/ChatProvider.tsx). */
+.gc .gc-btn-fit {
+  flex: none;
+  padding: 0 14px;
+}
+.gc-prov {
+  padding: 6px 14px 14px;
+}
+.gc-field {
+  display: block;
+  margin-top: 12px;
+}
+.gc-field > span {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--ink-2);
+  margin-bottom: 6px;
+}
+.gc-field > span a {
+  font-weight: 400;
+  color: var(--garden);
+}
+.gc-field input,
+.gc-field select {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--rule-strong);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+.gc-field input:focus-visible,
+.gc-field select:focus-visible {
+  outline: 2px solid var(--garden);
+  outline-offset: 1px;
+}
+.gc-field input[aria-invalid] {
+  border-color: var(--danger);
+}
+.gc-field-row {
+  display: flex;
+}
+.gc .gc-field-row .gc-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.gc-field-err,
+.gc-field-ok {
+  display: block;
+  margin: 8px 0 0;
+  font-size: 0.84rem;
+  font-style: normal;
+}
+.gc-field-err {
+  color: var(--danger);
+}
+.gc-field-ok {
+  color: var(--garden);
+}
+.gc-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 0.9rem;
+}
+.gc-check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--garden);
+}
+.gc-prov .gc-fine-left {
+  margin: 12px 0 0;
+  text-align: left;
+}
+.gc-prov-help {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--wash-2);
+  font-size: 0.84rem;
+  color: var(--ink-2);
+}
+.gc-prov-help p {
+  margin: 0 0 6px;
+}
+.gc-prov-help code {
+  display: block;
+  overflow-x: auto;
+  white-space: nowrap;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--paper);
+  font-size: 0.8rem;
+  user-select: all;
+}
+.gc-prov-actions {
+  margin-top: 14px;
+}
+/* The reader's own provider: a neutral badge, not the « on your device »
+   green, since the text may come from a cloud. */
+.gc-badge.gc-badge-prov {
+  background: var(--wash-2);
+  color: var(--ink-2);
+}
+.gc .gc-prov-actions .gc-danger {
+  color: var(--danger);
+  margin-right: auto;
 }
