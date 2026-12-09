@@ -9,7 +9,7 @@
      fold into the menu (@container below). */
   container-type: inline-size;
   /* No negative top here: outside the note pages body has no top margin
-     below 1650px, so a pull-up pushed the bar off the top of the screen.
+     at any width (site/frame.css), so a pull-up pushed the bar off the top of the screen.
      note/*.css restores the pull-up against its own 4rem body margin. */
   margin: 0 2rem 1.4rem;
   font-family: var(--font-ui);

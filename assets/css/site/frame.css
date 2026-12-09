@@ -27,8 +27,22 @@ html {
   }
 }
 
+/* The footer (footer.css) is 100vw wide to span the screen, and 100vw counts
+   a classic scrollbar (Windows, Linux, macOS with a mouse): the page then
+   scrolled sideways by half a scrollbar, with a horizontal bar at the
+   bottom. Nothing on a page is meant to scroll sideways, so the overflow is
+   cut instead. */
+html {
+  overflow-x: clip;
+}
+
+/* No top margin, at any width: the site bar (and the home's masthead) sits
+   at the very top of the screen on every page. Above 1650px the body used
+   to get 2rem, which only some pages took back (the desktop /parcours/),
+   so the header moved down 30px from one page to the next. Note pages set
+   their own margin and pull the bar up into it (note/base.css). */
 body {
-  margin: 2rem auto;
+  margin: 0 auto;
   font-family: var(--font-text);
   font-weight: 440;
   background-color: var(--paper);
@@ -40,12 +54,6 @@ body {
      as "o cartes". Interface numbers are lining; running text in a note
      keeps its old-style figures (note/*.css, `main p`). */
   font-variant-numeric: lining-nums;
-}
-
-@media (max-width: 1650px) {
-  body {
-    margin: 0rem auto;
-  }
 }
 
 /* Growth-stage badge — the digital-garden convention that a note is published
