@@ -69,10 +69,11 @@ export const Ic = {
       <path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" />
     </svg>
   ),
+  // A revision card, recto over verso: not two squares, which is « copy ».
   cards: (
     <svg viewBox="0 0 24 24" {...st} aria-hidden="true">
-      <rect x="3" y="7" width="14" height="13" rx="2" />
-      <path d="M7 4h12a2 2 0 0 1 2 2v11" />
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="M3 12h18M7 8.5h5M7 15.5h8" />
     </svg>
   ),
   chev: (

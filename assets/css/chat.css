@@ -191,13 +191,19 @@ button.gc-ib:hover {
   font-size: 0.84rem;
   color: var(--ink-2);
 }
+/* The site's filled green (« Demander au jardin »), not a black pill no
+   other control uses. */
 .gc-modes button.on {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--garden-fill);
+  color: var(--garden-fill-ink);
 }
-.gc-modes button:disabled:not(.on) {
+.gc-modes button:disabled:not(.on),
+.gc-modes button[aria-disabled="true"]:not(.on) {
   opacity: 0.45;
   cursor: default;
+}
+.gc-modes button[aria-disabled="true"]:not(.on) {
+  cursor: help;
 }
 
 .gc-scroll {
@@ -545,10 +551,26 @@ button.gc-ib:hover {
 .gc-ai ul,
 .gc-ai ol {
   margin: 0 0 0.7rem;
-  padding-left: 1.15rem;
+  padding-left: 1.4rem;
+}
+/* Tailwind's preflight takes the markers off every list: an answer's
+   « 1. 2. 3. » would read as loose lines. */
+.gc-ai ul {
+  list-style: disc;
+}
+.gc-ai ol {
+  list-style: decimal;
 }
 .gc-ai li {
   margin-bottom: 0.3rem;
+}
+.gc-ai li::marker {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+/* Source pastilles with the punctuation after them (lib/markdown-lite.ts). */
+.gc .cite-run {
+  white-space: nowrap;
 }
 .gc-ai-live {
   margin: 0 0 0.7rem;
@@ -701,6 +723,14 @@ button.gc-ib:hover {
 .gc-badge svg {
   width: 14px;
   height: 14px;
+}
+button.gc-badge {
+  cursor: pointer;
+}
+@media (hover: hover) {
+  button.gc-badge:hover {
+    background: color-mix(in srgb, var(--garden) 18%, transparent);
+  }
 }
 .gc-srcbtn {
   display: inline-flex !important;

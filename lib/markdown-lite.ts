@@ -74,11 +74,16 @@ export function markdownToHtml(
   if (opts.cite) {
     const cite = opts.cite;
     // « [1] », « [1, 2] », « [1][2] » — never a link's text (handled above).
+    // The pastilles, the word before them (plain text only, never a tag,
+    // so the markup stays nested) and the punctuation after them go in one
+    // .cite-run (nowrap): a phone never starts a line with a lone « ① . ».
     s = s.replace(
-      / ?\[(\d{1,2}(?:\s*,\s*\d{1,2})*)\](?!\()/g,
-      (all, list: string) => {
-        const parts = list.split(/\s*,\s*/).map((n) => cite(Number(n)));
-        return parts.every((p) => p !== null) ? parts.join("") : all;
+      /([^\s<>]*) ?((?:\[\d{1,2}(?:\s*,\s*\d{1,2})*\](?!\())+)([.,;:!?)»…]*)/g,
+      (all, word: string, run: string, punct: string) => {
+        const nums = run.match(/\d{1,2}/g) ?? [];
+        const parts = nums.map((n) => cite(Number(n)));
+        if (!parts.every((p) => p !== null)) return all;
+        return `<span class="cite-run">${word}${parts.join("")}${punct}</span>`;
       },
     );
   }
