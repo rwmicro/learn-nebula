@@ -692,6 +692,12 @@
       "jeux": "Games"
     },
     "resume": "Pick up where you left off",
+    "resumeOthers": "{n} more in progress",
+    "resumeOtherOne": "1 more in progress",
+    "resumeOpen": "Show",
+    "resumeSheet": "In progress",
+    "resumeStep": "{path} · {n} of {total}",
+    "resumeGo": "Resume: {title}",
     "familyCount": "{n} paths",
     "familyCountOne": "1 path",
     "langIntro": "From first words to culture: alphabet and pronunciation, grammar, vocabulary, resources.",

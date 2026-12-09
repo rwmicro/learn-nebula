@@ -1,14 +1,16 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { t, pathName } from "@/lib/i18n";
+import { t, pathName, type Locale } from "@/lib/i18n";
 import { useLocale } from "@/lib/client/use-locale";
-import { CHANGE_EVENT } from "@/lib/reading-progress";
+import { CHANGE_EVENT, loadStore } from "@/lib/reading-progress";
+import { daysAgo } from "@/lib/note-quiz";
 import {
   QUIZ_EVENT,
   STUDY_EVENT,
   isDone,
   isStudyKey,
+  loadKnown,
   loadStudyStates,
 } from "@/lib/client/path-study";
 import { fold } from "@/lib/palette-match";
@@ -20,21 +22,27 @@ export interface BrowsePath {
   /** Short name ("Physique", the part before " : "). */
   name: string;
   family: PathFamily | null;
-  /** [slug, title] in reading order. */
-  notes: [string, string][];
+  /** [slug, title, minutes] in reading order. */
+  notes: [string, string, number][];
+  /** The path's first drawing (lib/road-art.ts), an SVG string. */
+  art: string;
 }
 
 interface Started {
   path: BrowsePath;
   done: number;
-  next: [string, string];
+  next: [string, string, number];
+  /** Last time one of its notes was opened or marked, seconds since the epoch. */
+  last: number;
 }
 
-const RESUME_MAX = 4;
+/** Pastilles drawn beside "N autres en cours"; the sheet lists them all. */
+const STACK_MAX = 4;
 
 /**
- * Top of /parcours/: "Reprendre" (the paths this browser has started, with
- * the next note to read) and the filter bar (a chip per colour family and a
+ * Top of /parcours/: "Reprendre" (the path this browser opened last, as one
+ * line with its next note, and "N autres en cours", which opens a sheet
+ * listing every started path) and the filter bar (a chip per colour family and a
  * text field). The cards themselves are server-rendered by ParcoursIndex;
  * filtering only toggles `hidden` on `[data-path-card]` items (matched
  * against their `data-search`) and on the blocks and family sections left
@@ -113,33 +121,7 @@ export function ParcoursBrowse({
   return (
     <div className="parcours-browse">
       {started.length > 0 && (
-        <section className="parcours-resume" aria-labelledby="parcours-resume-h">
-          <h2 className="themes-h2" id="parcours-resume-h">
-            {tr("parcours.resume")}
-          </h2>
-          <ul className="parcours-resume-list">
-            {started.map(({ path, done, next }) => (
-              <li key={path.slug} data-family={path.family ?? undefined}>
-                <a href={`/parcours/${path.slug}/`} className="parcours-resume-path">
-                  {pathName(path, "title", locale)}
-                </a>
-                <span className="parcours-resume-meta">
-                  {tr("reading.count", { read: done, total: path.notes.length })}
-                </span>
-                <span
-                  className="parcours-bar"
-                  aria-hidden="true"
-                  style={{ ["--read" as string]: String(done / path.notes.length) }}
-                >
-                  <span className="parcours-bar-done" />
-                </span>
-                <a href={`/posts/${next[0]}/`} className="parcours-resume-next">
-                  {tr("parcours.nextShort")} : {next[1]} →
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <ResumeBlock started={started} tr={tr} locale={locale} />
       )}
       <div className="parcours-filter" role="search">
         <input
@@ -182,10 +164,12 @@ export function ParcoursBrowse({
   );
 }
 
-/** Paths begun but not finished, furthest along first, with their next note:
- *  the first one not done in reading order (a topological order, so its
- *  prerequisites all come before it and are done). */
+/** Paths begun but not finished, the one opened last first, with their
+ *  next note: the first one not done in reading order (a topological order,
+ *  so its prerequisites all come before it and are done). */
 function startedPaths(paths: BrowsePath[]): Started[] {
+  const reading = loadStore();
+  const known = loadKnown();
   const out: Started[] = [];
   for (const path of paths) {
     const { states } = loadStudyStates(
@@ -194,9 +178,142 @@ function startedPaths(paths: BrowsePath[]): Started[] {
     const done = path.notes.filter(([s]) => isDone(states.get(s))).length;
     if (done === 0 || done === path.notes.length) continue;
     const next = path.notes.find(([s]) => !isDone(states.get(s)))!;
-    out.push({ path, done, next });
+    const last = Math.max(
+      0,
+      ...path.notes.map(([s]) => Math.max(reading[s]?.t ?? 0, reading[s]?.r ?? 0, known[s]?.t ?? 0)),
+    );
+    out.push({ path, done, next, last });
   }
-  return out
-    .sort((a, b) => b.done / b.path.notes.length - a.done / a.path.notes.length)
-    .slice(0, RESUME_MAX);
+  return out.sort(
+    (a, b) => b.last - a.last || b.done / b.path.notes.length - a.done / a.path.notes.length,
+  );
+}
+
+type Tr = (k: string, v?: Record<string, string | number>) => string;
+
+/** "hier", "il y a 3 jours"… from a time in seconds; "" when unknown. */
+function ago(last: number, locale: string): string {
+  if (!last) return "";
+  const day = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+  const days = Math.round((day(new Date()) - day(new Date(last * 1000))) / 86_400_000);
+  return daysAgo(Math.max(0, days), locale);
+}
+
+/** The path's drawing on its family's tint, ringed by how far along it is. */
+function ResumeIcon({ s }: { s: Started }) {
+  const share = s.done / s.path.notes.length;
+  const c = 2 * Math.PI * 25;
+  return (
+    <span className="parcours-resume-ic" aria-hidden="true">
+      <svg className="parcours-resume-ring" viewBox="0 0 54 54">
+        <circle cx="27" cy="27" r="25" />
+        <circle cx="27" cy="27" r="25" strokeDasharray={`${Math.max(2, share * c)} ${c}`} />
+      </svg>
+      <span className="deco" dangerouslySetInnerHTML={{ __html: s.path.art }} />
+    </span>
+  );
+}
+
+function ResumeBlock({ started, tr, locale }: { started: Started[]; tr: Tr; locale: Locale }) {
+  const sheet = useRef<HTMLDialogElement>(null);
+  const [first, ...others] = started;
+  const title = pathName(first.path, "title", locale);
+  const when = ago(first.last, locale);
+  const close = () => sheet.current?.close();
+  return (
+    <section className="parcours-resume" aria-labelledby="parcours-resume-h">
+      <h2 className="themes-h2" id="parcours-resume-h">
+        {tr("parcours.resume")}
+      </h2>
+      <a
+        href={`/posts/${first.next[0]}/`}
+        className="parcours-resume-strip"
+        data-family={first.path.family ?? undefined}
+        aria-label={tr("parcours.resumeGo", { title: first.next[1] })}
+      >
+        <ResumeIcon s={first} />
+        <span className="parcours-resume-tx">
+          <span className="parcours-resume-k">
+            {tr("parcours.resumeStep", { path: title, n: first.done + 1, total: first.path.notes.length })}
+          </span>
+          <b className="parcours-resume-next">{first.next[1]}</b>
+          <span className="parcours-resume-when">
+            {[`≈ ${tr("parcours.min", { m: first.next[2] })}`, when].filter(Boolean).join(", ")}
+          </span>
+        </span>
+        <span className="parcours-resume-play" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M7 4l13 8-13 8z" />
+          </svg>
+        </span>
+      </a>
+      {others.length > 0 && (
+        <button
+          type="button"
+          className="parcours-resume-others"
+          aria-haspopup="dialog"
+          onClick={() => sheet.current?.showModal()}
+        >
+          <span className="parcours-resume-stack" aria-hidden="true">
+            {others.slice(0, STACK_MAX).map((s) => (
+              <span
+                key={s.path.slug}
+                className="deco"
+                data-family={s.path.family ?? undefined}
+                dangerouslySetInnerHTML={{ __html: s.path.art }}
+              />
+            ))}
+          </span>
+          <span className="parcours-resume-count">
+            {others.length === 1
+              ? tr("parcours.resumeOtherOne")
+              : tr("parcours.resumeOthers", { n: others.length })}
+          </span>
+          <span className="parcours-resume-open">{tr("parcours.resumeOpen")}</span>
+        </button>
+      )}
+      {others.length > 0 && (
+        <dialog
+          ref={sheet}
+          className="parcours-resume-sheet"
+          aria-labelledby="parcours-resume-sheet-h"
+          onClick={(e) => e.target === e.currentTarget && close()}
+        >
+          <div className="parcours-resume-sheet-in">
+            <i className="parcours-resume-grip" aria-hidden="true" />
+            <div className="parcours-resume-sheet-head">
+              <h2 id="parcours-resume-sheet-h">{tr("parcours.resumeSheet")}</h2>
+              <span>{tr("parcours.familyCount", { n: started.length })}</span>
+              <button type="button" className="parcours-resume-close" onClick={close} aria-label={tr("parcours.close")}>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M6 6l12 12M18 6 6 18" />
+                </svg>
+              </button>
+            </div>
+            <ul>
+              {started.map((s) => (
+                <li key={s.path.slug} data-family={s.path.family ?? undefined}>
+                  <a href={`/posts/${s.next[0]}/`}>
+                    <ResumeIcon s={s} />
+                    <span className="parcours-resume-tx">
+                      <b>{pathName(s.path, "title", locale)}</b>
+                      <small>
+                        {[
+                          tr("reading.count", { read: s.done, total: s.path.notes.length }),
+                          s.next[1],
+                          ago(s.last, locale),
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </small>
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </dialog>
+      )}
+    </section>
+  );
 }

@@ -692,6 +692,12 @@
       "jeux": "棋类"
     },
     "resume": "继续阅读",
+    "resumeOthers": "另有 {n} 条进行中",
+    "resumeOtherOne": "另有 1 条进行中",
+    "resumeOpen": "展开",
+    "resumeSheet": "进行中",
+    "resumeStep": "{path} · 第 {n}/{total} 篇",
+    "resumeGo": "继续：{title}",
     "familyCount": "{n} 条路径",
     "familyCountOne": "1 条路径",
     "langIntro": "从入门词汇到文化：字母与发音、语法、词汇、资源。",

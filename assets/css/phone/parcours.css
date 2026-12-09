@@ -121,7 +121,7 @@
   }
 
   /* One card per family, a row per path. */
-  main.parcours-page :is(.parcours-cards, .parcours-tiles, .parcours-resume-list) {
+  main.parcours-page :is(.parcours-cards, .parcours-tiles) {
     display: block;
     margin: 0;
     padding: 0;
@@ -202,39 +202,6 @@
     color: var(--muted);
   }
 
-  /* "Reprendre": each started path is its own tinted card (radius-md, a
-     block in the page flow), stacked with the same 0.7rem gap as the desktop
-     grid. The shared rule above draws one card around the list, which made
-     the tinted rows touch; the list goes back to a plain stack here. */
-  main.parcours-page .parcours-resume-list {
-    display: grid;
-    gap: 0.7rem;
-    margin-bottom: 1rem;
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-    overflow: visible;
-  }
-  main.parcours-page .parcours-resume-list li {
-    display: grid;
-    gap: 0.3rem;
-    margin: 0;
-    padding: 0.8rem 0.95rem;
-    border: 0;
-    border-radius: var(--radius-md);
-    box-shadow: var(--dash-shadow);
-  }
-  main.parcours-page .parcours-resume-path {
-    font: 500 1.06rem var(--font-text);
-  }
-  main.parcours-page .parcours-resume-meta,
-  main.parcours-page .parcours-resume-next {
-    font: 400 0.82rem var(--font-ui);
-    color: var(--muted);
-  }
-  main.parcours-page .parcours-resume-next {
-    color: var(--fam, var(--garden));
-  }
   main.parcours-page .parcours-privacy {
     margin-top: 1.5rem;
     font-size: 0.85rem;

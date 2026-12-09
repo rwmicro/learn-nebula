@@ -107,7 +107,8 @@ export function ParcoursIndex({
     slug: p.slug,
     name: pathName(p, "title"),
     family: pathFamily(p.discipline),
-    notes: p.notes.map((n) => [n.slug, n.title]),
+    notes: p.notes.map((n) => [n.slug, n.title, extras[p.slug]?.notes[n.slug]?.minutes ?? 1]),
+    art: ART[levelArt(p.name, "", pathFamily(p.discipline), p.discipline)[0]],
   }));
   return (
     <main id="main" className="themes-page parcours-page tab-root">
