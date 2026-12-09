@@ -252,7 +252,7 @@ export function Composer({
 }) {
   return (
     <form
-      className={started ? "gc-comp gc-comp-pill" : "gc-comp"}
+      className={started ? "gc-comp gc-comp-pill glass" : "gc-comp"}
       onSubmit={(e) => {
         e.preventDefault();
         onSubmit();

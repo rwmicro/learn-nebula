@@ -26,6 +26,8 @@ import {
   maxTokensFor,
   parseBatch,
   planBatches,
+  BATCH,
+  BATCH_LARGE,
   progressOf,
   tagsBalanced,
   worthTranslating,
@@ -576,9 +578,10 @@ export function createTranslator(ctx) {
    * Translate what is marked as waiting in the body. `runner.run(prompt,
    * opts)` answers one prompt, `runner.single` says it takes one block at a
    * time, `runner.nodes(el)` is its last resort for a block whose tags came
-   * back wrong. Resolves "done", "stopped" or "failed".
+   * back wrong. `large`: a model with room (the reader's own provider)
+   * takes bigger batches. Resolves "done", "stopped" or "failed".
    */
-  async function run(targetLang, open, single) {
+  async function run(targetLang, open, single, large = false) {
     const blocks = waitingBlocks();
     dropNotes();
     for (const b of blocks) b.classList.replace("translate-failed", "translate-pending");
@@ -617,6 +620,7 @@ export function createTranslator(ctx) {
       : planBatches(
           lengths,
           blocks.map((b) => /^h[1-6]$/.test(b.localName)),
+          large ? BATCH_LARGE : BATCH,
         );
     const totalChars = lengths.reduce((a, b) => a + b, 0);
     let doneChars = 0;
@@ -769,8 +773,11 @@ export function createTranslator(ctx) {
       begin();
       if (!waitingBlocks().length) return "failed";
       const system = translateSystem(langName(sourceLang || "fr", "fr"), langName(targetLang, "fr"));
-      return run(targetLang, (signal, onLoad) =>
-        openDeviceSeries({ route, system, lang: targetLang, signal, onLoad }),
+      return run(
+        targetLang,
+        (signal, onLoad) => openDeviceSeries({ route, system, lang: targetLang, signal, onLoad }),
+        false,
+        route === "provider",
       );
     }
     if (route === "server") return "server";

@@ -438,7 +438,8 @@ image tag in `ci.yml` together with `@playwright/test`.
 - **Liquid glass** (`lib/client/glass/`): the floating chrome (phone tab bar, its
   search button and mini player, the title pill at the top on phones
   (`TopBarScroll.tsx`), the note's reading bar, the phone note
-  toolbar) is drawn by the kit of bilalgursen/liquid-glass (MIT,
+  toolbar, the chat's composer pill on phones, look `chat`, whose backdrop
+  is the chat panel and not the page under it) is drawn by the kit of bilalgursen/liquid-glass (MIT,
   `lib/client/glass/LICENSE`): `engine.ts` (one WebGL2 context, the shader) and
   `dom-snapshot.ts` (paints the page behind into a texture) are copied
   verbatim, don't edit or "simplify" them; `layer.ts` is its

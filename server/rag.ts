@@ -239,6 +239,14 @@ export function scopePrefix(scope: unknown): string {
 // What /api/ask retrieves with (and /api/admin/rag-debug replays).
 export const ASK_TOP_K = 5;
 export const ASK_MIN_SCORE = 0.4;
+/** For a model with room to read (the reader's own provider, budget
+ *  "large"): twice the excerpts. Small on-device models drown past five. */
+export const ASK_TOP_K_LARGE = 10;
+
+/** How many excerpts /api/ask/context retrieves for this budget. */
+export function askTopK(budget: unknown): number {
+  return budget === "large" ? ASK_TOP_K_LARGE : ASK_TOP_K;
+}
 
 // Hybrid retrieval: the dense ranking (cosine) and the lexical one (BM25) are
 // fused with Reciprocal Rank Fusion, then optionally reordered by a

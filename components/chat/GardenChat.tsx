@@ -30,6 +30,7 @@
 // another note.
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { liquidGlassLater } from "@/lib/client/glass/load";
 import { t } from "@/lib/i18n";
 import { useLocale } from "@/lib/client/use-locale";
 import { hasMath, markdownToHtml } from "@/lib/markdown-lite";
@@ -423,6 +424,8 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
             scope: note ? note.folder : x.scope,
           }));
         }
+        // The page in the frame: the chat beside it is open.
+        win.document.documentElement.setAttribute("data-chat-open", "");
         win.addEventListener("keydown", (e) => onKeyRef.current(e));
         win.document.addEventListener("selectionchange", () =>
           noteSelection(win),
@@ -675,6 +678,11 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => () => abortRef.current?.abort(), []);
+  // The note's reading bar hides its « Demander au jardin » while the chat
+  // is open (assets/css/note/layout.css).
+  useEffect(() => {
+    document.documentElement.toggleAttribute("data-chat-open", open);
+  }, [open]);
 
   // Formulas: KaTeX arrives the first time an answer holds one.
   useEffect(() => {
@@ -848,6 +856,7 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
             scope: c0.scope,
             lang,
             socratic: mode === "socratic",
+            ...(r === "provider" ? { budget: "large" as const } : {}),
           },
           ctrl.signal,
         );
@@ -1427,6 +1436,34 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
   const gb = model.gb.toLocaleString(locale);
   const msgs = conv.messages;
   const started = msgs.length > 0;
+  // Phones: the composer pill floats over the end of the conversation
+  // (chat.css), drawn as liquid glass; the conversation keeps room for it.
+  const floating = open && started && view === "chat";
+  useEffect(() => {
+    const main = mainRef.current;
+    const comp = main?.querySelector<HTMLElement>(":scope > .gc-comp-pill");
+    if (!floating || !main || !comp) return;
+    const phone = matchMedia("(max-width: 639.98px)");
+    let off: (() => void) | null = null;
+    const glass = () => {
+      if (phone.matches && !off) off = liquidGlassLater(comp, "chat");
+      else if (!phone.matches && off) {
+        off();
+        off = null;
+      }
+    };
+    const measure = new ResizeObserver(() =>
+      main.style.setProperty("--gc-comp-h", `${comp.offsetHeight}px`),
+    );
+    measure.observe(comp);
+    glass();
+    phone.addEventListener("change", glass);
+    return () => {
+      phone.removeEventListener("change", glass);
+      measure.disconnect();
+      off?.();
+    };
+  }, [floating]);
   const noteTitle = conv.note?.title ?? page?.title ?? "";
   const scopeLabel = (() => {
     if (!conv.scope) return tr("chat.scopeAll");

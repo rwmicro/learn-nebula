@@ -31,6 +31,10 @@ export const GLASS_LOOKS = {
   /** A round button on its own (search, the phone note's buttons): the same
    *  glass; it swells when pressed. */
   button: { tint: 0.15, blur: 1.5, pull: false, optics: { mirror: 0.5, dark: { tint: 0.3 } } },
+  /** The chat's composer pill on a phone: the bar's glass over the
+   *  conversation, which is a fixed panel above the page: its backdrop is
+   *  the panel (.gc), never the page beneath it. */
+  chat: { tint: 0.15, blur: 1.5, swell: false, pull: false, backdrop: ".gc", optics: { mirror: 0.5, dark: { tint: 0.3 } } },
   /** A button with a fill of its own (the green "next note"): GlassButton,
    *  tinted (the glass takes the host's background colour). */
   tinted: { material: "tinted", pull: false },
