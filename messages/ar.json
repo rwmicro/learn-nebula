@@ -1340,7 +1340,15 @@
     "cardsToday": "{n} بطاقات",
     "cardsToday1": "بطاقة واحدة",
     "streakOne": "يوم متتالٍ",
-    "run0": "0 يوم"
+    "run0": "0 يوم",
+    "minLeft": "تبقّى {m} د",
+    "weekNone": "لا قراءة بعد هذا الأسبوع",
+    "weekOne": "يوم واحد هذا الأسبوع",
+    "weekN": "{n} أيام هذا الأسبوع",
+    "backOpened": "{when} فتحت",
+    "backGo": "العودة ›",
+    "backOr": "أو ابدأ من مكان آخر:",
+    "wordPlay": "استمع"
   },
   "noteApp": {
     "back": "رجوع",

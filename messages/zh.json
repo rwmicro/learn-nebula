@@ -1340,7 +1340,15 @@
     "cardsToday": "{n} 张卡片",
     "cardsToday1": "1 张卡片",
     "streakOne": "天连续",
-    "run0": "0 天"
+    "run0": "0 天",
+    "minLeft": "还剩 {m} 分钟",
+    "weekNone": "本周还没有阅读",
+    "weekOne": "本周 1 天",
+    "weekN": "本周 {n} 天",
+    "backOpened": "{when}你打开过",
+    "backGo": "回去看看 ›",
+    "backOr": "或者从别处开始：",
+    "wordPlay": "收听"
   },
   "noteApp": {
     "back": "返回",

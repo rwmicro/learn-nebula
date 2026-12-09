@@ -1340,7 +1340,15 @@
     "cardsToday": "{n} cartes",
     "cardsToday1": "1 carte",
     "streakOne": "jour d’affilée",
-    "run0": "0 jour"
+    "run0": "0 jour",
+    "minLeft": "{m} min restantes",
+    "weekNone": "Pas encore de lecture cette semaine",
+    "weekOne": "1 jour cette semaine",
+    "weekN": "{n} jours cette semaine",
+    "backOpened": "{when}, tu avais ouvert",
+    "backGo": "Y revenir ›",
+    "backOr": "Ou repars d’ailleurs :",
+    "wordPlay": "Écouter"
   },
   "noteApp": {
     "back": "Retour",

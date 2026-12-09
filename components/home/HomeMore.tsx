@@ -2,8 +2,8 @@ import { t, i18nAttrProps } from "@/lib/i18n";
 import { AUTHOR } from "@/lib/site";
 
 // The end of the phone home (app.css shows it below 640px only): ways to
-// wander (the graph, the timeline, the map, the themes, the garden in
-// numbers), then a footer with
+// wander as one row of pills (the timeline, the map, the themes, the garden
+// in numbers; the graph on wider screens), then a footer with
 // the wordmark, a short "À propos" whose rest unfolds in place, the garden in
 // three numbers and the licence. Built at build time in French, swapped by
 // /js/i18n.js through data-i18n.

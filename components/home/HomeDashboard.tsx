@@ -10,7 +10,7 @@ import { calendarDays, currentRun, loadActivity, localDay } from "@/lib/personal
 import { loadStore, type ReadingStore } from "@/lib/reading-progress";
 import type { HomeData } from "@/lib/node/home-data";
 import type { PathFamily } from "@/lib/path-family";
-import { ERAGNY, paintingFor, paintingText } from "@/lib/paintings";
+import { paintingFor, paintingText } from "@/lib/paintings";
 import { daysAgo, loadAllNoteDecks, NOTE_PREFIX, retentionBySlug, type Retention } from "@/lib/note-quiz";
 import { dayKey, daysBetween } from "@/lib/srs";
 import { HomeChess, type HomeChessData } from "@/components/home/HomeChess";
@@ -20,12 +20,15 @@ import { srcSet, ERAGNY_SIZES } from "@/lib/responsive-image";
 
 // The home as an app dashboard, on phones only (app.css hides it from 640px,
 // and hides there the masthead it replaces). From the top: the date and a
-// greeting; "Aujourd'hui", the discipline's painting (lib/paintings.ts) over the next step of the reading
-// path in progress with today's cards and notes (or, with nothing under
-// way, three ways in); the week's reading days; the other paths under way;
-// paths to discover, mixing the disciplines; the word and the note of the
-// day; chess and the spoken partner side by side; the latest notes. Everything personal is read from this browser after hydration, so
-// the first paint is the welcome card.
+// greeting; then, for a reader past a glance (a note read, a card
+// answered), Pissarro's garden as a band, the next step of the reading path
+// in progress in a plain card (its discipline's picture as the thumbnail)
+// and the week in one line; for anyone else, the painting with the quote
+// and three ways in (a second visit adds one line back to the note last
+// opened). Then the other paths under way; paths to discover, mixing the
+// disciplines; the word and the note of the day; chess and the spoken
+// partner side by side; the latest notes. Everything personal is read from
+// this browser after hydration, so the first paint is the welcome card.
 
 export interface DashRecent {
   title: string;
@@ -137,6 +140,29 @@ export function resumePath(data: HomeData | null, store: ReadingStore) {
 
 /** "Arabe libanais : des premiers mots à la culture" → "Arabe libanais". */
 
+/** The note last opened in this browser, with its title from the home's
+ *  tree: what a second visit offers to go back to, as one line rather than
+ *  a path to resume (a glance is not a commitment). */
+export function lastOpened(data: HomeData | null, store: ReadingStore) {
+  if (!data) return null;
+  let best: [string, number] | null = null;
+  for (const [slug, e] of Object.entries(store)) if (!best || (e.t ?? 0) > best[1]) best = [slug, e.t ?? 0];
+  if (!best) return null;
+  const href = `/posts/${best[0]}/`;
+  const find = (nodes: HomeData["tree"]): string | null => {
+    for (const n of nodes) {
+      if (n.type === "note" && n.href === href) return n.title;
+      if (n.type === "dir") {
+        const t = find(n.children);
+        if (t) return t;
+      }
+    }
+    return null;
+  };
+  const title = find(data.tree);
+  return title ? { href, title, t: best[1] } : null;
+}
+
 /** The share of a path read, the current note's progress counting as part
  *  of its step, 0–100. */
 export function pathShare(read: number, total: number, pct: number) {
@@ -182,6 +208,8 @@ export interface Personal {
   days: Record<string, { r: number; c: number }>;
   readToday: number;
   fresh: boolean;
+  /** A note finished, or a card or question answered, here: past a glance. */
+  regular: boolean;
 }
 
 export function usePersonal(store: ReadingStore): Personal | null {
@@ -202,9 +230,10 @@ export function usePersonal(store: ReadingStore): Personal | null {
           days,
           readToday: reads.filter((r) => localDay(new Date(r * 1000)) === today).length,
           fresh: Object.keys(st).length === 0 && Object.keys(activity).length === 0,
+          regular: reads.length > 0 || Object.keys(activity).length > 0,
         });
       } catch {
-        setP({ now: new Date(), run: 0, days: {}, readToday: 0, fresh: true });
+        setP({ now: new Date(), run: 0, days: {}, readToday: 0, fresh: true, regular: false });
       }
     };
     load();
@@ -306,6 +335,14 @@ export function HomeDashboard({
   const activeToday = !!me?.days[today] && (me.days[today].r > 0 || me.days[today].c > 0);
   const weekLetters = tr("dash.weekLetters").split("|");
   const art = paintingFor(resume?.path.family, resume?.slug);
+  // A path is resumed only once the reader is past a glance (a note read, a
+  // card answered); before that, the welcome stays, with one line back to
+  // the note last opened.
+  const resumeCard = me?.regular ? resume : null;
+  const glance = me && !me.fresh && !me.regular ? lastOpened(data, store) : null;
+  const dayOn = (d: string) => !!me?.days[d] && (me.days[d].r > 0 || me.days[d].c > 0);
+  const weekCount = week.filter(dayOn).length;
+  const cap = (x: string) => x.charAt(0).toLocaleUpperCase(LOCALE_TAG[locale] ?? "fr-FR") + x.slice(1);
   const weekDays = (
     <span className="dash-week-days" aria-hidden="true">
       {week.map((d, i) => {
@@ -335,75 +372,59 @@ export function HomeDashboard({
         </h1>
       </header>
 
-      {resume ? (
-        <section className="dash-today" data-family={resume.path.family ?? undefined} aria-label={tr("dash.today")}>
-          <a className="dash-art" href={`/posts/${resume.slug}/#reprendre`} tabIndex={-1} aria-hidden="true">
-            <picture className={art === ERAGNY ? undefined : "is-family"}>
-              <source type="image/avif" srcSet={srcSet(art.src, "avif")} sizes="100vw" />
-              <img src={`${art.src}.webp`} srcSet={srcSet(art.src, "webp")} sizes="100vw" alt="" title={paintingText(art, "credit", locale)} decoding="async" />
+      {/* A regular: the garden's painting stays on top whatever the path
+          (its discipline's picture is the card's thumbnail), then the next
+          step in a plain card, and the week in one quiet line. */}
+      {resumeCard ? (
+        <>
+          <div className="dash-band">
+            <picture>
+              <source type="image/avif" srcSet={srcSet("/images/eragny", "avif")} sizes={ERAGNY_SIZES} />
+              <img src="/images/eragny.webp" srcSet={srcSet("/images/eragny", "webp")} sizes={ERAGNY_SIZES} alt="" width="1200" height="950" decoding="async" />
             </picture>
-            <span className="dash-chip">
-              <span className="dash-chip-dot">
-                <FamilyIcon family={resume.path.family} />
-              </span>
-              {tr("dash.stepOf", { path: shortName(resume.path), n: resume.step, total: resume.total })}
-            </span>
-            <span className="dash-cap">
-              <b>{resume.title}</b>
-              <small>{tr("dash.min", { m: resume.left })}</small>
-            </span>
-          </a>
-          <div className="dash-progress" aria-hidden="true">
-            <span className="dash-line">
-              <i style={{ width: `${pathShare(resume.read, resume.total, resume.pct)}%` }} />
-            </span>
-            <span>
-              {resume.step} / {resume.total}
-            </span>
+            <small>{tr("dash.credit")}</small>
           </div>
-          <a className="dash-go" href={`/posts/${resume.slug}/#reprendre`} aria-label={tr("dash.continueAria", { title: resume.title })}>
-            <Play />
-            {tr("dash.resumeCta")}
-          </a>
-          {/* The week and today's notes, in the card's foot (the cards due
-              have their own row below). */}
-          <a className="dash-week-in" href="/defis/">
-            {weekDays}
-            <span className={(me?.readToday ?? 0) >= DAILY_GOAL ? "dash-goal is-done" : "dash-goal"}>
-              <b>
-                {(me?.readToday ?? 0) >= DAILY_GOAL ? Math.min(me?.readToday ?? 0, 99) : `${me?.readToday ?? 0} / ${DAILY_GOAL}`}
-              </b>
-              {tr("dash.readToday")}
-              {(me?.days[today]?.c ?? 0) > 0 && ` · ${tr(me!.days[today].c === 1 ? "dash.cardsToday1" : "dash.cardsToday", { n: me!.days[today].c })}`}
-            </span>
-          </a>
-        </section>
+          <section className="dash-next" data-family={resumeCard.path.family ?? undefined} aria-label={tr("dash.today")}>
+            <a className="dash-next-top" href={`/posts/${resumeCard.slug}/#reprendre`} tabIndex={-1}>
+              <picture className="dash-next-art">
+                <source type="image/avif" srcSet={srcSet(art.src, "avif")} sizes="64px" />
+                <img src={`${art.src}.webp`} srcSet={srcSet(art.src, "webp")} sizes="64px" alt="" title={paintingText(art, "credit", locale)} decoding="async" style={{ objectPosition: art.focus }} />
+              </picture>
+              <span className="dash-next-tx">
+                <small>{tr("dash.stepOf", { path: shortName(resumeCard.path), n: resumeCard.step, total: resumeCard.total })}</small>
+                <b>{resumeCard.title}</b>
+              </span>
+            </a>
+            <div className="dash-progress" aria-hidden="true">
+              <span className="dash-line">
+                <i style={{ width: `${pathShare(resumeCard.read, resumeCard.total, resumeCard.pct)}%` }} />
+              </span>
+              <span>{tr("dash.minLeft", { m: resumeCard.left })}</span>
+            </div>
+            <a className="dash-go" href={`/posts/${resumeCard.slug}/#reprendre`} aria-label={tr("dash.continueAria", { title: resumeCard.title })}>
+              <Play />
+              {tr("dash.resumeCta")}
+            </a>
+          </section>
+          <div className="dash-quiet">
+            <a href="/defis/">
+              <span className="dash-quiet-dots" aria-hidden="true">
+                {week.map((d) => (
+                  <i key={d} className={dayOn(d) ? "is-on" : d === today ? "is-now" : undefined} />
+                ))}
+              </span>
+              {weekCount === 0 ? tr("dash.weekNone") : tr(weekCount === 1 ? "dash.weekOne" : "dash.weekN", { n: weekCount })}
+            </a>
+            {due && (
+              <a className="dash-quiet-due" href={due.href}>
+                {due.n} {tr(due.n === 1 ? "dash.cardsDueOne" : "dash.cardsDue")} ›
+              </a>
+            )}
+          </div>
+        </>
       ) : null}
 
-      {resume && due && (
-        <>
-          <div className="dash-row-h">
-            <h2 className="dash-h">{tr("tabbar.review")}</h2>
-          </div>
-          <a className="dash-due" href={due.href}>
-            <span className="dash-due-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" {...s} strokeWidth={1.9}>
-                <rect x="3" y="7" width="13" height="14" rx="2" />
-                <path d="M8 3h11a2 2 0 0 1 2 2v12" />
-              </svg>
-            </span>
-            <span className="dash-due-text">
-              <b>
-                {due.n} {tr(due.n === 1 ? "dash.cardsDueOne" : "dash.cardsDue")}
-              </b>
-              <small>≈ {tr("dash.min", { m: Math.max(1, Math.round((due.n * 25) / 60)) })}</small>
-            </span>
-            <Chevron />
-          </a>
-        </>
-      )}
-
-      {!resume && (
+      {!resumeCard && (
         <section className="dash-today dash-welcome" aria-label={tr("dash.today")}>
           <div className="dash-art">
             <picture>
@@ -415,7 +436,20 @@ export function HomeDashboard({
               <small>{tr("dash.credit")}</small>
             </span>
           </div>
-          <p className="dash-welcome-text">{tr("dash.welcomeText", { n: nf.format(noteCount) })}</p>
+          {glance ? (
+            <>
+              <a className="dash-back" href={glance.href}>
+                <span>
+                  <small>{cap(tr("dash.backOpened", { when: daysAgo(Math.max(0, daysBetween(localDay(new Date(glance.t * 1000)), today)), locale) }))}</small>
+                  <b>{glance.title}</b>
+                </span>
+                <em>{tr("dash.backGo")}</em>
+              </a>
+              <p className="dash-welcome-text">{tr("dash.backOr")}</p>
+            </>
+          ) : (
+            <p className="dash-welcome-text">{tr("dash.welcomeText", { n: nf.format(noteCount) })}</p>
+          )}
           <ul className="dash-ways">
             <li>
               <a className="is-main" href="/parcours/">
@@ -495,7 +529,7 @@ export function HomeDashboard({
         </section>
       )}
 
-      {!resume && me && Object.keys(me.days).length > 0 && (
+      {!resumeCard && me && Object.keys(me.days).length > 0 && (
         <a className="dash-week" href="/defis/">
           {weekDays}
           <span className="dash-week-text">

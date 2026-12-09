@@ -3,13 +3,16 @@
 import { useEffect, useRef, useState } from "react";
 import { t } from "@/lib/i18n";
 import { useLocale } from "@/lib/client/use-locale";
-import { FamilyIcon } from "@/components/ui/FamilyIcon";
 import { lastChoice } from "@/components/home/HomeTalk";
+import { paintingForPath, paintingText } from "@/lib/paintings";
+import { srcSet } from "@/lib/responsive-image";
 
 // The phone home's "Le mot du jour" (components/home/HomeDashboard.tsx): one
 // word a day in the language last practised on /parler/ (Spanish before
 // that), with its clip to play and a link to the vocabulary note it comes
-// from, where the pronunciation coach records the reader. The words are
+// from, where the pronunciation coach records the reader. The card is the
+// page's one editorial block: the word set large on its language's picture
+// (lib/paintings.ts, the family's tablet when the language has none). The words are
 // read at build from the vault's vocabulary tables (app/page.tsx,
 // lib/home-picks.ts vocabFromMarkdown), ten per language.
 
@@ -65,13 +68,14 @@ export function useWordOfDay(langs: HomeWordLang[]) {
       setPlaying(false);
     }
   };
-  return { lang, word, langName, play, playing, tr };
+  return { lang, word, langName, play, playing, tr, locale };
 }
 
 export function HomeWord({ langs }: { langs: HomeWordLang[] }) {
   const w = useWordOfDay(langs);
   if (!w) return null;
-  const { lang, word, langName, play, playing, tr } = w;
+  const { lang, word, langName, play, playing, tr, locale } = w;
+  const art = paintingForPath("langues", word.href.replace(/^\/posts\//, ""));
 
   return (
     <section className="dash-word-sec" aria-labelledby="dash-word-h">
@@ -82,39 +86,40 @@ export function HomeWord({ langs }: { langs: HomeWordLang[] }) {
         <a href={`/parler/#lang=${lang.id}`}>{langName}</a>
       </div>
       <div className="dash-word" data-family="langues">
+        <picture className="dash-word-art">
+          <source type="image/avif" srcSet={srcSet(art.src, "avif")} sizes="100vw" />
+          <img src={`${art.src}.webp`} srcSet={srcSet(art.src, "webp")} sizes="100vw" alt="" decoding="async" loading="lazy" style={{ objectPosition: art.focus }} />
+        </picture>
         <a className="dash-word-k" href={word.href}>
-          <FamilyIcon family="langues" />
           {/* "Vocabulaire — Espagnol" already says the language. */}
           {langName} · {word.note.replace(/\s+[—–-]\s+[^—–-]+$/, "")}
         </a>
-        <div className="dash-word-row">
-          <div className="dash-word-tx">
-            <b lang={lang.id} dir="auto">
-              {word.w}
-            </b>
-            {word.tr && <span className="dash-word-tr">{word.tr}</span>}
-            <small>{word.g}</small>
-          </div>
-          <div className="dash-word-btns">
-            <button type="button" className={playing ? "is-main is-playing" : "is-main"} onClick={play} aria-label={tr("dash.wordListen", { w: word.w })}>
-              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                <path d="M11 5 6 9H3v6h3l5 4z" />
-                <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />
-              </svg>
-            </button>
-            <a href={word.href} aria-label={tr("dash.wordRepeat")}>
-              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                <rect x="9" y="3" width="6" height="11" rx="3" />
-                <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
-              </svg>
-            </a>
-          </div>
-        </div>
+        <b className="dash-word-w" lang={lang.id} dir="auto">
+          {word.w}
+        </b>
+        {word.tr && <span className="dash-word-tr">{word.tr}</span>}
+        <span className="dash-word-g">{word.g}</span>
         {word.ex && (
           <p className="dash-word-ex" lang={lang.id} dir="auto">
             {word.ex}
           </p>
         )}
+        <div className="dash-word-btns">
+          <button type="button" className={playing ? "is-main is-playing" : "is-main"} onClick={play} aria-label={tr("dash.wordListen", { w: word.w })}>
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+              <path d="M11 5 6 9H3v6h3l5 4z" />
+              <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />
+            </svg>
+            <span aria-hidden="true">{tr("dash.wordPlay")}</span>
+          </button>
+          <a href={word.href} aria-label={tr("dash.wordRepeat")}>
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+              <rect x="9" y="3" width="6" height="11" rx="3" />
+              <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+            </svg>
+          </a>
+        </div>
+        <small className="dash-word-credit">{paintingText(art, "credit", locale)}</small>
       </div>
     </section>
   );

@@ -96,8 +96,8 @@
   visibility: hidden;
 }
 
-/* "Aujourd'hui": the painting over the next step, its progress, the
-   button, and today's cards and notes. */
+/* The welcome card (first and second visits): the painting, the quote,
+   the ways in. */
 .dash-today {
   margin: 1.125rem 1rem 0;
   overflow: hidden;
@@ -123,52 +123,11 @@
   object-position: 50% 58%;
 }
 
-/* The disciplines' paintings are already cropped to the band. */
-.dash-art .is-family img {
-  object-position: 50% 50%;
-}
-
 .dash-art::after {
   content: "";
   position: absolute;
   inset: 0;
   background: linear-gradient(180deg, rgb(0 0 0 / 0.05) 20%, rgb(0 0 0 / 0.72));
-}
-
-.dash-chip {
-  position: absolute;
-  top: 0.875rem;
-  left: 0.875rem;
-  z-index: 1;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  max-width: calc(100% - 1.75rem);
-  padding: 0.3rem 0.65rem 0.3rem 0.4rem;
-  overflow: hidden;
-  border-radius: var(--radius-pill);
-  background: rgb(20 18 14 / 0.45);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
-  font: 500 0.8125rem/1.2 var(--font-ui);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.dash-chip-dot {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 1.125rem;
-  height: 1.125rem;
-  border-radius: 50%;
-  background: hsl(var(--fam-h, 135) var(--fam-s, 42%) 72%);
-  color: #1c1b19;
-}
-
-.dash-chip-dot svg {
-  width: 0.75rem;
-  height: 0.75rem;
 }
 
 .dash-cap {
@@ -226,89 +185,6 @@
   background: var(--fam, var(--garden));
 }
 
-/* The card's foot: the week, and today's notes against the goal. */
-.dash .dash-week-in {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin-top: 0.875rem;
-  padding: 0.75rem 1rem 0.8rem;
-  border-top: 0.5px solid var(--dash-edge);
-}
-
-.dash-goal {
-  font: 400 0.8125rem/1.2 var(--font-ui);
-  color: var(--muted);
-  text-align: right;
-}
-
-.dash-goal b {
-  display: block;
-  font: 700 1.0625rem/1.2 var(--font-ui);
-  font-variant-numeric: lining-nums tabular-nums;
-  color: var(--ink);
-}
-
-.dash-goal.is-done b {
-  color: var(--garden);
-}
-
-/* Cards due: one row, as on Réviser. */
-.dash .dash-due {
-  display: flex;
-  align-items: center;
-  gap: 0.8125rem;
-  margin: 0 1rem;
-  padding: 0.75rem 0.875rem;
-  border: 0.5px solid var(--dash-edge);
-  border-radius: var(--radius-lg);
-  background: var(--dash-card);
-  box-shadow: var(--dash-shadow);
-}
-
-.dash-due-icon {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: var(--radius-sm);
-  background: color-mix(in srgb, #c2410c 12%, transparent);
-  color: #c2410c;
-}
-
-:root[data-theme="dark"] .dash-due-icon {
-  color: #f0a46a;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .dash-due-icon {
-    color: #f0a46a;
-  }
-}
-
-.dash-due-icon svg {
-  width: 1.1875rem;
-  height: 1.1875rem;
-}
-
-.dash-due-text {
-  flex: 1;
-  min-width: 0;
-}
-
-.dash-due-text b {
-  display: block;
-  font: 600 1rem/1.2 var(--font-ui);
-}
-
-.dash-due-text small {
-  display: block;
-  margin-top: 0.125rem;
-  font: 400 0.8125rem var(--font-ui);
-  color: var(--muted);
-}
-
 .dash .dash-go {
   display: flex;
   align-items: center;
@@ -325,8 +201,8 @@
 }
 
 .dash-go:active,
-.dash-due:active,
-.dash-week-in:active,
+.dash-back:active,
+.dash-next-top:active,
 .dash-mine a:active,
 .dash-disc a:active,
 .dash-day a:active,
@@ -360,6 +236,200 @@
   font-size: 1rem;
   line-height: 1.45;
   color: var(--ink-2);
+}
+
+/* A regular: the garden's painting as a band, whatever the path. */
+.dash .dash-band {
+  position: relative;
+  height: 8.25rem;
+  margin: 1.125rem 1rem 0;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background: #5b4a32;
+  color: #fff;
+}
+
+.dash-band img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 48%;
+}
+
+.dash-band::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgb(0 0 0 / 0) 45%, rgb(0 0 0 / 0.55));
+}
+
+.dash-band small {
+  position: absolute;
+  left: 1rem;
+  right: 1rem;
+  bottom: 0.625rem;
+  z-index: 1;
+  font: 500 0.75rem var(--font-ui);
+  opacity: 0.92;
+}
+
+/* The next step: a plain card, the discipline's picture as its thumbnail. */
+.dash .dash-next {
+  margin: 0.75rem 1rem 0;
+  padding: 1rem 0 1rem;
+  border: 0.5px solid var(--dash-edge);
+  border-radius: var(--radius-xl);
+  background: var(--dash-card);
+  box-shadow: var(--dash-shadow);
+}
+
+.dash .dash-next-top {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 0 1rem;
+}
+
+.dash-next-art {
+  flex: none;
+  display: block;
+  width: 3.75rem;
+  height: 3.75rem;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: #2a2722;
+}
+
+.dash-next-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.dash-next-tx {
+  min-width: 0;
+}
+
+.dash-next-tx small {
+  display: block;
+  overflow: hidden;
+  font: 700 0.75rem/1.2 var(--font-ui);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: color-mix(in srgb, var(--fam, var(--garden)) 75%, var(--ink));
+}
+
+.dash-next-tx b {
+  display: -webkit-box;
+  margin-top: 0.2rem;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 1.375rem;
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+.dash-next .dash-progress {
+  padding-top: 0.875rem;
+}
+
+/* The week in one line, and the cards due. */
+.dash-quiet {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0.75rem 1.25rem 0;
+  font: 400 0.875rem var(--font-ui);
+  color: var(--muted);
+}
+
+.dash .dash-quiet > a:first-child {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.dash-quiet-dots {
+  display: flex;
+  gap: 4px;
+}
+
+.dash-quiet-dots i {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--wash-2);
+}
+
+.dash-quiet-dots i.is-on {
+  background: var(--garden);
+}
+
+.dash-quiet-dots i.is-now {
+  box-shadow: inset 0 0 0 1.5px var(--garden);
+  background: none;
+}
+
+.dash .dash-quiet-due {
+  flex: none;
+  font-weight: 700;
+  color: #c2410c;
+}
+:root[data-theme="dark"] .dash .dash-quiet-due {
+  color: #f0a46a;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .dash .dash-quiet-due {
+    color: #f0a46a;
+  }
+}
+
+/* A second visit: one line back to the note opened, then the ways in. */
+.dash .dash-back {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 1rem 1rem 0;
+  padding: 0.75rem 0.875rem;
+  border: 1px dashed var(--rule-strong);
+  border-radius: var(--radius-md);
+}
+
+.dash-back > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.dash-back small {
+  display: block;
+  font: 400 0.8125rem var(--font-ui);
+  color: var(--muted);
+}
+
+.dash-back b {
+  display: block;
+  margin-top: 0.125rem;
+  font-size: 1.0625rem;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.dash-back em {
+  flex: none;
+  font: 700 0.875rem var(--font-ui);
+  font-style: normal;
+  color: var(--garden);
+}
+
+.dash-back + .dash-welcome-text {
+  padding-top: 0.875rem;
+  padding-bottom: 0.625rem;
 }
 
 .dash .dash-ways {
@@ -1114,49 +1184,51 @@
   .home-more a:hover {
     background: transparent;
   }
+  /* "Explorer autrement": one row of pills, scrolled sideways. */
   .home-more-tiles {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.625rem;
-    margin: 0 1rem;
+    display: flex;
+    gap: 0.5rem;
+    padding: 0 1rem;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 1rem;
+    scrollbar-width: none;
+  }
+  .home-more-tiles::-webkit-scrollbar {
+    display: none;
   }
   .home-more-tiles a {
+    flex: none;
     display: flex;
-    flex-direction: column;
-    gap: 0.875rem;
-    padding: 0.875rem;
-    border-radius: var(--radius-lg);
-    background: var(--fam-wash, var(--wash));
+    align-items: center;
+    gap: 0.5rem;
+    height: 2.625rem;
+    padding: 0 1rem 0 0.875rem;
+    border: 0.5px solid var(--dash-edge);
+    border-radius: var(--radius-pill);
+    background: var(--wash);
+    scroll-snap-align: start;
     transition: transform 0.15s;
   }
   .home-more-tiles a:active {
-    transform: scale(0.98);
+    transform: scale(0.97);
   }
   .home-more-art {
-    display: block;
-    height: 1.75rem;
-    color: var(--fam, var(--ink-2));
+    display: grid;
+    place-items: center;
+    color: var(--garden);
   }
   .home-more-art > svg {
-    width: 1.5rem;
-    height: 1.5rem;
-  }
-  .home-more-art > svg.home-more-dots {
-    width: 2.25rem;
-    height: 1.9rem;
-    margin: -0.15rem 0 0 -0.2rem;
+    width: 1.125rem;
+    height: 1.125rem;
   }
   .home-more-tx b {
     display: block;
-    font-size: 1rem;
-    font-weight: 500;
-    line-height: 1.15;
+    font: 500 0.9375rem/1 var(--font-ui);
+    white-space: nowrap;
   }
   .home-more-tx small {
-    display: block;
-    margin-top: 0.125rem;
-    font: 400 0.8125rem/1.25 var(--font-ui);
-    color: var(--ink-2);
+    display: none;
   }
 
   /* The footer: the wordmark, "À propos", the garden in numbers, the
