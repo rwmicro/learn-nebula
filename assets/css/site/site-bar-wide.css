@@ -210,3 +210,73 @@
     order: -1;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   …and the same metrics as the home's masthead, to the pixel, so going from
+   the home to Parcours or Réviser changes nothing at the top of the screen
+   (2026-12-09). Measured on the home (components/layout/Header.tsx,
+   home-desk.css): the home's width, tools centred in the home's order
+   (languages, light/dark, search, then the account), its paddings, the body
+   face, the double rule of two hairlines, the links in Alegreya capitals. */
+@media (min-width: 1024px) {
+  html:root body:not(:has(.na-root, .graph-page, .na-chrome)) .site-bar {
+    width: min(1180px, 100vw - 64px);
+  }
+  html:root body:not(:has(.na-root, .graph-page)) .site-bar {
+    font-family: var(--font-text);
+  }
+  html:root body:not(:has(.na-root, .graph-page)) .site-bar .site-bar-inner {
+    max-width: none;
+  }
+  html:root body:not(:has(.na-root, .graph-page)) .site-bar .site-bar-tools {
+    margin-inline: auto;
+    padding: 0.5rem 0;
+    gap: 0.375rem 0.5rem;
+  }
+  html:root body:not(:has(.na-root, .graph-page)) .site-bar .site-bar-tools > *,
+  html:root body:not(:has(.na-root, .graph-page)) .site-bar .site-bar-tools > .contents > * {
+    order: 2;
+  }
+  html:root body:not(:has(.na-root, .graph-page)) .site-bar .site-bar-tools .site-bar-langs > * {
+    order: -1;
+  }
+  html:root body:not(:has(.na-root, .graph-page)) .site-bar .site-bar-tools .theme-toggle {
+    order: 0;
+  }
+  html:root body:not(:has(.na-root, .graph-page)) .site-bar .site-bar-tools .palette-btn {
+    order: 1;
+  }
+  /* The home's search pill (palette.css), not the bar's wider field. */
+  html:root body:not(:has(.na-root, .graph-page)) .site-bar .palette-btn[data-palette-open] {
+    min-width: 0;
+    padding-block: 0.2rem;
+    background: var(--paper);
+    border-color: var(--rule-strong);
+  }
+  html:root body:not(:has(.na-root, .graph-page)) .site-bar .palette-btn[data-palette-open]:hover {
+    background: var(--wash);
+    border-color: var(--ink);
+  }
+  html:root body:not(:has(.na-root, .graph-page)) .site-bar .site-bar-brand {
+    padding: 1rem 0;
+  }
+  /* cqi: the bar is a container as wide as the home's masthead. */
+  html:root body:not(:has(.na-root, .graph-page)) .site-bar .site-bar-brand .site-bar-name {
+    font-size: var(--text-wordmark);
+  }
+  html:root body:not(:has(.na-root, .graph-page)) .site-bar .site-bar-date {
+    font: 440 0.78rem/1.5 var(--font-text);
+    letter-spacing: 0.04em;
+  }
+  html:root body:not(:has(.na-root, .graph-page)) .site-bar .site-bar-inner .site-bar-nav {
+    border-top: 3px double var(--ink);
+  }
+  html:root body:not(:has(.na-root, .graph-page)) .site-bar .site-bar-inner .site-bar-nav a {
+    padding: 0;
+    font: 600 var(--text-small) / 1.5 var(--font-text);
+    letter-spacing: 0.07em;
+  }
+  html:root body:not(:has(.na-root, .graph-page)) .site-bar .site-bar-inner .site-bar-nav a[aria-current="page"] {
+    text-underline-offset: 4px;
+  }
+}

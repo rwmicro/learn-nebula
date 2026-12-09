@@ -12,8 +12,6 @@
   main.parcours-page:has(.pcd) { width: 100%; max-width: none !important; padding: 0 !important; margin: 0 !important; }
   .parcours-page:has(.pcd) > :not(.pcd) { display: none !important; }
 
-  /* global.css gives body a 2rem margin above 1650px. */
-  body:has(.pcd) { margin: 0 auto; }
 
   .pcd {
     --serif: var(--gk-serif), "Newsreader", Georgia, serif;
