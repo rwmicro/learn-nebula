@@ -1340,7 +1340,15 @@
     "cardsToday": "{n} kartu",
     "cardsToday1": "1 kartu",
     "streakOne": "hari berturut-turut",
-    "run0": "0 hari"
+    "run0": "0 hari",
+    "minLeft": "sisa {m} mnt",
+    "weekNone": "Belum membaca minggu ini",
+    "weekOne": "1 hari minggu ini",
+    "weekN": "{n} hari minggu ini",
+    "backOpened": "{when}, kamu membuka",
+    "backGo": "Kembali ›",
+    "backOr": "Atau mulai dari tempat lain:",
+    "wordPlay": "Dengar"
   },
   "noteApp": {
     "back": "Kembali",
