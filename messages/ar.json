@@ -692,6 +692,12 @@
       "jeux": "الألعاب"
     },
     "resume": "تابع القراءة",
+    "resumeOthers": "{n} مسارات أخرى قيد القراءة",
+    "resumeOtherOne": "مسار آخر قيد القراءة",
+    "resumeOpen": "عرض",
+    "resumeSheet": "قيد القراءة",
+    "resumeStep": "{path} · {n} من {total}",
+    "resumeGo": "تابع: {title}",
     "familyCount": "{n} مسارات",
     "familyCountOne": "مسار واحد",
     "langIntro": "من الكلمات الأولى إلى الثقافة: الأبجدية والنطق، القواعد، المفردات، المصادر.",

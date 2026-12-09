@@ -692,6 +692,12 @@
       "jeux": "Permainan"
     },
     "resume": "Lanjutkan dari terakhir kali",
+    "resumeOthers": "{n} lainnya sedang berjalan",
+    "resumeOtherOne": "1 lainnya sedang berjalan",
+    "resumeOpen": "Lihat",
+    "resumeSheet": "Sedang berjalan",
+    "resumeStep": "{path} · {n} dari {total}",
+    "resumeGo": "Lanjutkan: {title}",
     "familyCount": "{n} jalur",
     "familyCountOne": "1 jalur",
     "langIntro": "Dari kata pertama sampai budaya: abjad dan pelafalan, tata bahasa, kosakata, sumber belajar.",

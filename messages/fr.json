@@ -692,6 +692,12 @@
       "jeux": "Jeux"
     },
     "resume": "Reprendre",
+    "resumeOthers": "{n} autres en cours",
+    "resumeOtherOne": "1 autre en cours",
+    "resumeOpen": "Ouvrir",
+    "resumeSheet": "En cours",
+    "resumeStep": "{path} · {n} sur {total}",
+    "resumeGo": "Reprendre : {title}",
     "familyCount": "{n} parcours",
     "familyCountOne": "1 parcours",
     "langIntro": "Des premiers mots à la culture : alphabet et prononciation, grammaire, vocabulaire, ressources.",
