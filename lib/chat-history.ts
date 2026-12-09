@@ -31,7 +31,9 @@ export interface ChatMessage {
   passageFrom?: string;
   sources?: ChatSource[];
   /** Which model wrote it (assistant turns). */
-  via?: "nano" | "local" | "server";
+  via?: "provider" | "nano" | "local" | "server";
+  /** With the reader's own provider: « Llama 3.2 · Ollama ». */
+  by?: string;
   /** A reply to « Avec mes mots » (drawn as « Ce qui tient / manque »). */
   own?: boolean;
   /** 👍 / 👎, kept in the browser. */

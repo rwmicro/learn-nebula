@@ -68,8 +68,11 @@ import {
   aiRoute,
   deviceWord,
   generateOnDevice,
+  isEngine,
+  providerError,
   type AiRoute,
 } from "@/lib/client/garden-ai";
+import { providerLabel } from "@/lib/client/ai/provider";
 import {
   SOCRATIC_RULES,
   cardSystem,
@@ -314,6 +317,20 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
       const why = nanoSetAsideReason();
       if (!why) return tr("chat.errNoAnswer");
       return `${tr("chat.errNoAnswer")}\n\n${tr("chat.nanoFailed", { why: nanoWhy(why) })}`;
+    }
+    if (r === "provider") {
+      // The reader's own provider: say what to check (the next engine,
+      // when there is one, has already been tried).
+      const why = providerError();
+      const p = providerLabel();
+      if (!why || !p) return tr("chat.errNoAnswer");
+      const hint =
+        why === "unreachable"
+          ? tr(p.local ? "chat.provUnreachableLocal" : "chat.provUnreachable", { name: p.name })
+          : why === "empty"
+            ? tr("chat.provEmpty", { name: p.name })
+            : tr("chat.provError", { name: p.name, why });
+      return `${tr("chat.errNoAnswer")}\n\n${hint}`;
     }
     const why = r === "local" ? localModelError() : "";
     return why ? `${tr("chat.errNoAnswer")}\n\n${tr("chat.errDevice", { why })}` : tr("chat.errNoAnswer");
@@ -638,7 +655,12 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
     window.addEventListener("gk:explain-own", onExplainOwn);
     window.addEventListener("gk:chat-ask", onAsk);
     window.addEventListener("gk:ai-setup", onSetup);
+    // The reader saved or forgot their provider (settings, another tab's
+    // storage event does not reach here): ask the routes again.
+    const onEngine = () => void refreshRoute();
+    window.addEventListener("gk:ai-engine", onEngine);
     return () => {
+      window.removeEventListener("gk:ai-engine", onEngine);
       window.removeEventListener("resize", onResize);
       window.removeEventListener("keydown", onKey);
       document.removeEventListener("selectionchange", onSel);
@@ -785,8 +807,8 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
     setPassageFrom("");
     setBusy(true);
     setStatus(mode === "own" ? tr("chat.writing") : tr("chat.searching"));
-    const via: ChatMessage["via"] =
-      r === "nano" ? "nano" : r === "local" ? "local" : "server";
+    const via: ChatMessage["via"] = isEngine(r) ? r : "server";
+    const prov = r === "provider" ? providerLabel() : null;
     updateConv((c) => ({
       ...c,
       messages: [
@@ -795,6 +817,7 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
           role: "assistant",
           text: "",
           via,
+          ...(prov ? { by: `${prov.model} · ${prov.name}` } : {}),
           ...(mode === "own" ? { own: true } : {}),
         },
       ],
@@ -889,10 +912,15 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
     }
     try {
       const out = await generateOnDevice({
-        route: r === "nano" ? "nano" : "local",
+        route: isEngine(r) ? r : "local",
         system,
         prompt,
         history: prior,
+        // A fallback answered (the provider was off, Nano failed): the
+        // badge names who really wrote it.
+        onEngine: (id) => {
+          if (id !== r) setLast({ via: id, by: undefined });
+        },
         lang: lang || preferredLang(),
         fallbackLang: preferredLang(),
         signal: ctrl.signal,
@@ -997,7 +1025,7 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
         : null);
     if (!answer || !target) return;
     const r = await refreshRoute();
-    if (r !== "nano" && r !== "local") return;
+    if (!isEngine(r)) return;
     setCard({
       front: "",
       back: "",
@@ -1442,21 +1470,25 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
 
   // Who wrote the answer; a tap opens the assistant's settings, where the
   // model is chosen.
-  const deviceBadge = (via?: ChatMessage["via"]) => (
+  const deviceBadge = (m: ChatMessage) => (
     <button
       type="button"
-      className="gc-badge"
+      className={m.via === "provider" ? "gc-badge gc-badge-prov" : "gc-badge"}
       title={tr("chat.settings")}
       onClick={() => openSettings()}
     >
       {Ic.chip}
-      {tr(
-        via === "server"
-          ? "chat.byServer"
-          : word === "phone"
-            ? "chat.byPhone"
-            : "chat.byDevice",
-      )}
+      {m.via === "provider"
+        ? m.by
+          ? tr("chat.byProvider", { who: m.by })
+          : tr("chat.byProviderAny")
+        : tr(
+            m.via === "server"
+              ? "chat.byServer"
+              : word === "phone"
+                ? "chat.byPhone"
+                : "chat.byDevice",
+          )}
     </button>
   );
 
@@ -1493,7 +1525,7 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
             <p className="gc-fine gc-fine-left">{tr("chat.dlTab")}</p>
           </>
         )}
-        {(m.text || !writing) && m.text && deviceBadge(m.via)}
+        {(m.text || !writing) && m.text && deviceBadge(m)}
         {fb ? (
           <div className="gc-fb">
             {fb.ok && (
@@ -2497,6 +2529,20 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
                   {tr("chat.nanoRetry")}
                 </button>
               )}
+              {/* Nothing on this device: the reader's own provider still
+                  can (a key on a phone, Ollama on a computer). */}
+              <button
+                type="button"
+                className="gc-btn sec"
+                onClick={() => {
+                  setSheet(null);
+                  setPage(readPage());
+                  setOpen(true);
+                  openSettings();
+                }}
+              >
+                {tr("chat.provUse")}
+              </button>
               <button
                 type="button"
                 className="gc-btn pri"

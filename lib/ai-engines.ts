@@ -37,6 +37,8 @@ export interface GenerateOpts {
   onText?: (text: string) => void;
   /** The engine fetching its model on first use (0…1). */
   onDownload?: (fraction: number) => void;
+  /** Which engine answered, once one did (it may be a fallback). */
+  onEngine?: (id: string) => void;
 }
 
 /** An engine held ready for a series of unrelated prompts under one system
@@ -116,12 +118,18 @@ export async function generateWith<Id extends string>(
   const head = engines.find((e) => e.id === first);
   if (!head) return null;
   const out = await head.generate(opts);
-  if (out !== null) return out;
+  if (out !== null) {
+    opts.onEngine?.(head.id);
+    return out;
+  }
   for (const e of after(engines, first)) {
     if (opts.signal?.aborted) throw new DOMException("Aborted", "AbortError");
     if (!(await backs(e, opts.lang))) continue;
     const next = await e.generate(opts);
-    if (next !== null) return next;
+    if (next !== null) {
+      opts.onEngine?.(e.id);
+      return next;
+    }
   }
   return null;
 }

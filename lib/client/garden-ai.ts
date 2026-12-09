@@ -24,16 +24,23 @@ import {
 } from "../ai-engines";
 import { nanoEngine } from "./ai/nano";
 import { localEngine } from "./ai/local";
+import { providerEngine } from "./ai/provider";
 
 import { SERVER_LLM_OFFERED } from "./garden-ai-flags";
 
 export { SERVER_LLM_OFFERED, deviceWord } from "./garden-ai-flags";
 
-/** Every engine this build knows, in the default order: Chrome's model
- *  first (nothing to download), then the downloaded one. */
-const ENGINES = { nano: nanoEngine, local: localEngine } as const;
+/** Every engine this build knows, in the default order: the reader's own
+ *  provider when they set one (they chose it), then Chrome's model (nothing
+ *  to download), then the downloaded one. */
+const ENGINES = { provider: providerEngine, nano: nanoEngine, local: localEngine } as const;
 export type EngineId = keyof typeof ENGINES;
-const DEFAULT_ORDER: readonly EngineId[] = ["nano", "local"];
+const DEFAULT_ORDER: readonly EngineId[] = ["provider", "nano", "local"];
+
+/** Whether a route names an engine that can answer now. */
+export function isEngine(r: AiRoute | null | undefined): r is EngineId {
+  return r === "provider" || r === "nano" || r === "local";
+}
 
 /** The reader's order of engines, saved as a JSON array of ids. */
 const ORDER_KEY = "gk-ai-order";
@@ -59,12 +66,13 @@ export function setEngineOrder(order: readonly EngineId[]): void {
   }
 }
 
-/** - "nano": Chrome's built-in model covers the language;
+/** - "provider": the reader's own provider (lib/client/ai/provider.ts);
+ *  - "nano": Chrome's built-in model covers the language;
  *  - "local": the downloaded model is agreed to (it may still be loading);
  *  - "download": the device could run it once downloaded;
  *  - "server": nothing on the device, the server's LLM is offered;
  *  - "none": nothing can answer here. */
-export type AiRoute = "nano" | "local" | "download" | "server" | "none";
+export type AiRoute = "provider" | "nano" | "local" | "download" | "server" | "none";
 
 export async function aiRoute(lang: string, alsoLang = ""): Promise<AiRoute> {
   // `alsoLang`: the question's own language, which an engine may write
@@ -94,13 +102,19 @@ export async function generateOnDevice(opts: {
   onText?: (text: string) => void;
   /** Chrome downloading Gemini Nano on its first use (0…1). */
   onDownload?: (fraction: number) => void;
+  /** Which engine answered (the one asked for, or a fallback). */
+  onEngine?: (id: EngineId) => void;
 }): Promise<string | null> {
-  const { route, ...rest } = opts;
+  const { route, onEngine, ...rest } = opts;
   // An answer saved before echoes were caught is the old prompt, not a turn.
   const history = (opts.history ?? []).filter(
     (t) => t.role === "user" || !echoesPrompt(t.content),
   );
-  return generateWith(engines(), route, { ...rest, history });
+  return generateWith(engines(), route, {
+    ...rest,
+    history,
+    onEngine: onEngine && ((id) => onEngine(id as EngineId)),
+  });
 }
 
 /** The engine held ready for a series of unrelated prompts under one system
@@ -130,4 +144,10 @@ export async function openDeviceSeries(opts: {
  *  didn't say). */
 export function deviceError(): string {
   return localEngine.lastError?.() ?? "";
+}
+
+/** Why the reader's provider last failed: "unreachable", "empty", or
+ *  « HTTP 401 · … » in the provider's words ("" if it didn't). */
+export function providerError(): string {
+  return providerEngine.lastError?.() ?? "";
 }

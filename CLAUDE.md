@@ -364,7 +364,17 @@ image tag in `ci.yml` together with `@playwright/test`.
   React-free helpers in `chat-helpers.ts`); the conversations live in the
   `useConversations` hook, the rest of the state in `GardenChat`. Browser
   tests: `tests/chat.spec.js` (fake `LanguageModel`, stubbed `/api/ask/context`).
-- **Everything is generated on the device** (`lib/client/garden-ai.ts` `aiRoute()`):
+- **Engines** (`lib/ai-engines.ts`: the contract, `pickEngine`, the fallback
+  chain; tested with fake engines): every AI feature asks `lib/client/garden-ai.ts`,
+  which tries the engines of `lib/client/ai/` in the reader's order
+  (localStorage `gk-ai-order`; default: provider, nano, local). **The reader's
+  own provider** (`lib/ai-providers.ts`: presets, OpenAI-compatible / Anthropic /
+  Gemini streaming; `lib/client/ai/provider.ts`; settings in
+  `components/chat/ChatProvider.tsx`): Ollama, LM Studio, or an API key, called
+  from the browser, key in localStorage (`gk-ai-provider`, never synced, never
+  sent to the server). The CSP's `connect-src` lists `PROVIDER_CONNECT_SRC`
+  (cloud presets + `http://localhost:*`): a custom server must be on localhost.
+- **Everything else is generated on the device** (`lib/client/garden-ai.ts` `aiRoute()`):
   Chrome's Gemini Nano (`lib/client/browser-ai.ts`) when it covers the language, else
   the opt-in downloaded Qwen3.5-2B (`lib/client/local-llm.ts`: Transformers.js on
   WebGPU in a module worker, `public/js/local-llm-worker.js` →

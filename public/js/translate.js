@@ -341,7 +341,7 @@ function loadDevice() {
     await Promise.all(
       Array.from(list.querySelectorAll("li")).map(async (li) => {
         const lang = li.querySelector(".translate-menu-item").dataset.targetLang;
-        let ok = model.has(lang);
+        let ok = !!st.all || model.has(lang);
         if (!ok && hasTranslator) {
           const a = await quick(self.Translator.availability({ sourceLanguage: sourceLang, targetLanguage: lang }));
           ok = !!a && a !== "unavailable";

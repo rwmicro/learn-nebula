@@ -765,7 +765,7 @@ export function createTranslator(ctx) {
     }
 
     const route = await aiRoute(targetLang);
-    if (route === "nano" || route === "local") {
+    if (route === "provider" || route === "nano" || route === "local") {
       begin();
       if (!waitingBlocks().length) return "failed";
       const system = translateSystem(langName(sourceLang || "fr", "fr"), langName(targetLang, "fr"));
@@ -788,6 +788,8 @@ export function createTranslator(ctx) {
    *  "download" (a model to fetch first, of `gb` GB) or "none". */
   async function state() {
     const route = await aiRoute(uiLocale());
+    // The reader's own provider writes every language the menu lists.
+    if (route === "provider") return { state: "ready", all: true };
     if (route === "nano" || route === "local") return { state: "ready" };
     if (route === "download") return { state: "download", gb: localModel().gb, langs: localModelLangs() };
     return { state: "none" };

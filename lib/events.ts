@@ -17,6 +17,7 @@ export const SITE_EVENTS = {
   "gk:explain": "Explain the selected passage. Selection menu (public/js/selection-menu.js).",
   "gk:explain-own": "« Avec mes mots » on the selected passage. Selection menu.",
   "gk:ai-setup": "Open only the model download / not-available sheet. translate-device.js.",
+  "gk:ai-engine": "The reader saved or forgot their own AI provider; routes are asked again. lib/client/ai/provider.ts.",
   "gk:chat-focus": "The page in the « côte à côte » frame asks the chat above to take focus.",
   // --- reading, study and progress ----------------------------------------
   "gk:activity": "Something counted toward the day's streak (lib/personal.ts recordActivity, cards, highlights, bookmarks).",
@@ -48,6 +49,7 @@ export interface GkEventDetail {
   "gk:explain": { text: string };
   "gk:explain-own": { text: string };
   "gk:ai-setup": { for?: "translate" | string; after?: () => void } | undefined;
+  "gk:ai-engine": undefined;
   "gk:chat-focus": undefined;
   "gk:activity": { kind: string };
   "gk:note-read": undefined;

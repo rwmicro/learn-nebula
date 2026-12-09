@@ -1,5 +1,7 @@
 // Central site configuration.
 
+import { PROVIDER_CONNECT_SRC } from "./ai-providers";
+
 // The canonical base URL (apex, no www). Overridable at build time, e.g. for a
 // Tor onion build: SITE_BASE_URL="https://example.onion" next build
 export const SITE_URL = (
@@ -93,7 +95,11 @@ export function buildCSP({ meta = false }: { meta?: boolean } = {}): string {
     // CSP3 lets 'self' match ws(s): on the same host, older Safari didn't.
     // Hugging Face: the assistant's downloadable model (lib/client/local-llm.ts) is
     // fetched from huggingface.co, which redirects to its *.hf.co CDN.
-    `connect-src 'self' ${SITE_URL.replace(/^http/, "ws")} https://cloudflareinsights.com https://huggingface.co https://*.hf.co`,
+    // The reader's own AI provider (lib/ai-providers.ts): the cloud APIs it
+    // knows, called straight from the browser with the reader's key, and a
+    // model server on the reader's own computer (Ollama, LM Studio…). A fixed
+    // list: an arbitrary https: would let any script send data anywhere.
+    `connect-src 'self' ${SITE_URL.replace(/^http/, "ws")} https://cloudflareinsights.com https://huggingface.co https://*.hf.co ${PROVIDER_CONNECT_SRC.join(" ")}`,
     // Turnstile's challenge iframe + the click-to-load YouTube facade (#16),
     // which swaps in a youtube-nocookie.com player only after a click.
     `frame-src 'self' ${turnstile} https://www.youtube-nocookie.com`,
