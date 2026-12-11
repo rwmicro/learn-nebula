@@ -9,7 +9,7 @@
 ########################  deps  ########################
 # Pinned by digest (multi-arch index); Dependabot (.github/dependabot.yml)
 # proposes the new digest when the tag moves.
-FROM node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS deps
+FROM node:26-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c AS deps
 WORKDIR /app
 RUN corepack enable && corepack prepare pnpm@10.28.0 --activate
 # Toolchain so better-sqlite3 can compile if no prebuilt binary matches.
@@ -30,7 +30,7 @@ RUN pnpm install --prod --frozen-lockfile
 # with a read-only root filesystem. node_modules stay external (resolved from
 # /app/node_modules at runtime), so native better-sqlite3 and Shiki's WASM load
 # exactly as before; only server/, lib/ and messages/ get bundled.
-FROM node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS server
+FROM node:26-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c AS server
 WORKDIR /app
 COPY package.json tsconfig.json ./
 COPY server ./server
@@ -40,7 +40,7 @@ RUN npx -y esbuild@0.28.1 server/index.ts --bundle --platform=node --format=esm 
       --target=node22 --packages=external --outfile=build/server/index.mjs
 
 ########################  runtime  ########################
-FROM node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS runtime
+FROM node:26-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c AS runtime
 WORKDIR /app
 ENV NODE_ENV=production \
     PORT=8085 \
