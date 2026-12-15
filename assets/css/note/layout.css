@@ -265,7 +265,7 @@ main[data-family],
   .note-dock-bar {
     /* A little denser than the tab bar's glass: this one floats over
        running text (the soft edge under it does the rest). */
-    --glass-bg: color-mix(in srgb, var(--paper) 34%, transparent);
+    --glass-bg: color-mix(in srgb, var(--paper) 52%, transparent);
     display: flex;
     align-items: center;
     gap: 0.1rem;

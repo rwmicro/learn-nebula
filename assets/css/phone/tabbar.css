@@ -34,14 +34,14 @@
      tab), a light blur so the page stays clear through it, a lighter pane
      in dark mode, and a thin bright edge all around. */
   .tabbar {
-    --glass-bg: rgb(250 250 250 / 0.38);
+    --glass-bg: rgb(236 236 240 / 0.52);
     --glass-filter: blur(4px) saturate(1.15) brightness(1.04);
     --glass-edge: rgb(255 255 255 / 0.9);
     --glass-rim-o: 1;
     --glass-on: rgb(0 0 0 / 0.06);
   }
   :root[data-theme="dark"] .tabbar {
-    --glass-bg: rgb(165 165 165 / 0.2);
+    --glass-bg: rgb(120 120 126 / 0.32);
     --glass-filter: blur(4px) saturate(1.15) brightness(1.15);
     --glass-edge: rgb(255 255 255 / 0.3);
     --glass-rim-o: 0.75;
@@ -49,7 +49,7 @@
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) .tabbar {
-      --glass-bg: rgb(165 165 165 / 0.2);
+      --glass-bg: rgb(120 120 126 / 0.32);
       --glass-filter: blur(4px) saturate(1.15) brightness(1.15);
       --glass-edge: rgb(255 255 255 / 0.3);
       --glass-rim-o: 0.75;

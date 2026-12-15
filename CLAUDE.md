@@ -444,7 +444,7 @@ image tag in `ci.yml` together with `@playwright/test`.
   `dom-snapshot.ts` (paints the page behind into a texture) are copied
   verbatim, don't edit or "simplify" them; `layer.ts` is its
   `glass-layer.tsx` without React (`attachGlass`), `site.ts` the looks: the
-  kit's clear glass, natural (15% tint, 30% when dark, a 1.5 px softening,
+  kit's clear glass, smoked (a grey `--glass-tint` from phone/base.css, 45%, 62% when dark, a 4 px softening, saturation 0.8,
   `mirror: 0.5`; `bar` holds still, `button` swells, `tinted` for a filled
   button). The frosted look (6 px, 40%) read as grey plastic; no blur at all
   let the text behind fight the labels. Not GlassCard on the bars:

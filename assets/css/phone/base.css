@@ -13,7 +13,13 @@
      included; the other floating buttons sit above it (see the end). */
   --gk-tabbar-h: 0px;
   --gk-safe-b: env(safe-area-inset-bottom, 0px);
-  --glass-bg: rgb(255 255 255 / 0.2);
+  /* Smoked glass: the veil the drawn glass lays over the page behind it
+     (lib/client/glass/site.ts, 45% of it, 62% when dark), a pale cool grey
+     here, near black when dark, and the CSS glass's own fill, of the same
+     smoke. Light enough here, dark enough there, for the labels to keep
+     their colour. */
+  --glass-tint: rgb(222 222 228);
+  --glass-bg: rgb(222 222 228 / 0.4);
   --glass-edge: rgb(255 255 255 / 0.75);
   /* The glass's own light (inside the edge) and its drop shadow, apart: the
      tab bar keeps its drop shadows on other elements. */
@@ -46,11 +52,12 @@
      (Safari, Firefox, and Chromium until the lens is attached). A light
      blur: the page stays recognisable through the glass, as on iOS 26,
      instead of melting into a frosted pane. */
-  --glass-filter: blur(5px) saturate(1.8) brightness(1.05);
+  --glass-filter: blur(6px) saturate(1.3) brightness(1.02);
   --bar-bg: color-mix(in srgb, var(--paper) 80%, transparent);
 }
 :root[data-theme="dark"] {
-  --glass-bg: rgb(30 29 27 / 0.28);
+  --glass-tint: rgb(14 14 17);
+  --glass-bg: rgb(14 14 17 / 0.5);
   --glass-edge: rgb(255 255 255 / 0.16);
   --glass-inset:
     inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 -1px 1px rgb(255 255 255 / 0.06),
@@ -69,7 +76,8 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --glass-bg: rgb(30 29 27 / 0.28);
+    --glass-tint: rgb(14 14 17);
+    --glass-bg: rgb(14 14 17 / 0.5);
     --glass-edge: rgb(255 255 255 / 0.16);
     --glass-inset:
       inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 -1px 1px rgb(255 255 255 / 0.06),
