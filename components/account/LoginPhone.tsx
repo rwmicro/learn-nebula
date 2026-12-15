@@ -9,6 +9,7 @@ import { defaultLook } from "@/lib/avatar";
 import { nextParam, useTurnstile } from "@/components/account/use-turnstile";
 import { usePasskeyAutofill } from "@/components/account/use-passkey-autofill";
 import type { Tr } from "@/components/account/shared";
+import { useLocale } from "@/lib/client/use-locale";
 import { Coin, IconArrow, IconMail, IconSync, IconTimer, TopBar } from "@/components/account/icons";
 
 /** How long the e-mailed link lives (server: LOGIN_TTL_MS). */
@@ -45,7 +46,7 @@ export function LoginPhone({ cfg, expired, tr }: { cfg: AuthConfig; expired: boo
   const [sentAt, setSentAt] = useState<number | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [resent, setResent] = useState(false);
-  const { box: tsBox, token: tsToken, reset: tsReset } = useTurnstile(cfg.turnstileSiteKey);
+  const { box: tsBox, token: tsToken, reset: tsReset } = useTurnstile(cfg.turnstileSiteKey, useLocale());
   usePasskeyAutofill(cfg.passkey);
 
   useEffect(() => {

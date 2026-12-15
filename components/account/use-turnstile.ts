@@ -12,10 +12,16 @@ declare global {
   }
 }
 
+/** Turnstile's name for each interface language: it otherwise follows the
+ *  browser's, and asked a French reader to "Verify you are human". */
+const TURNSTILE_LANG: Record<string, string> = { fr: "fr", en: "en", es: "es", ar: "ar", zh: "zh-cn", id: "id" };
+
 /** The Cloudflare Turnstile widget of the login form, when the server asks
  *  for one: `box` is the element it renders into (keep it mounted), `token()`
- *  its current answer ("" without a widget), `reset()` after each request. */
-export function useTurnstile(siteKey: string | undefined) {
+ *  its current answer ("" without a widget), `reset()` after each request.
+ *  `locale` is the site's language at first render (Turnstile can't switch
+ *  a widget's language once drawn). */
+export function useTurnstile(siteKey: string | undefined, locale?: string) {
   const box = useRef<HTMLDivElement>(null);
   const widget = useRef<string | null>(null);
 
@@ -27,6 +33,7 @@ export function useTurnstile(siteKey: string | undefined) {
           sitekey: siteKey,
           size: "flexible",
           theme: "auto",
+          language: (locale && TURNSTILE_LANG[locale]) || "auto",
         });
       }
     };
@@ -38,6 +45,8 @@ export function useTurnstile(siteKey: string | undefined) {
       s.onload = render;
       document.head.appendChild(s);
     }
+    // Not on a locale change: the widget is drawn once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [siteKey]);
 
   return {

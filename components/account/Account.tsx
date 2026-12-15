@@ -37,7 +37,8 @@ import { AccountPhone } from "@/components/account/AccountPhone";
 import { LoginPhone } from "@/components/account/LoginPhone";
 import { Passkeys, Reminders } from "@/components/account/Security";
 import { usePasskeyAutofill } from "@/components/account/use-passkey-autofill";
-import { autoRegisterAfterLogin } from "@/lib/client/passkey-client";
+import { autoRegisterAfterLogin, passkeysSupported } from "@/lib/client/passkey-client";
+import { IconCoinLine, IconKey, IconSprout, IconSync } from "@/components/account/icons";
 
 const SLOTS: Slot[] = ["body", "hat", "accessory", "background"];
 
@@ -157,7 +158,7 @@ export function Account() {
       </section>
     );
   }
-  if (!me) return phone ? <LoginPhone cfg={cfg} expired={expired} tr={tr} /> : <Login cfg={cfg} expired={expired} tr={tr} />;
+  if (!me) return phone ? <LoginPhone cfg={cfg} expired={expired} tr={tr} /> : <Login cfg={cfg} expired={expired} tr={tr} locale={locale} />;
   if (phone)
     return (
       <AccountPhone me={me} data={data} freeze={freeze} reload={load} tr={tr} locale={locale} passkey={cfg.passkey} />
@@ -545,15 +546,20 @@ function Login({
   cfg,
   expired,
   tr,
+  locale,
 }: {
   cfg: AuthConfig;
   expired: boolean;
   tr: (k: string, v?: Record<string, string | number>) => string;
+  locale: string;
 }) {
   const [email, setEmail] = useState("");
   const [state, setState] = useState<"" | "busy" | "sent" | "invalid" | "limited" | "disabled" | "error">("");
-  const { box: tsBox, token: tsToken, reset: tsReset } = useTurnstile(cfg.turnstileSiteKey);
-  usePasskeyAutofill(cfg.passkey);
+  const [pk, setPk] = useState<"" | "busy" | "failed">("");
+  const { box: tsBox, token: tsToken, reset: tsReset } = useTurnstile(cfg.turnstileSiteKey, locale);
+  const passkeyLogin = usePasskeyAutofill(cfg.passkey);
+  // Rendered only in the browser, once /api/auth/config answered.
+  const pkShown = !!cfg.passkey && passkeysSupported();
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -565,56 +571,95 @@ function Login({
     tsReset();
   }
 
+  async function withPasskey() {
+    setPk("busy");
+    const r = await passkeyLogin();
+    // "retry" is also a dismissed dialog: say nothing then.
+    setPk(r === "stop" ? "failed" : "");
+  }
+
+  // One column (the title is the page's: .acct-title steps aside, account.css):
+  // the sprout, the title, the form and its passkey door, then what an account
+  // brings, in three short columns.
   return (
     <section className="acct-login">
-      <div className="acct-login-art">
-        <Avatar size={120} label={tr("avatar.aria")} />
-      </div>
-      <div className="acct-login-body">
-        <h2>{tr("account.loginTitle")}</h2>
-        <p className="acct-muted">{tr("account.loginIntro")}</p>
-        <ul className="acct-perks">
-          <li>{tr("account.perkSync")}</li>
-          <li>{tr("account.perkCoins")}</li>
-          <li>{tr("account.perkAvatar")}</li>
-        </ul>
-        {expired && <p className="acct-warn">{tr("account.expired")}</p>}
-        {state === "sent" ? (
-          // A letterbox with its flag up (lib/deco-art.ts).
-          <div className="acct-sent" role="status">
-            <div className="acct-sent-scene deco" dangerouslySetInnerHTML={{ __html: SCENES.mailbox }} />
-            <h3>{tr("account.sentTitle")}</h3>
-            <p>{tr("account.sent", { email })}</p>
-            <button type="button" className="acct-btn" onClick={() => setState("")}>
-              {tr("account.resend")}
-            </button>
-          </div>
-        ) : (
-          <form className="acct-form" onSubmit={(e) => void submit(e)}>
-            <label>
-              <span>{tr("account.emailLabel")}</span>
-              <input
-                type="email"
-                required
-                autoComplete="username webauthn"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder={tr("account.emailPlaceholder")}
-              />
-            </label>
-            <div ref={tsBox} className="acct-turnstile" />
-            <button type="submit" className="acct-btn acct-btn--primary" disabled={state === "busy"}>
-              {tr("account.sendLink")}
-            </button>
-            {state && state !== "busy" && (
-              <p className="acct-warn" role="alert">
-                {tr(`account.err.${state}`)}
+      <Avatar size={96} label={tr("avatar.aria")} />
+      <h1 className="acct-login-title">{tr("account.loginTitle")}</h1>
+      <p className="acct-login-intro">{tr("account.loginIntro")}</p>
+      {expired && <p className="acct-warn">{tr("account.expired")}</p>}
+      {state === "sent" ? (
+        // A letterbox with its flag up (lib/deco-art.ts).
+        <div className="acct-sent" role="status">
+          <div className="acct-sent-scene deco" dangerouslySetInnerHTML={{ __html: SCENES.mailbox }} />
+          <h2>{tr("account.sentTitle")}</h2>
+          <p>{tr("account.sent", { email })}</p>
+          <button type="button" className="acct-btn" onClick={() => setState("")}>
+            {tr("account.resend")}
+          </button>
+        </div>
+      ) : (
+        <form className="acct-form" onSubmit={(e) => void submit(e)}>
+          <label>
+            <span>{tr("account.emailLabel")}</span>
+            <input
+              type="email"
+              required
+              autoComplete="username webauthn"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder={tr("account.emailPlaceholder")}
+            />
+          </label>
+          <div ref={tsBox} className="acct-turnstile" />
+          <button type="submit" className="acct-btn acct-btn--primary acct-btn--wide" disabled={state === "busy"}>
+            {tr("account.sendLink")}
+          </button>
+          {state && state !== "busy" && (
+            <p className="acct-warn" role="alert">
+              {tr(`account.err.${state}`)}
+            </p>
+          )}
+          {pkShown && (
+            <>
+              <p className="acct-or" aria-hidden="true">
+                <span>{tr("account.orSeparator")}</span>
               </p>
-            )}
-          </form>
-        )}
-        <p className="acct-muted acct-small">{tr("account.privacy")}</p>
-      </div>
+              <button
+                type="button"
+                className="acct-btn acct-btn--wide"
+                disabled={pk === "busy"}
+                onClick={() => void withPasskey()}
+              >
+                <IconKey />
+                {tr("account.passkeyLogin")}
+              </button>
+              {pk === "failed" && (
+                <p className="acct-warn" role="alert">
+                  {tr("passkey.failed")}
+                </p>
+              )}
+            </>
+          )}
+        </form>
+      )}
+      <ul className="acct-perks">
+        <li>
+          <IconSync />
+          <b>{tr("compte.perkSyncT")}</b>
+          <span>{tr("compte.perkSyncS")}</span>
+        </li>
+        <li>
+          <IconCoinLine />
+          <b>{tr("compte.perkCoinsT")}</b>
+          <span>{tr("compte.perkCoinsS")}</span>
+        </li>
+        <li>
+          <IconSprout />
+          <b>{tr("compte.perkAvatarT")}</b>
+          <span>{tr("compte.perkAvatarS")}</span>
+        </li>
+      </ul>
+      <p className="acct-login-fine">{tr("account.privacy")}</p>
     </section>
   );
 }
