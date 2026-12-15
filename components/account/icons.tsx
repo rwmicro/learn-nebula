@@ -54,6 +54,25 @@ export const IconSync = () => (
     <path d="M20 20v-4h-4" />
   </Svg>
 );
+export const IconCoinLine = () => (
+  <Svg>
+    <circle cx="12" cy="12" r="8" />
+    <circle cx="12" cy="12" r="4.5" />
+  </Svg>
+);
+export const IconSprout = () => (
+  <Svg>
+    <path d="M12 21v-8" />
+    <path d="M12 13c-4 0-6-3-6-6 3 0 6 2 6 6Z" />
+    <path d="M12 11c0-4 3-6 6-6 0 3-2 6-6 6Z" />
+  </Svg>
+);
+export const IconKey = () => (
+  <Svg>
+    <circle cx="8" cy="15" r="4" />
+    <path d="m11 12 9-9M17 6l3 3M15 8l2 2" />
+  </Svg>
+);
 export const IconGear = () => (
   <Svg w={1.6}>
     <circle cx="12" cy="12" r="3" />

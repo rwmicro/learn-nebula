@@ -73,6 +73,22 @@ export async function autofillSignIn(): Promise<"ok" | "retry" | "stop"> {
   }
 }
 
+/** The same sign-in from a button ("Se connecter avec une passkey"): the
+ *  browser's own passkey dialog, for a reader who doesn't think of the e-mail
+ *  field's suggestions. Starting it aborts a pending autofill ceremony. */
+export async function passkeySignIn(): Promise<"ok" | "retry" | "stop"> {
+  if (!passkeysSupported()) return "stop";
+  const r = await post("/login/options").catch(() => null);
+  if (!r?.ok) return "stop";
+  try {
+    const response = await startAuthentication({ optionsJSON: await r.json() });
+    const v = await post("/login/verify", { response });
+    return v.ok ? "ok" : "retry";
+  } catch {
+    return "retry";
+  }
+}
+
 export function cancelPasskey(): void {
   try {
     WebAuthnAbortService.cancelCeremony();
