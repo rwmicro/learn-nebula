@@ -7,8 +7,24 @@ import { useLocale } from "@/lib/client/use-locale";
 import { useReviewDue } from "@/components/account/AccountChip";
 import { FamilyIcon } from "@/components/ui/FamilyIcon";
 import { liquidGlassLater as liquidGlass } from "@/lib/client/glass/load";
-import { CHANGE_EVENT, NOW_KEY, STORAGE_KEY, loadNow, loadStore, nowPlaying } from "@/lib/reading-progress";
+import {
+  CHANGE_EVENT,
+  NOW_KEY,
+  STORAGE_KEY,
+  loadNow,
+  loadStore,
+  nowPlaying,
+} from "@/lib/reading-progress";
 import type { PathFamily } from "@/lib/path-family";
+import {
+  LENS,
+  atRest,
+  jelly,
+  releaseSlot,
+  rubberBand,
+  stepSpring,
+  type Spring,
+} from "@/lib/tab-lens";
 
 // The phone tab bar: a floating "liquid glass" capsule with the four places a
 // reader goes back to (Accueil, Parcours, Notes, Réviser), and a round
@@ -20,10 +36,14 @@ import type { PathFamily } from "@/lib/path-family";
 // height, so the other floating buttons (assistant, "Remonter"…) keep their
 // place above it (app.css, --gk-tabbar-h).
 //
-// As on iOS 26, the current tab sits under a glass pill, and a finger can
-// slide along the bar: the pill turns into a larger clear lens that follows
-// it, the tab under it lights up, and letting go opens that tab. A plain tap
-// still just follows the link.
+// As on iOS 26, the current tab sits under a glass pill. Pressing the bar
+// lifts it into a larger clear lens over the pressed tab; holding on, the
+// finger drags it from tab to tab, the tab under it lights up, and letting go
+// opens that tab (a quick flick carries it one tab further). The lens moves
+// on springs and is soft like gel: it stretches behind as it speeds up,
+// squishes as it lands, and meets a rubber band past either end
+// (lib/tab-lens.ts, after UIKit's own lens). A plain tap still just follows
+// the link, the lens gliding to the tab meanwhile.
 //
 // Scrolling down, the bar shrinks to the current tab and a mini player takes
 // the middle, as in Apple Music on iOS 26: the note being read (gkNow,
@@ -36,7 +56,12 @@ import type { PathFamily } from "@/lib/path-family";
 // first frame, or without WebGL2, it is app.css `.glass` with its drop
 // shadows on their own elements here (.tabbar-shadow).
 
-type Tab = { key: string; href: string; icon: React.ReactNode; match: (p: string) => boolean };
+type Tab = {
+  key: string;
+  href: string;
+  icon: React.ReactNode;
+  match: (p: string) => boolean;
+};
 
 const stroke = {
   fill: "none",
@@ -48,7 +73,18 @@ const stroke = {
 
 // The Notes tab (app/notes/) also holds the views Explorer used to: graph,
 // timeline, map, themes…, so it stays lit on their pages.
-const NOTES = ["/notes/", "/explorer/", "/graph/", "/frise/", "/carte/", "/themes/", "/jardin/", "/disciplines/", "/donnees/", "/hasard/"];
+const NOTES = [
+  "/notes/",
+  "/explorer/",
+  "/graph/",
+  "/frise/",
+  "/carte/",
+  "/themes/",
+  "/jardin/",
+  "/disciplines/",
+  "/donnees/",
+  "/hasard/",
+];
 
 const TABS: Tab[] = [
   {
@@ -58,8 +94,14 @@ const TABS: Tab[] = [
     icon: (
       <svg viewBox="0 0 24 24" {...stroke}>
         <path d="M12 21v-7" />
-        <path className="tabbar-fill" d="M12 14C7 14 4.5 11 4.5 6.5 9 6.5 12 9 12 14Z" />
-        <path className="tabbar-fill" d="M12 12c0-4.5 3-7.5 7.5-7.5 0 4.5-3 7.5-7.5 7.5Z" />
+        <path
+          className="tabbar-fill"
+          d="M12 14C7 14 4.5 11 4.5 6.5 9 6.5 12 9 12 14Z"
+        />
+        <path
+          className="tabbar-fill"
+          d="M12 12c0-4.5 3-7.5 7.5-7.5 0 4.5-3 7.5-7.5 7.5Z"
+        />
       </svg>
     ),
   },
@@ -81,7 +123,10 @@ const TABS: Tab[] = [
     match: (p) => NOTES.some((x) => p.startsWith(x)),
     icon: (
       <svg viewBox="0 0 24 24" {...stroke}>
-        <path className="tabbar-fill" d="M4 19.5V5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v14.5" />
+        <path
+          className="tabbar-fill"
+          d="M4 19.5V5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v14.5"
+        />
         <path d="M9 19.5V7a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v12.5" />
         <path d="m14.6 7.4 2.8-.8a1 1 0 0 1 1.2.7l3 11.3" />
         <path d="M3 20h18" />
@@ -94,13 +139,22 @@ const TABS: Tab[] = [
     match: (p) => p.startsWith("/cartes/"),
     icon: (
       <svg viewBox="0 0 24 24" {...stroke}>
-        <rect className="tabbar-fill" x="3" y="7" width="13" height="14" rx="2" />
+        <rect
+          className="tabbar-fill"
+          x="3"
+          y="7"
+          width="13"
+          height="14"
+          rx="2"
+        />
         <path d="M8 3h11a2 2 0 0 1 2 2v12" />
       </svg>
     ),
   },
 ];
 
+/** .tabbar-bar's padding, in px. */
+const PAD = 4;
 /** Pixels a finger moves before a press becomes a slide. */
 const SLOP = 8;
 /** Scrolled past this, scrolling down shrinks the bar; above it, it is whole. */
@@ -166,13 +220,44 @@ export function MobileTabBar() {
   // The slide: where the finger is (x in the bar), and whether it moved far
   // enough to be one. `picked` holds the tab chosen on release while its
   // page loads, so the pill is already there.
-  const press = useRef<{ id: number; x0: number; moved: boolean } | null>(null);
+  const press = useRef<{
+    id: number;
+    x0: number;
+    moved: boolean;
+    x: number;
+    t: number;
+    v: number;
+  } | null>(null);
   // When the last slide ended: the browser's own click after it is dropped.
   const slidEnd = useRef(0);
-  const [drag, setDrag] = useState<number | null>(null);
+  // The lens is drawn by a frame loop (below), not by React: its springs,
+  // what it heads for, and whether a finger holds or drags it.
+  const pillRef = useRef<HTMLLIElement>(null);
+  const lensRef = useRef<HTMLSpanElement>(null);
+  const lens = useRef({
+    lead: { x: 0, v: 0 } as Spring,
+    trail: { x: 0, v: 0 } as Spring,
+    lift: { x: 0, v: 0 } as Spring,
+    dir: 1,
+    ready: false,
+    // On its way to a tab a finger picked (a tap, a slide let go): it stays
+    // lifted until it lands. Any other move (a resize, a new page) glides flat.
+    travel: false,
+    down: false,
+    dragging: false,
+    finger: 0,
+    raf: 0,
+    last: 0,
+  });
+  // Lifted (the clear lens, its magnified row) and the tab under it: React
+  // state, changed only when they flip.
+  const [lifted, setLifted] = useState(false);
+  const [hover, setHover] = useState<number | null>(null);
   // Remembered with the page it was picked on: once the new page is here,
   // the pill follows the real current tab again.
-  const [picked, setPicked] = useState<{ i: number; from: string } | null>(null);
+  const [picked, setPicked] = useState<{ i: number; from: string } | null>(
+    null,
+  );
   const [width, setWidth] = useState(0);
   const [scrolledDown, setCompact] = useCompact(path);
   // Only a page under one of the tabs shrinks the bar to it.
@@ -183,7 +268,10 @@ export function MobileTabBar() {
 
   // The liquid glass (lib/client/glass; the CSS glass until it draws).
   useEffect(() => {
-    const off = [liquidGlass(barRef.current, "bar"), liquidGlass(searchRef.current, "button")];
+    const off = [
+      liquidGlass(barRef.current, "bar"),
+      liquidGlass(searchRef.current, "button"),
+    ];
     return () => off.forEach((f) => f());
   }, []);
   const hasMini = !!playing;
@@ -202,25 +290,141 @@ export function MobileTabBar() {
     return () => ro.disconnect();
   }, []);
 
-  if (path.startsWith("/admin/") || path.startsWith("/posts/")) return null;
-
-  const PAD = 4; // .tabbar-bar padding, in px
   const cell = width ? (width - 2 * PAD) / TABS.length : 0;
   // In Arabic the grid runs right to left: tab i sits in the mirrored slot,
   // while the pill is still placed from the bar's left edge.
   const rtl = locale === "ar";
   const slot = (i: number) => (rtl ? TABS.length - 1 - i : i);
-  const tabAt = (x: number) => slot(Math.max(0, Math.min(TABS.length - 1, Math.floor((x - PAD) / (cell || 1)))));
-  const localX = (e: React.PointerEvent) => e.clientX - (barRef.current?.getBoundingClientRect().left ?? 0);
-  const hover = drag != null ? tabAt(drag) : null;
+  const tabAt = (x: number) =>
+    slot(
+      Math.max(
+        0,
+        Math.min(TABS.length - 1, Math.floor((x - PAD) / (cell || 1))),
+      ),
+    );
+  const localX = (e: React.PointerEvent) =>
+    e.clientX - (barRef.current?.getBoundingClientRect().left ?? 0);
   const shown = hover ?? (picked?.from === path ? picked.i : current);
-  // The pill's left edge: under the finger while sliding, else on its tab.
-  const pillX = drag != null ? Math.max(PAD, Math.min(width - PAD - cell, drag - cell / 2)) : PAD + slot(shown) * cell;
+  // Where the lens rests when no finger drags it: on its tab's slot.
+  const slotX = (i: number) => PAD + slot(i) * cell;
+  const restAt = shown >= 0 ? slotX(shown) : PAD;
+  // What the frame loop reads of the layout, kept current by an effect.
+  const geom = useRef({ cell: 0, width: 0, restAt: PAD, rtl: false });
+  const kickRef = useRef<() => void>(() => {});
+  const kick = () => kickRef.current();
+
+  useEffect(() => {
+    const slotOf = (i: number, rtl: boolean) => (rtl ? TABS.length - 1 - i : i);
+    // One frame of the lens: step its springs, draw it, and go on until it rests.
+    const frame = (now: number) => {
+      const L = lens.current;
+      const { cell, width, restAt, rtl } = geom.current;
+      const slot = (i: number) => slotOf(i, rtl);
+      const pill = pillRef.current;
+      L.raf = 0;
+      if (!pill || !cell) return;
+      const dt = L.last ? Math.min(0.05, (now - L.last) / 1000) : 1 / 60;
+      L.last = now;
+      const lo = PAD;
+      const hi = width - PAD - cell;
+      const target = L.dragging
+        ? rubberBand(L.finger - cell / 2, lo, hi, cell * LENS.overdrag)
+        : restAt;
+      const liftTo =
+        L.down ||
+        L.dragging ||
+        (L.travel && Math.abs(L.lead.x - restAt) > cell * 0.05)
+          ? 1
+          : 0;
+      if (!L.ready || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        L.lead = { x: target, v: 0 };
+        L.trail = { x: target, v: 0 };
+        L.lift = { x: L.ready ? liftTo : 0, v: 0 };
+        L.ready = true;
+      } else {
+        stepSpring(L.lead, target, L.dragging ? LENS.track : LENS.land, dt);
+        stepSpring(
+          L.trail,
+          target,
+          L.dragging ? LENS.trailDrag : LENS.trailLand,
+          dt,
+        );
+        stepSpring(L.lift, liftTo, LENS.lift, dt);
+      }
+      if (Math.abs(L.lead.v) > 30) L.dir = Math.sign(L.lead.v);
+      const j = jelly(L.lead.x, L.trail.x, L.dir, cell, L.dragging);
+      const th = Math.max(0, L.lift.x);
+      const sx = 1 + LENS.liftX * th;
+      const sy = (1 + LENS.liftY * th) * j.scaleY;
+      pill.style.width = `${j.width}px`;
+      pill.style.transform = `translateX(${j.left}px) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
+      if (lensRef.current)
+        lensRef.current.style.transform = `translateX(${PAD - j.left}px)`;
+      const up = th > 0.04;
+      setLifted(up);
+      // The tab under the lens's middle lights up while a finger drags it.
+      if (L.dragging) {
+        const i = slot(
+          Math.max(
+            0,
+            Math.min(
+              TABS.length - 1,
+              Math.floor((L.lead.x + cell / 2 - PAD) / cell),
+            ),
+          ),
+        );
+        setHover((h) => {
+          if (h != null && h !== i && L.dragging) navigator.vibrate?.(6);
+          return i;
+        });
+      }
+      const resting =
+        atRest(L.lead, target) &&
+        atRest(L.trail, target) &&
+        atRest(L.lift, liftTo, 0.01);
+      if (resting && !L.down && !L.dragging) {
+        L.last = 0;
+        L.travel = false;
+        return;
+      }
+      L.raf = requestAnimationFrame(frame);
+    };
+    const L = lens.current;
+    kickRef.current = () => {
+      if (!L.raf) L.raf = requestAnimationFrame(frame);
+    };
+    return () => {
+      cancelAnimationFrame(L.raf);
+      L.raf = 0;
+      kickRef.current = () => {};
+    };
+  }, []);
+  // A new resting place (a new page, a picked tab, a resize) moves the lens there.
+  useEffect(() => {
+    // A new size (fonts, rotation): the lens is put in place, not moved.
+    if (cell !== geom.current.cell) lens.current.ready = false;
+    geom.current = { cell, width, restAt, rtl };
+    if (width > 0) kickRef.current();
+  }, [cell, width, restAt, rtl]);
 
   const onDown = (e: React.PointerEvent<HTMLUListElement>) => {
     if (compact) return;
     if (e.pointerType === "mouse" && e.button !== 0) return;
-    press.current = { id: e.pointerId, x0: localX(e), moved: false };
+    const x = localX(e);
+    press.current = {
+      id: e.pointerId,
+      x0: x,
+      moved: false,
+      x,
+      t: e.timeStamp,
+      v: 0,
+    };
+    // Pressed: the lens lifts and glides over the pressed tab.
+    const L = lens.current;
+    L.down = true;
+    L.finger = x;
+    setHover(tabAt(x));
+    kick();
   };
   const onMove = (e: React.PointerEvent<HTMLUListElement>) => {
     const p = press.current;
@@ -231,26 +435,60 @@ export function MobileTabBar() {
       p.moved = true;
       e.currentTarget.setPointerCapture(e.pointerId);
     }
-    const before = drag != null ? tabAt(drag) : null;
-    if (before != null && before !== tabAt(x)) navigator.vibrate?.(6);
-    setDrag(x);
+    // The finger's speed, smoothed, for a flick on release.
+    const dt = Math.max(1, e.timeStamp - p.t) / 1000;
+    p.v = 0.7 * ((x - p.x) / dt) + 0.3 * p.v;
+    p.x = x;
+    p.t = e.timeStamp;
+    const L = lens.current;
+    L.dragging = true;
+    L.finger = x;
+    kick();
   };
   const onUp = (e: React.PointerEvent<HTMLUListElement>) => {
     const p = press.current;
     press.current = null;
-    if (!p?.moved || drag == null) return;
-    const i = tabAt(localX(e));
-    setDrag(null);
+    const L = lens.current;
+    L.down = false;
+    L.travel = true;
+    L.dragging = false;
+    if (!p) return;
+    if (!p.moved) {
+      // A tap: its link opens the tab (the click), the lens rests on it meanwhile.
+      const i = tabAt(localX(e));
+      setHover(null);
+      if (i !== current) setPicked({ i, from: path });
+      kick();
+      return;
+    }
+    // A slide: the lens lands where it was let go, a flick carrying it one tab on.
+    const still = e.timeStamp - p.t > 80;
+    const i = slot(
+      releaseSlot(L.lead.x, still ? 0 : p.v, cell, PAD, TABS.length),
+    );
+    setHover(null);
     slidEnd.current = e.timeStamp;
-    if (i === current) return;
+    kick();
+    if (i === current) {
+      setPicked(null);
+      return;
+    }
     setPicked({ i, from: path });
     // Follow the tab's own link, so it opens like a tap would.
-    barRef.current?.querySelectorAll<HTMLAnchorElement>("a.tabbar-tab")[i]?.click();
+    barRef.current
+      ?.querySelectorAll<HTMLAnchorElement>("a.tabbar-tab")
+      [i]?.click();
   };
   const onCancel = () => {
     press.current = null;
-    setDrag(null);
+    lens.current.down = false;
+    lens.current.travel = true;
+    lens.current.dragging = false;
+    setHover(null);
+    kick();
   };
+
+  if (path.startsWith("/admin/") || path.startsWith("/posts/")) return null;
 
   return (
     <nav
@@ -260,10 +498,12 @@ export function MobileTabBar() {
     >
       <span className="tabbar-shadow tabbar-shadow-bar" aria-hidden="true" />
       <span className="tabbar-shadow tabbar-shadow-search" aria-hidden="true" />
-      {playing && <span className="tabbar-shadow tabbar-shadow-mini" aria-hidden="true" />}
+      {playing && (
+        <span className="tabbar-shadow tabbar-shadow-mini" aria-hidden="true" />
+      )}
       <ul
         ref={barRef}
-        className={`tabbar-bar glass${drag != null ? " is-sliding" : ""}`}
+        className={`tabbar-bar glass${lifted ? " is-sliding" : ""}`}
         onPointerDown={onDown}
         onPointerMove={onMove}
         onPointerUp={onUp}
@@ -271,7 +511,8 @@ export function MobileTabBar() {
         onClickCapture={(e) => {
           // The click that ends a slide is not a tap on the tab it started
           // on (the tab's link is followed in onUp instead).
-          if (e.isTrusted && e.timeStamp - slidEnd.current < 500) e.preventDefault();
+          if (e.isTrusted && e.timeStamp - slidEnd.current < 500)
+            e.preventDefault();
           // Shrunk: a tap on the one tab left brings the whole bar back.
           if (compact) {
             e.preventDefault();
@@ -281,26 +522,40 @@ export function MobileTabBar() {
       >
         {shown >= 0 && (
           <li
+            ref={pillRef}
             className="tabbar-pill"
             aria-hidden="true"
             style={
               width > 0
-                ? { width: cell, transform: `translateX(${pillX}px)${drag != null ? " scale(1.18, 1.28)" : ""}` }
+                ? // Measured: the frame loop draws it (left, width, gel, lift).
+                  undefined
                 : // Before the bar is measured (the exported HTML, the first
                   // frame of a page): the same place in CSS, so the pill is
                   // there when a view transition captures the new page and
                   // can glide to it from the old one (palette.css).
-                  { width: `calc((100% - ${2 * PAD}px) / ${TABS.length})`, transform: `translateX(calc(${PAD}px + ${slot(shown) * 100}%))` }
+                  {
+                    width: `calc((100% - ${2 * PAD}px) / ${TABS.length})`,
+                    transform: `translateX(calc(${PAD}px + ${slot(shown) * 100}%))`,
+                  }
             }
           >
             {/* The lens magnifies the tabs under it: a copy of the row, lined
                 up with the real one, scaled with the pill (every browser). */}
-            {drag != null && (
-              <span className="tabbar-lens" style={{ width: width - 2 * PAD, transform: `translateX(${PAD - pillX}px)` }}>
+            {lifted && (
+              <span
+                ref={lensRef}
+                className="tabbar-lens"
+                style={{ width: width - 2 * PAD }}
+              >
                 {TABS.map((tab, i) => (
-                  <span key={tab.key} className={`tabbar-tab${i === shown ? " is-lit" : ""}`}>
+                  <span
+                    key={tab.key}
+                    className={`tabbar-tab${i === shown ? " is-lit" : ""}`}
+                  >
                     <span className="tabbar-icon">{tab.icon}</span>
-                    <span className="tabbar-label">{t(tab.key, undefined, locale)}</span>
+                    <span className="tabbar-label">
+                      {t(tab.key, undefined, locale)}
+                    </span>
                   </span>
                 ))}
               </span>
@@ -321,11 +576,16 @@ export function MobileTabBar() {
                 <span className="tabbar-icon" aria-hidden="true">
                   {tab.icon}
                 </span>
-                <span className="tabbar-label">{t(tab.key, undefined, locale)}</span>
+                <span className="tabbar-label">
+                  {t(tab.key, undefined, locale)}
+                </span>
                 {badge > 0 && (
                   <span className="tabbar-badge">
                     {badge > 99 ? "99+" : badge}
-                    <span className="sr-only"> {t("tabbar.due", undefined, locale)}</span>
+                    <span className="sr-only">
+                      {" "}
+                      {t("tabbar.due", undefined, locale)}
+                    </span>
                   </span>
                 )}
               </a>
@@ -339,7 +599,11 @@ export function MobileTabBar() {
           className="tabbar-mini glass"
           href={`/posts/${playing.note.s}/#reprendre`}
           data-family={playing.note.f}
-          aria-label={t("tabbar.resumeAria", { title: playing.note.title }, locale)}
+          aria-label={t(
+            "tabbar.resumeAria",
+            { title: playing.note.title },
+            locale,
+          )}
           tabIndex={compact ? 0 : -1}
           aria-hidden={compact ? undefined : true}
         >
@@ -348,7 +612,9 @@ export function MobileTabBar() {
             style={{ "--p": playing.progress } as React.CSSProperties}
             aria-hidden="true"
           >
-            <FamilyIcon family={(playing.note.f as PathFamily | undefined) ?? null} />
+            <FamilyIcon
+              family={(playing.note.f as PathFamily | undefined) ?? null}
+            />
           </span>
           <span className="tabbar-mini-text">
             <b>{playing.note.title}</b>

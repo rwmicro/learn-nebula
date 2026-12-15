@@ -34,14 +34,14 @@
      tab), a light blur so the page stays clear through it, a lighter pane
      in dark mode, and a thin bright edge all around. */
   .tabbar {
-    --glass-bg: rgb(250 250 250 / 0.38);
+    --glass-bg: rgb(236 236 240 / 0.52);
     --glass-filter: blur(4px) saturate(1.15) brightness(1.04);
     --glass-edge: rgb(255 255 255 / 0.9);
     --glass-rim-o: 1;
     --glass-on: rgb(0 0 0 / 0.06);
   }
   :root[data-theme="dark"] .tabbar {
-    --glass-bg: rgb(165 165 165 / 0.2);
+    --glass-bg: rgb(120 120 126 / 0.32);
     --glass-filter: blur(4px) saturate(1.15) brightness(1.15);
     --glass-edge: rgb(255 255 255 / 0.3);
     --glass-rim-o: 0.75;
@@ -49,7 +49,7 @@
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) .tabbar {
-      --glass-bg: rgb(165 165 165 / 0.2);
+      --glass-bg: rgb(120 120 126 / 0.32);
       --glass-filter: blur(4px) saturate(1.15) brightness(1.15);
       --glass-edge: rgb(255 255 255 / 0.3);
       --glass-rim-o: 0.75;
@@ -88,7 +88,10 @@
     pointer-events: none;
   }
   .tabbar::before {
-    background: linear-gradient(transparent, color-mix(in srgb, var(--paper) 35%, transparent) 70%);
+    background: linear-gradient(
+      transparent,
+      color-mix(in srgb, var(--paper) 35%, transparent) 70%
+    );
     -webkit-backdrop-filter: blur(1.5px);
     backdrop-filter: blur(1.5px);
     -webkit-mask: linear-gradient(transparent, #000 55%);
@@ -163,18 +166,15 @@
        tab is current. */
     background: var(--glass-on);
     pointer-events: none;
+    /* Its place, size and gel are drawn by MobileTabBar's frame loop
+       (springs, lib/tab-lens.ts): no transition on transform or width. */
     transition:
-      transform 0.42s cubic-bezier(0.3, 1.35, 0.5, 1),
       background-color 0.2s,
       box-shadow 0.2s;
   }
   /* Sliding: the lens (scaled up from the tab bar's script) keeps up with
      the finger. */
   .tabbar-bar.is-sliding .tabbar-pill {
-    transition:
-      transform 0.1s ease-out,
-      background-color 0.2s,
-      box-shadow 0.2s;
     background: rgb(255 255 255 / 0.16);
     -webkit-backdrop-filter: blur(2px) saturate(1.6) brightness(1.08);
     backdrop-filter: blur(2px) saturate(1.6) brightness(1.08);
@@ -184,11 +184,12 @@
       inset 0 -2px 6px rgb(255 255 255 / 0.25),
       0 6px 18px rgb(0 0 0 / 0.14);
   }
+  /* Held, the bar swells a little, as UIKit's does (1.04, a bouncy spring). */
   .tabbar-bar.is-sliding {
-    scale: 1.02;
+    scale: 1.04;
   }
   .tabbar-bar {
-    transition: scale 0.25s cubic-bezier(0.3, 1.4, 0.5, 1);
+    transition: scale 0.36s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
   .tabbar-tab {
     z-index: 1;
@@ -321,7 +322,7 @@
     transition:
       flex 0.42s cubic-bezier(0.3, 1.2, 0.5, 1),
       width 0.42s cubic-bezier(0.3, 1.2, 0.5, 1),
-      scale 0.25s cubic-bezier(0.3, 1.4, 0.5, 1);
+      scale 0.36s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
   .tabbar.is-compact .tabbar-bar {
     flex: 0 0 3.85rem;
@@ -405,7 +406,10 @@
     height: 2.375rem;
     border-radius: 50%;
     position: relative;
-    background: conic-gradient(var(--fam, var(--garden)) calc(var(--p, 0) * 360deg), var(--glass-on) 0);
+    background: conic-gradient(
+      var(--fam, var(--garden)) calc(var(--p, 0) * 360deg),
+      var(--glass-on) 0
+    );
     color: var(--fam, var(--garden));
   }
   .tabbar-mini-ring::before {
@@ -536,7 +540,10 @@
     pointer-events: none;
   }
   body:not(:has(.na-chrome)) .site-bar::before {
-    background: linear-gradient(color-mix(in srgb, var(--paper) 70%, transparent) 35%, transparent);
+    background: linear-gradient(
+      color-mix(in srgb, var(--paper) 70%, transparent) 35%,
+      transparent
+    );
     -webkit-backdrop-filter: blur(1.5px);
     backdrop-filter: blur(1.5px);
     -webkit-mask: linear-gradient(#000 45%, transparent);
@@ -564,7 +571,9 @@
       mask: none;
     }
   }
-  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  @supports not (
+    (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+  ) {
     body:not(:has(.na-chrome)) .site-bar::before {
       background: linear-gradient(var(--paper) 50%, transparent);
       -webkit-mask: none;
