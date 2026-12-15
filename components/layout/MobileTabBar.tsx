@@ -240,6 +240,9 @@ export function MobileTabBar() {
     lift: { x: 0, v: 0 } as Spring,
     dir: 1,
     ready: false,
+    // On its way to a tab a finger picked (a tap, a slide let go): it stays
+    // lifted until it lands. Any other move (a resize, a new page) glides flat.
+    travel: false,
     down: false,
     dragging: false,
     finger: 0,
@@ -328,7 +331,9 @@ export function MobileTabBar() {
         ? rubberBand(L.finger - cell / 2, lo, hi, cell * LENS.overdrag)
         : restAt;
       const liftTo =
-        L.down || L.dragging || Math.abs(L.lead.x - restAt) > cell * 0.05
+        L.down ||
+        L.dragging ||
+        (L.travel && Math.abs(L.lead.x - restAt) > cell * 0.05)
           ? 1
           : 0;
       if (!L.ready || matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -379,6 +384,7 @@ export function MobileTabBar() {
         atRest(L.lift, liftTo, 0.01);
       if (resting && !L.down && !L.dragging) {
         L.last = 0;
+        L.travel = false;
         return;
       }
       L.raf = requestAnimationFrame(frame);
@@ -395,6 +401,8 @@ export function MobileTabBar() {
   }, []);
   // A new resting place (a new page, a picked tab, a resize) moves the lens there.
   useEffect(() => {
+    // A new size (fonts, rotation): the lens is put in place, not moved.
+    if (cell !== geom.current.cell) lens.current.ready = false;
     geom.current = { cell, width, restAt, rtl };
     if (width > 0) kickRef.current();
   }, [cell, width, restAt, rtl]);
@@ -442,6 +450,7 @@ export function MobileTabBar() {
     press.current = null;
     const L = lens.current;
     L.down = false;
+    L.travel = true;
     L.dragging = false;
     if (!p) return;
     if (!p.moved) {
@@ -473,6 +482,7 @@ export function MobileTabBar() {
   const onCancel = () => {
     press.current = null;
     lens.current.down = false;
+    lens.current.travel = true;
     lens.current.dragging = false;
     setHover(null);
     kick();
