@@ -166,7 +166,8 @@ import { scrollMotion } from "../../lib/client/scroll-motion";
           : tt("noteApp.tocMetaTotal", { total: heads.length, m });
     }
   }
-  $$("[data-na-toc]", root).forEach((b) =>
+  // Also "6 sections" under the title.
+  [...$$("[data-na-toc]", root), ...$$("[data-na-toc]", main)].forEach((b) =>
     b.addEventListener("click", (e) => {
       if (tocSheet && heads.length) {
         e.stopPropagation();

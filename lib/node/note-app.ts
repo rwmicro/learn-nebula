@@ -217,10 +217,11 @@ export function noteAppChromeHtml(input: NoteAppInput, cover: boolean): string {
   return `<div class="na-chrome${cover ? " na-has-cover" : ""}" data-pagefind-ignore>${top}${secnav}${toolbar}${sheet}${tocSheet}</div>`;
 }
 
-/** "6 sections", for the line under the title (phone only). */
+/** "6 sections", in the line under the title (phone only): it opens the
+ *  "Sommaire" sheet, which a lesson note's toolbar doesn't offer. */
 export function noteSectionsHtml(sections: number): string {
   if (sections < 2) return "";
-  return `<span class="na-secs"${i18nAttrs("noteApp.sections", { n: sections })}>${escapeHtml(t("noteApp.sections", { n: sections }))}</span>`;
+  return `<button type="button" class="na-secs" data-na-toc${i18nAttrs("noteApp.sections", { n: sections })}>${escapeHtml(t("noteApp.sections", { n: sections }))}</button>`;
 }
 
 /** Under the title of a path's note (phone): "Étape 1 sur 5", the path's
