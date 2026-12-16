@@ -107,6 +107,7 @@ export function MilestoneBadges({ rows, tr }: { rows: MilestoneRow[]; tr: Tr }) 
   // A step already reached stays on show, first, beside the next ones: the
   // row only told what was still ahead.
   const earned = rows.filter((r) => r.next !== null && r.reached.length > 0);
+  const soon = rows.find((r) => r.next !== null && (r.value > r.from || r.reached.length > 0));
   return (
     <ul className="moi-badges">
       {earned.map((r) => {
@@ -128,6 +129,8 @@ export function MilestoneBadges({ rows, tr }: { rows: MilestoneRow[]; tr: Tr }) 
         const started = r.value > r.from || r.reached.length > 0;
         return (
           <li key={r.kind} className={done ? "got" : started ? "next" : "lock"}>
+            {/* The closest one ahead (rows come closest first). */}
+            {r === soon && <span className="moi-badge-soon">{tr("jalons.soon")}</span>}
             <span
               className={`moi-badge moi-badge--${r.kind}`}
               style={
@@ -140,6 +143,13 @@ export function MilestoneBadges({ rows, tr }: { rows: MilestoneRow[]; tr: Tr }) 
               <svg viewBox="0 0 24 24">
                 <path d={MILESTONE_ICON[r.kind]} />
               </svg>
+              {!done && !started && (
+                <span className="moi-badge-lock">
+                  <svg viewBox="0 0 24 24">
+                    <path d="M7 11h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM8.5 11V8a3.5 3.5 0 0 1 7 0v3" />
+                  </svg>
+                </span>
+              )}
             </span>
             <b>{label(r)}</b>
             <small>{done ? tr("jalons.all") : `${r.value} / ${r.next}`}</small>

@@ -6,6 +6,7 @@ import { t } from "@/lib/i18n";
 import { useLocale } from "@/lib/client/use-locale";
 import { dayKey } from "@/lib/srs";
 import { encodeQr, qrPath } from "@/lib/qr";
+import { DUELS_KEY, addDuel, parseDuels } from "@/lib/progress-extras";
 import {
   DUEL_MAX,
   ROUND_MS,
@@ -209,6 +210,7 @@ export function Duel() {
       } else {
         ln?.send({ t: "end" });
         g.stage = "end";
+        logDuel(g.rounds, "host");
         rerender();
       }
     }, REVEAL_MS);
@@ -283,9 +285,10 @@ export function Duel() {
           break;
         }
         case "end":
-          if (role === "guest") {
+          if (role === "guest" && g.stage !== "end") {
             clearTimeout(g.timer);
             g.stage = "end";
+            logDuel(g.rounds, "guest");
             rerender();
           }
           break;
@@ -716,6 +719,18 @@ export function Duel() {
       <audio ref={audioRef} autoPlay hidden />
     </main>
   );
+}
+
+/** A finished duel goes in this browser's log (lib/progress-extras.ts), for
+ *  /defis/'s week challenge "win a duel". */
+function logDuel(rounds: Parameters<typeof tally>[0], me: "host" | "guest") {
+  const score = tally(rounds);
+  try {
+    const list = parseDuels(localStorage.getItem(DUELS_KEY));
+    localStorage.setItem(DUELS_KEY, JSON.stringify(addDuel(list, { at: new Date().toISOString(), won: score[me] > score[me === "host" ? "guest" : "host"] })));
+  } catch {
+    /* storage blocked: the duel just isn't counted */
+  }
 }
 
 function DuelEnd({

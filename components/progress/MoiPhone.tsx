@@ -11,9 +11,10 @@ import { LANG_OPTIONS } from "@/components/layout/LangSwitcher";
 import { themePref, THEMES, type ThemeChoice } from "@/components/layout/AppSettings";
 import { Avatar } from "@/components/account/Avatar";
 import { defaultLook, type Look } from "@/lib/avatar";
-import { gatherMilestones } from "@/components/progress/Milestones";
+import { MILESTONE_ICON, gatherMilestones } from "@/components/progress/Milestones";
 import { GardenBed, Growing, MilestoneBadges, type PotDay } from "@/components/progress/MoiGarden";
-import { byProximity, longestRun, type MilestoneRow } from "@/lib/milestones";
+import { byProximity, longestRun, progressToNext, type MilestoneRow } from "@/lib/milestones";
+import { EXPORT_REMIND_KEY, LAST_EXPORT_KEY, WEEK_GOALS, bestRunSpan, busiestWeekday, exportDue, favouritePart, hourProfile, monthFamily, parseWeekGoal } from "@/lib/progress-extras";
 import { familyOfPrefix } from "@/lib/path-family";
 import { useReviewDue } from "@/components/account/AccountChip";
 import { ago } from "@/components/account/shared";
@@ -41,6 +42,25 @@ function weekStart(now = new Date()): string {
 
 const FIXED_MONDAY = new Date("2026-01-05T12:00:00");
 
+/** localStorage: the reader's weekly goal, in notes read to the end. */
+const WEEK_GOAL_KEY = "gk-week-goal";
+
+const Ico = ({ d }: { d: string }) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <path d={d} />
+  </svg>
+);
+const ICO = {
+  read: "M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5",
+  cards: "M6 6h9a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zM8 3h10a2 2 0 0 1 2 2v12",
+  sun: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4",
+  trophy: "M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8M9.5 18h5",
+  moon: "M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z",
+  calendar: "M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4",
+  leaf: "M5 19c0-8 5-13 15-14-1 10-6 15-14 15M5 19l8-8",
+  pencil: "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4",
+};
+
 const Chevron = () => (
   <svg className="moi-chev" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
     <path d="m9 5 7 7-7 7" />
@@ -63,6 +83,10 @@ export function MoiPhone() {
   // Nothing recorded in this browser yet: one invitation stands in for the
   // week's sentence, the totals and the empty flowers.
   const [fresh, setFresh] = useState(false);
+  const [readTimes, setReadTimes] = useState<number[]>([]);
+  const [month, setMonth] = useState<ReturnType<typeof monthFamily>>(null);
+  const [goal, setGoal] = useState(0);
+  const [backupDue, setBackupDue] = useState(false);
   const due = useReviewDue();
 
   useEffect(() => {
@@ -86,6 +110,12 @@ export function MoiPhone() {
         setNext(nowPlaying(parseNow(localStorage.getItem(NOW_KEY)), store));
         setFresh(Object.keys(store).length === 0 && Object.keys(loadActivity()).length === 0);
         setJalons(gatherMilestones());
+        setReadTimes(Object.values(store).flatMap((e) => (e.r != null ? [e.r] : [])));
+        const m = new Date();
+        setMonth(monthFamily(store, new Date(m.getFullYear(), m.getMonth(), 1).getTime() / 1000));
+        setGoal(parseWeekGoal(localStorage.getItem(WEEK_GOAL_KEY)));
+        const last = Number(localStorage.getItem(LAST_EXPORT_KEY)) || null;
+        setBackupDue(exportDue(localStorage.getItem(EXPORT_REMIND_KEY) === "1", last, Object.keys(store).length > 0));
       } catch {
         /* storage blocked: zeros */
       }
@@ -119,6 +149,10 @@ export function MoiPhone() {
   }, []);
 
   const run = useMemo(() => currentRun(days), [days]);
+  const span = useMemo(() => bestRunSpan(days), [days]);
+  const part = useMemo(() => favouritePart(hourProfile(readTimes)), [readTimes]);
+  const hours = useMemo(() => hourProfile(readTimes), [readTimes]);
+  const busiest = useMemo(() => busiestWeekday(days), [days]);
   const best = useMemo(() => longestRun(days), [days]);
   // The calendar is drawn from the reader's today, known only once mounted:
   // drawn from the build's day on the server, its month labels differed from
@@ -178,6 +212,9 @@ export function MoiPhone() {
   const activeDays = Object.keys(days).filter((d) => d >= heat.first && active(d)).length;
   const allActive = Object.keys(days).filter(active).length;
   const cardsAll = Object.values(days).reduce((n, v) => n + v.c, 0);
+  const weekDays = Object.keys(days).filter((d) => d >= since && d <= today);
+  const weekCards = weekDays.reduce((n, d) => n + days[d].c, 0);
+  const weekActive = weekDays.filter(active).length;
   const jalonsReached = jalons?.reduce((n, r) => n + r.reached.length, 0) ?? 0;
   const jalonsTotal = jalons?.reduce((n, r) => n + r.reached.length + (r.next === null ? 0 : 1), 0) ?? 0;
 
@@ -213,6 +250,12 @@ export function MoiPhone() {
     ...(account === "in" && look ? look : defaultLook()),
     background: "none",
   };
+  const nextJalon = jalons ? byProximity(jalons).find((r) => r.next !== null) : undefined;
+  const jalonLabel = (r: MilestoneRow, n: number) => tr(n === 1 && r.kind === "read" ? "jalons.read1" : `jalons.${r.kind}`, { n });
+  const goalLeft = Math.max(0, goal - week.read);
+  const ringC = 2 * Math.PI * 15.5;
+  const shortDate = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(locale, { day: "numeric", month: "long" });
+  const weekdayName = (i: number) => new Date(2024, 0, 1 + i).toLocaleDateString(locale, { weekday: "long" });
   const dueMin = due ? Math.max(1, Math.round(due.n / 3)) : 0;
 
   return (
@@ -308,18 +351,33 @@ export function MoiPhone() {
         {!fresh && (
           <div className="moi-stats">
             <div>
+              <i className="moi-stat-ico">
+                <Ico d={ICO.read} />
+              </i>
               <b>{readSlugs.length}</b>
               <small>{tr("progression.statRead")}</small>
+              {week.read > 0 && <em className="moi-delta">{tr("moi.weekDelta", { n: week.read })}</em>}
             </div>
             <a href="/cartes/">
+              <i className="moi-stat-ico">
+                <Ico d={ICO.cards} />
+              </i>
               <b>{cardsAll}</b>
               <small>{tr("moi.cards")}</small>
+              {weekCards > 0 && <em className="moi-delta">{tr("moi.weekDelta", { n: weekCards })}</em>}
             </a>
             <div>
+              <i className="moi-stat-ico moi-stat-ico--sun">
+                <Ico d={ICO.sun} />
+              </i>
               <b>{allActive}</b>
               <small>{tr(allActive <= 1 ? "moi.statDay" : "moi.statDays")}</small>
+              {weekActive > 0 && <em className="moi-delta">{tr("moi.weekDelta", { n: weekActive })}</em>}
             </div>
             <div>
+              <i className="moi-stat-ico moi-stat-ico--sun">
+                <Ico d={ICO.trophy} />
+              </i>
               <b>{jalonsReached}</b>
               <small>{tr(jalonsReached <= 1 ? "moi.statJalon" : "moi.statJalons")}</small>
             </div>
@@ -372,6 +430,61 @@ export function MoiPhone() {
               <span className="moi-do-btn">{tr("moi.review")}</span>
             </a>
           )}
+          {nextJalon && nextJalon.next !== null && (
+            <div className="moi-next" data-kind={nextJalon.kind}>
+              <span className="moi-next-ico" aria-hidden="true">
+                <Ico d={MILESTONE_ICON[nextJalon.kind]} />
+              </span>
+              <span className="moi-next-tx">
+                <small>{tr("moi.nextJalon")}</small>
+                <b>{jalonLabel(nextJalon, nextJalon.next)}</b>
+                <span className="moi-next-bar" role="progressbar" aria-valuemin={nextJalon.from} aria-valuemax={nextJalon.next} aria-valuenow={nextJalon.value} aria-label={jalonLabel(nextJalon, nextJalon.next)}>
+                  <i style={{ width: `${Math.round(100 * progressToNext(nextJalon))}%` }} />
+                </span>
+                <small>{tr(nextJalon.next - nextJalon.value === 1 ? "moi.nextLeft1" : "moi.nextLeft", { n: nextJalon.next - nextJalon.value })}</small>
+              </span>
+            </div>
+          )}
+          {goal > 0 && (
+            <div className="moi-goal">
+              <span className="moi-ring" role="img" aria-label={tr("moi.goalAria", { n: week.read, goal })}>
+                <svg viewBox="0 0 36 36" aria-hidden="true">
+                  <circle cx="18" cy="18" r="15.5" />
+                  <circle cx="18" cy="18" r="15.5" strokeDasharray={`${ringC * Math.min(1, week.read / goal)} ${ringC}`} />
+                </svg>
+                <b>
+                  {week.read}/{goal}
+                </b>
+              </span>
+              <span className="moi-goal-tx">
+                <b>{tr("moi.goalTitle", { n: goal })}</b>
+                <small>{goalLeft ? tr(goalLeft === 1 ? "moi.goalLeft1" : "moi.goalLeft", { n: goalLeft }) : tr("moi.goalDone")}</small>
+              </span>
+              <label className="moi-goal-edit">
+                <span className="sr-only">{tr("moi.goalEdit")}</span>
+                <Ico d={ICO.pencil} />
+                <select
+                  value={goal}
+                  title={tr("moi.goalEdit")}
+                  onChange={(e) => {
+                    const n = parseWeekGoal(e.target.value);
+                    setGoal(n);
+                    try {
+                      localStorage.setItem(WEEK_GOAL_KEY, String(n));
+                    } catch {
+                      /* storage blocked: for this visit only */
+                    }
+                  }}
+                >
+                  {WEEK_GOALS.map((n) => (
+                    <option key={n} value={n}>
+                      {tr("moi.goalTitle", { n })}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          )}
           </div>
 
           {jalons && (
@@ -416,6 +529,70 @@ export function MoiPhone() {
               </div>
               <Growing rows={growing} tr={tr} />
             </div>
+          )}
+
+          {(span.len > 1 || part || busiest || month) && (
+            <section className="moi-habits" aria-labelledby="moi-habits-h">
+              <div className="moi-row-h">
+                <h2 className="moi-h" id="moi-habits-h">
+                  {tr("moi.habits")}
+                </h2>
+              </div>
+              <ul className="moi-card moi-habit-list">
+                {span.len > 1 && (
+                  <li data-tone="run">
+                    <i className="moi-habit-ico">
+                      <Ico d={ICO.trophy} />
+                    </i>
+                    <span>
+                      {tr("moi.habitBest")}
+                      <small>{tr("moi.habitBestDates", { a: shortDate(span.start), b: shortDate(span.end) })}</small>
+                    </span>
+                    <b>{tr("moi.habitDays", { n: span.len })}</b>
+                  </li>
+                )}
+                {part && (
+                  <li data-tone="part">
+                    <i className="moi-habit-ico">
+                      <Ico d={part.part === "morning" || part.part === "afternoon" ? ICO.sun : ICO.moon} />
+                    </i>
+                    <span>
+                      {tr(`moi.habitPart_${part.part}`)}
+                      <small>{tr("moi.habitHours", { a: part.from, b: part.to })}</small>
+                    </span>
+                    <span className="moi-hours" aria-hidden="true">
+                      {hours.map((h, i) => (
+                        <i key={i} className={i >= part.from && i < (part.to || 24) ? "on" : undefined} style={{ height: `${Math.max(10, (100 * h) / Math.max(1, ...hours))}%` }} />
+                      ))}
+                    </span>
+                  </li>
+                )}
+                {busiest && (
+                  <li data-tone="day">
+                    <i className="moi-habit-ico">
+                      <Ico d={ICO.calendar} />
+                    </i>
+                    <span>
+                      {tr("moi.habitDay")}
+                      <small>{tr("moi.habitDayN", { n: busiest.n })}</small>
+                    </span>
+                    <b>{weekdayName(busiest.day)}</b>
+                  </li>
+                )}
+                {month && (
+                  <li data-family={month.family}>
+                    <i className="moi-habit-ico">
+                      <Ico d={ICO.leaf} />
+                    </i>
+                    <span>
+                      {tr("moi.habitFamily")}
+                      <small>{tr("moi.habitFamilyN", { name: tr(`parcours.family.${month.family}`), n: month.n, total: month.total })}</small>
+                    </span>
+                    <b>{new Intl.NumberFormat(locale, { style: "percent" }).format(month.n / month.total)}</b>
+                  </li>
+                )}
+              </ul>
+            </section>
           )}
         </>
       )}
@@ -498,7 +675,7 @@ export function MoiPhone() {
           </i>
           <span>
             {tr("moi.transfer")}
-            <small>{tr("moi.transferSub")}</small>
+            <small className={backupDue ? "moi-due" : undefined}>{tr(backupDue ? "moi.transferDue" : "moi.transferSub")}</small>
           </span>
           <Chevron />
         </button>

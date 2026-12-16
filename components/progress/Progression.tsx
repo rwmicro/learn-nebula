@@ -40,6 +40,9 @@ import { AppSettings } from "@/components/layout/AppSettings";
 import { Calibration } from "@/components/progress/Calibration";
 import { MoiPhone } from "@/components/progress/MoiPhone";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { EXPORT_REMIND_KEY, LAST_EXPORT_KEY, exportDue } from "@/lib/progress-extras";
+import { readHint } from "@/lib/client/account-client";
+import { ago } from "@/components/account/shared";
 
 interface Pending {
   file: ProgressFile;
@@ -72,6 +75,41 @@ export function Progression({ decks = [] }: { decks?: AnkiDeck[] }) {
   const fileInput = useRef<HTMLInputElement>(null);
   const importBtn = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
+  // The last export (or copied link) and the monthly reminder; a signed-in
+  // reader's progress syncs, so neither shows for them.
+  const [backup, setBackup] = useState<{ last: number | null; remind: boolean; synced: boolean } | null>(null);
+  useEffect(() => {
+    try {
+      setBackup({
+        last: Number(localStorage.getItem(LAST_EXPORT_KEY)) || null,
+        remind: localStorage.getItem(EXPORT_REMIND_KEY) === "1",
+        synced: !!readHint().in,
+      });
+    } catch {
+      /* storage blocked: no backup line */
+    }
+  }, []);
+  const saved = () => {
+    const now = Date.now();
+    try {
+      localStorage.setItem(LAST_EXPORT_KEY, String(now));
+    } catch {
+      /* storage blocked */
+    }
+    setBackup((b) => b && { ...b, last: now });
+  };
+  const toggleRemind = () => {
+    setBackup((b) => {
+      if (!b) return b;
+      try {
+        if (b.remind) localStorage.removeItem(EXPORT_REMIND_KEY);
+        else localStorage.setItem(EXPORT_REMIND_KEY, "1");
+      } catch {
+        /* storage blocked */
+      }
+      return { ...b, remind: !b.remind };
+    });
+  };
 
   const refresh = useCallback(() => {
     const store = progressStorage();
@@ -136,6 +174,7 @@ export function Progression({ decks = [] }: { decks?: AnkiDeck[] }) {
 
   const onExport = () => {
     const name = downloadExport();
+    if (name) saved();
     setLinkText(null);
     setStatus(
       name
@@ -190,6 +229,7 @@ export function Progression({ decks = [] }: { decks?: AnkiDeck[] }) {
     }
     try {
       await navigator.clipboard.writeText(url);
+      saved();
       setStatus({ tone: "ok", text: tr("linkCopied", { n: url.length }) });
     } catch {
       setLinkText(url);
@@ -335,6 +375,19 @@ export function Progression({ decks = [] }: { decks?: AnkiDeck[] }) {
         <div className="progression-action">
           <h2 className="progression-h2">{tr("exportTitle")}</h2>
           <p>{tr("exportText")}</p>
+          {backup && !backup.synced && summary && (summary.read > 0 || summary.started > 0) && (
+            <p className={`progression-backup${backup.last && !exportDue(true, backup.last, true) ? " is-ok" : ""}`}>
+              <Icon d="M7 18a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.4 1.6A3.8 3.8 0 0 1 17.5 18zM12 11v5m0 0-2-2m2 2 2-2" />
+              <span>
+                {backup.last ? tr("backupLast", { when: ago(backup.last, locale) }) : tr("backupNever")}
+                <small>
+                  {backup.last && !exportDue(true, backup.last, true)
+                    ? tr("backupOk")
+                    : tr(summary.read + summary.started === 1 ? "backupAtRisk1" : "backupAtRisk", { n: summary.read + summary.started })}
+                </small>
+              </span>
+            </p>
+          )}
           <button
             type="button"
             className="progression-btn progression-btn--primary"
@@ -344,6 +397,13 @@ export function Progression({ decks = [] }: { decks?: AnkiDeck[] }) {
             <Icon d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19.5h14" />
             {tr("exportButton")}
           </button>
+          {backup && !backup.synced && (
+            <label className="progression-remind">
+              <Icon d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4" />
+              <span>{tr("remind")}</span>
+              <input type="checkbox" role="switch" checked={backup.remind} onChange={toggleRemind} />
+            </label>
+          )}
         </div>
         <div className="progression-action">
           <h2 className="progression-h2">{tr("importTitle")}</h2>
