@@ -27,9 +27,15 @@ export interface NoteAppInput {
   title: string;
   family: PathFamily | null;
   /** Crumb items after the family: discipline, sub-folder or path, step. */
-  crumbs: { label: string; href?: string; /** data-i18n attributes for the label. */ attrs?: string; step?: boolean }[];
-  /** Where "‹" goes when there is no page to go back to. */
+  crumbs: { label: string; href?: string; /** data-i18n attributes for the label. */ attrs?: string }[];
+  /** Where "‹" goes: the path, else the discipline. */
   up: string;
+  /** What "‹" says: the name of that path or discipline. */
+  upLabel: { label: string; attrs?: string };
+  /** The path step this note is, for the card under the title. */
+  step: { n: number; total: number; path: string; attrs?: string } | null;
+  /** How many sections (h2) the note has. */
+  sections: number;
   prev: NoteAppLink | null;
   next: NoteAppLink | null;
   lesson: boolean;
@@ -43,6 +49,8 @@ export interface NoteAppInput {
 const s = `fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"`;
 export const NOTE_APP_ICONS = {
   back: `<svg viewBox="0 0 24 24" ${s} stroke-width="2.2" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>`,
+  /** "Précédent": an arrow like "Suivant"'s, so "‹" only ever means back. */
+  arrowBack: `<svg viewBox="0 0 24 24" ${s} stroke-width="2.2" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>`,
   arrow: `<svg viewBox="0 0 24 24" ${s} stroke-width="2.2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`,
   aa: `<svg viewBox="0 0 24 24" ${s} stroke-width="1.8" aria-hidden="true"><path d="M3 18 8 6l5 12M4.6 14h6.8M15 18l3-7 3 7M15.8 16h4.4"/></svg>`,
   mark: `<svg viewBox="0 0 24 24" ${s} stroke-width="1.8" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>`,
@@ -87,14 +95,14 @@ export function leadCover(html: string): { src: string; html: string } | null {
   };
 }
 
-/** "Langues › Arabe libanais › étape 7": the family, then the rest. */
+/** "Informatique › Software": the family, then the rest (on a path's note
+ *  only the family: the step card under the title says the rest). */
 export function noteCrumbsHtml(input: Pick<NoteAppInput, "family" | "crumbs">): string {
   const fam = input.family
     ? `<b class="na-fam">${tx(`parcours.family.${input.family}`)}</b>`
     : "";
   const items = input.crumbs.map((c) => {
-    const cls = c.step ? ` class="na-step"` : "";
-    const open = `${cls}${c.attrs ?? ""}>${escapeHtml(c.label)}`;
+    const open = `${c.attrs ?? ""}>${escapeHtml(c.label)}`;
     return c.href ? `<a href="${escapeHtml(c.href)}"${open}</a>` : `<span${open}</span>`;
   });
   const all = fam ? [fam, ...items] : items;
@@ -109,12 +117,17 @@ export function coverImgHtml(src: string): string {
 
 /** The floating chrome: placed after <main>, outside the search index. */
 export function noteAppChromeHtml(input: NoteAppInput, cover: boolean): string {
+  const up = input.upLabel;
+  const backAria = ` aria-label="${escapeHtml(t("noteApp.backTo", { name: up.label }))}"`;
+  // "‹ Architecture logicielle": the button says where it goes (a bare "‹"
+  // read as "back in history" and went up to the path instead).
   const back =
-    `<a class="na-back" href="${escapeHtml(input.up)}" data-na-back${aria("noteApp.back")}>${I.back}</a>`;
+    `<a class="na-back" href="${escapeHtml(input.up)}" data-na-back${backAria}>${I.back}` +
+    `<span class="na-back-l"${up.attrs ?? ""}>${escapeHtml(up.label)}</span></a>`;
 
   const top = cover
     ? `<div class="na-top">` +
-      `<a class="glass na-gbtn" href="${escapeHtml(input.up)}" data-na-back${aria("noteApp.back")}>${I.back}</a>` +
+      `<a class="glass na-gbtn" href="${escapeHtml(input.up)}" data-na-back${backAria}>${I.back}</a>` +
       `<span class="glass na-gpill">` +
       `<button type="button" data-na-sheet${aria("noteApp.display")}>${I.aa}</button>` +
       `<button type="button" data-na-bookmark aria-pressed="false"${aria("noteActions.bookmark")}>${I.mark}</button>` +
@@ -124,14 +137,14 @@ export function noteAppChromeHtml(input: NoteAppInput, cover: boolean): string {
 
   const secnav =
     `<nav class="na-secnav"${aria("noteApp.sectionsAria")}>` +
-    `<div class="glass na-pill">${back}` +
-    `<button type="button" class="na-sec" data-na-toc><b>${escapeHtml(input.title)}</b><small></small></button>` +
-    `<button type="button" class="na-toc" data-na-toc${aria("noteApp.contents")}>${I.toc}</button>` +
+    `<div class="na-row"><div class="glass na-pill">${back}` +
+    `<button type="button" class="na-sec" data-na-toc><b>${escapeHtml(input.title)}</b><small></small></button></div>` +
+    `<button type="button" class="glass na-gbtn na-mark" data-na-bookmark aria-pressed="false"${aria("noteActions.bookmark")}>${I.mark}</button>` +
     `</div><div class="na-dots" aria-hidden="true"></div></nav>`;
 
   const prev = input.prev
-    ? `<a class="na-tool" href="${noteHref(input.prev.slug)}" rel="prev" title="${escapeHtml(input.prev.title)}">${I.back}${tx("noteApp.prev")}</a>`
-    : `<span class="na-tool" aria-disabled="true">${I.back}${tx("noteApp.prev")}</span>`;
+    ? `<a class="na-tool" href="${noteHref(input.prev.slug)}" rel="prev" title="${escapeHtml(input.prev.title)}">${I.arrowBack}${tx("noteApp.prev")}</a>`
+    : `<span class="na-tool" aria-disabled="true">${I.arrowBack}${tx("noteApp.prev")}</span>`;
   const second = input.lesson
     ? `<button type="button" class="na-tool na-tool-pri" data-na-lesson>${I.lesson}${tx("noteApp.lesson")}</button>`
     : `<button type="button" class="na-tool" data-na-toc>${I.toc}${tx("noteApp.contents")}</button>`;
@@ -202,4 +215,27 @@ export function noteAppChromeHtml(input: NoteAppInput, cover: boolean): string {
     `</div>`;
 
   return `<div class="na-chrome${cover ? " na-has-cover" : ""}" data-pagefind-ignore>${top}${secnav}${toolbar}${sheet}${tocSheet}</div>`;
+}
+
+/** "6 sections", for the line under the title (phone only). */
+export function noteSectionsHtml(sections: number): string {
+  if (sections < 2) return "";
+  return `<span class="na-secs"${i18nAttrs("noteApp.sections", { n: sections })}>${escapeHtml(t("noteApp.sections", { n: sections }))}</span>`;
+}
+
+/** Under the title of a path's note (phone): "Étape 1 sur 5", the path's
+ *  name and one tick per step. It opens the list of steps (note-app.js),
+ *  or the path's page without the script. */
+export function noteStepCardHtml(input: Pick<NoteAppInput, "step" | "up">): string {
+  const st = input.step;
+  if (!st) return "";
+  let ticks = "";
+  for (let i = 1; i <= st.total; i++) ticks += `<i${i <= st.n ? ` class="on"` : ""}></i>`;
+  return (
+    `<a class="na-stepcard" href="${escapeHtml(input.up)}" data-na-path data-pagefind-ignore>` +
+    `<span class="na-stepcard-ic">${I.path}</span>` +
+    `<span class="na-stepcard-tx"><b${i18nAttrs("noteApp.stepOf", { n: st.n, total: st.total })}>${escapeHtml(t("noteApp.stepOf", { n: st.n, total: st.total }))}</b>` +
+    `<small${st.attrs ?? ""}>${escapeHtml(st.path)}</small>` +
+    `<span class="na-ticks" aria-hidden="true">${ticks}</span></span>${I.chev}</a>`
+  );
 }

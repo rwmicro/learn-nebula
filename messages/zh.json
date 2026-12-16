@@ -1362,7 +1362,6 @@
     "wordPlay": "收听"
   },
   "noteApp": {
-    "back": "返回",
     "display": "显示",
     "share": "分享",
     "sectionsAria": "笔记章节",
@@ -1385,7 +1384,6 @@
     "translate": "翻译",
     "later": "稍后阅读",
     "ask": "向花园提问",
-    "step": "第 {n} 步",
     "copied": "链接已复制",
     "intro": "引言",
     "inbound": "{n} 篇笔记链接到这里",
@@ -1394,7 +1392,11 @@
     "tocMeta": "第 {n}/{total} 节 · {m} 分钟",
     "tocMetaTotal": "{total} 节 · {m} 分钟",
     "theme_paper": "纸张",
-    "theme_black": "纯黑"
+    "theme_black": "纯黑",
+    "backTo": "返回{name}",
+    "sections": "{n} 个部分",
+    "stepOf": "第 {n} 步，共 {total} 步",
+    "sectionOf": "第 {n} 部分，共 {total} 部分"
   },
   "settings": {
     "title": "设置",

@@ -4,7 +4,9 @@
 .na-chrome,
 .na-crumbs,
 .na-cover-img,
-.na-min {
+.na-min,
+.na-secs,
+.na-stepcard {
   display: none;
 }
 .na-cover {
@@ -151,15 +153,16 @@
     margin-inline: 1.375rem;
   }
 
-  /* "Langues › Arabe libanais › étape 7" */
+  /* "◆ Informatique › Software": the family in its colour, small caps. */
   .na-crumbs {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0 0.4rem;
+    align-items: center;
+    gap: 0 0.45rem;
     margin: 0.4rem 0 0;
-    font: 500 0.9rem/1.5 var(--font-caps);
-    letter-spacing: 0.04em;
+    font: 600 0.75rem/1.6 var(--font-ui);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
     color: var(--muted);
   }
   main .na-crumbs a,
@@ -170,18 +173,96 @@
     text-decoration: none;
   }
   .na-crumbs .na-fam {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
     font-weight: 700;
     /* The family accent alone is too pale for text (informatique: 2.8:1);
        mixed with the ink it stays its hue and clears AA in both themes. */
     color: color-mix(in srgb, var(--fam, var(--garden)) 60%, var(--ink));
   }
+  .na-crumbs .na-fam::before {
+    content: "";
+    width: 0.42rem;
+    height: 0.42rem;
+    border-radius: 1px;
+    background: var(--fam, var(--garden));
+    transform: rotate(45deg);
+  }
   .na-crumbs .na-sep::before {
     content: "›";
     font-style: normal;
   }
-  .na-crumbs .na-step {
-    cursor: pointer;
+  main .note-meta > .na-secs {
+    display: inline;
   }
+  /* Under the title, on a path's note: "Étape 1 sur 5", the path, a tick
+     per step; it opens the list of steps. */
+  main .na-stepcard {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    margin: 0.2rem 0 1.6rem;
+    padding: 0.75rem 0.85rem 0.8rem;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-md);
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .na-stepcard-ic {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 50%;
+    background: var(--fam-wash, var(--garden-wash));
+    color: color-mix(in srgb, var(--fam, var(--garden)) 60%, var(--ink));
+  }
+  .na-stepcard-ic svg {
+    width: 1.15rem;
+    height: 1.15rem;
+  }
+  .na-stepcard-tx {
+    flex: 1;
+    min-width: 0;
+    font-family: var(--font-ui);
+  }
+  .na-stepcard-tx b {
+    display: block;
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+  .na-stepcard-tx small {
+    display: block;
+    margin-top: 0.1rem;
+    font-size: 0.8rem;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .na-ticks {
+    display: flex;
+    gap: 3px;
+    margin-top: 0.5rem;
+  }
+  .na-ticks i {
+    flex: 1;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--rule-strong);
+  }
+  .na-ticks i.on {
+    background: var(--fam, var(--garden));
+  }
+  .na-stepcard > .na-chev {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    color: var(--faint);
+  }
+
   /* No date on a plain note: the crumbs, then the title. */
   main > .subtitle-row {
     display: none;
@@ -382,57 +463,90 @@
     padding: calc(0.5rem + env(safe-area-inset-top, 0px)) 0.875rem 0.7rem;
     background: linear-gradient(var(--paper) 55%, transparent);
   }
-  .na-pill {
+  /* At the top: "‹ Architecture logicielle" and the bookmark. In the text
+     (.na-in-text): "‹", the section being read and "Section 2 sur 6". */
+  .na-row {
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: 0.5rem;
-    height: 2.75rem;
-    padding: 0 0.25rem 0 0.4rem;
+  }
+  .na-pill {
+    flex: 0 1 auto;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    height: 2.875rem;
+    padding: 0 0.3rem;
     border-radius: var(--radius-lg);
     color: var(--ink);
     font-size: 0.94rem;
   }
+  .na-in-text .na-pill {
+    flex: 1;
+  }
   .na-back {
-    display: grid;
-    place-items: center;
-    width: 2rem;
+    display: flex;
+    align-items: center;
+    gap: 0.2rem;
+    min-width: 0;
     height: 2.5rem;
-    color: var(--fam, var(--garden));
+    padding: 0 0.7rem 0 0.25rem;
+    font: 600 0.95rem/1 var(--font-ui);
+    color: var(--ink);
+    text-decoration: none;
   }
   .na-back svg {
+    flex: none;
     width: 1.375rem;
     height: 1.375rem;
+    color: var(--fam, var(--garden));
   }
-  .na-sec {
-    flex: 1;
+  .na-back-l {
     min-width: 0;
-    display: flex;
-    align-items: baseline;
-    gap: 0.5rem;
-    text-align: start;
-  }
-  .na-sec b {
-    flex: 1;
-    min-width: 0;
-    font-weight: 600;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .na-sec small {
+  .na-in-text .na-back {
     flex: none;
-    font-size: 0.81rem;
+    width: 2.25rem;
+    padding: 0;
+    justify-content: center;
+  }
+  .na-in-text .na-back-l {
+    display: none;
+  }
+  .na-sec {
+    display: none;
+  }
+  .na-in-text .na-sec {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.1rem;
+    padding-right: 0.6rem;
+    text-align: start;
+  }
+  .na-sec b,
+  .na-sec small {
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .na-sec b {
+    font: 600 0.92rem/1.2 var(--font-ui);
+  }
+  .na-sec small {
+    font: 500 0.75rem/1.2 var(--font-ui);
     color: var(--muted);
   }
-  .na-toc {
-    display: grid;
-    place-items: center;
-    width: 2.5rem;
-    height: 2.5rem;
-  }
-  .na-toc svg {
-    width: 1.3rem;
-    height: 1.3rem;
+  .na-mark[aria-pressed="true"] svg path {
+    fill: currentColor;
   }
   .na-dots {
     display: flex;

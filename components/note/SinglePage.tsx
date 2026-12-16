@@ -60,7 +60,15 @@ import { JsonLd } from "@/components/layout/JsonLd";
 import { NoteFeatureScripts } from "@/components/note/NoteScripts";
 import { franc } from "franc-min";
 import { familyOfPrefix } from "@/lib/path-family";
-import { coverImgHtml, leadCover, noteAppChromeHtml, noteCrumbsHtml, type NoteAppInput } from "@/lib/node/note-app";
+import {
+  coverImgHtml,
+  leadCover,
+  noteAppChromeHtml,
+  noteCrumbsHtml,
+  noteSectionsHtml,
+  noteStepCardHtml,
+  type NoteAppInput,
+} from "@/lib/node/note-app";
 
 /**
  * Single-page layout (layouts/single.html): dropcap, subtitle, title, body and
@@ -255,29 +263,36 @@ export async function SinglePage({
   // The phone app chrome: crumbs, section pill, toolbar and display sheet.
   const family = disc ? familyOfPrefix(disc.prefix) : null;
   const folders = doc.rawPath.split("/").slice(0, -1);
+  // On a path's note the crumbs are the family alone: the back button names
+  // the path and the step card under the title says which step this is.
+  const pathTitle = step
+    ? {
+        label: pathNameKeys(step.path.slug) ? pathName(step.path, "title") : step.path.name.split(/\s+[:—–-]\s+/)[0],
+        attrs: pathNameAttrs(step.path, "title"),
+      }
+    : null;
   const appCrumbs: NoteAppInput["crumbs"] = step
-    ? [
-        {
-          label: pathNameKeys(step.path.slug) ? pathName(step.path, "title") : step.path.name.split(/\s+[:—–-]\s+/)[0],
-          attrs: pathNameAttrs(step.path, "title"),
-          href: `/parcours/${encodeURIComponent(step.path.slug)}/`,
-        },
-        {
-          label: t("noteApp.step", { n: step.index + 1 }),
-          attrs: i18nAttrs("noteApp.step", { n: step.index + 1 }),
-          step: true,
-        },
-      ]
+    ? []
     : folders.slice(1, 3).map((name, i) => ({
         label: folderLabel(name),
         attrs: folderI18n(name),
         href: i === 0 && disc ? `/disciplines/${disc.slug}/` : undefined,
       }));
+  const upLabel: NoteAppInput["upLabel"] = pathTitle
+    ? pathTitle
+    : disc && folders[1]
+      ? { label: folderLabel(folders[1]), attrs: folderI18n(folders[1]) }
+      : { label: t("nav.home"), attrs: i18nAttrs("nav.home") };
   const appInput: NoteAppInput = {
     title: fm.title,
     family,
     crumbs: appCrumbs,
     up: step ? `/parcours/${encodeURIComponent(step.path.slug)}/` : disc ? `/disciplines/${disc.slug}/` : "/",
+    upLabel,
+    step: step
+      ? { n: step.index + 1, total: step.path.notes.length, path: pathName(step.path), attrs: pathNameAttrs(step.path) }
+      : null,
+    sections: (html.match(/<h2[\s>]/g) ?? []).length,
     prev: step ? step.prev : (sibNav?.prev ?? null),
     next: step ? step.next : (sibNav?.next ?? null),
     lesson: lessonSteps >= 2,
@@ -325,7 +340,9 @@ export async function SinglePage({
       ? `<div class="note-meta" data-pagefind-ignore>${subtitle}${readingTime}` +
         growthHtml(fm.stage, fm.date, fm.updated) +
         readBadgeHtml() +
-        `</div>`
+        noteSectionsHtml(appInput.sections) +
+        `</div>` +
+        noteStepCardHtml(appInput)
       : "") +
     // Where the note lives, as Pagefind metadata for the search results.
     (note ? noteSectionMetaHtml(doc.rawPath) : "") +
