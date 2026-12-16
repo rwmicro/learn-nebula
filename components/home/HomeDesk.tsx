@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { t, disciplineKey, levelNameIn, pathName } from "@/lib/i18n";
 import { useLocale } from "@/lib/client/use-locale";
-import { LazyGraph, useHomeData, useReadingStore } from "@/components/home/HomeContent";
+import { LazyGraph, useHomeDataState, useReadingStore } from "@/components/home/HomeContent";
 import { useReviewDue } from "@/components/account/AccountChip";
 import { FamilyIcon, glyphStroke as s } from "@/components/ui/FamilyIcon";
 import { localDay } from "@/lib/personal";
@@ -24,6 +24,7 @@ import {
   mixFamilies,
   resumePath,
   thisWeek,
+  useHomeSettled,
   usePersonal,
   useRetention,
   type DashDayNote,
@@ -221,10 +222,11 @@ export function HomeDesk({
     return k ? tr(k) : name;
   };
 
-  const data = useHomeData(dataVersion);
+  const [data, dataDone] = useHomeDataState(dataVersion);
   const store = useReadingStore();
   const due = useReviewDue();
   const me = usePersonal(store);
+  const settled = useHomeSettled(me, dataDone);
   const ret = useRetention();
   const chats = useChats();
   const word = useWordOfDay(words);
@@ -355,10 +357,10 @@ export function HomeDesk({
 
 
   return (
-    <section className="hd" data-pagefind-ignore data-first={first ? "" : undefined} aria-label={tr("nav.home")}>
+    <section className="hd" data-pagefind-ignore data-first={first ? "" : undefined} data-settled={settled ? "" : undefined} aria-label={tr("nav.home")}>
       <div className="hd-hello">
         <div>
-          <h2 data-ready={me ? "" : undefined}>
+          <h2 data-ready={settled ? "" : undefined}>
             {tr(greeting)} <em>{tr(`${greeting}Em`)}</em>
           </h2>
           {first && <p>{tr("dash.welcomeText", { n: nf.format(noteCount) })}</p>}

@@ -10,6 +10,9 @@ import {
 import { DEFAULT_LOCALE, t } from "@/lib/i18n";
 import { i18nAssetUrls } from "@/lib/node/i18n-assets";
 import { detectLocale, isAutomatedBrowser } from "@/lib/locale-detect";
+import { returningReader } from "@/lib/returning";
+import { STORAGE_KEY as READING_KEY } from "@/lib/reading-progress";
+import { ACTIVITY_KEY } from "@/lib/personal";
 import { jsAsset } from "@/lib/node/js-assets";
 import { splashImages } from "@/lib/splash";
 import { getLanguageScopes } from "@/lib/node/content";
@@ -81,6 +84,13 @@ window.__i18n.getActiveLocale = function () {
 // no attribute, and global.css follows prefers-color-scheme.
 // "paper" and "black" are the light and dark themes on another paper (/js/theme.js).
 const THEME_BOOTSTRAP = `try{var t=localStorage.getItem("theme"),r=document.documentElement,b={paper:"light",black:"dark"}[t];if(b)r.setAttribute("data-paper",t);if(b||t==="light"||t==="dark")r.setAttribute("data-theme",b||t)}catch(e){}`;
+
+// The home is built as a first visit and only reads this browser's progress
+// once React has hydrated, so a returning reader (the installed app's launch
+// most of all) used to see the welcome card, then their path in progress.
+// Marked here before the first paint (lib/returning.ts), the home holds back
+// what depends on it until it knows (HomeDashboard, HomeDesk).
+const RETURNING_BOOTSTRAP = `try{if(location.pathname==="/"){var m=(${returningReader.toString()})(localStorage.getItem(${JSON.stringify(READING_KEY)}),localStorage.getItem(${JSON.stringify(ACTIVITY_KEY)}));if(m)document.documentElement.setAttribute("data-returning",m)}}catch(e){}`;
 
 // Cross-document view transitions (palette.css opts in with @view-transition):
 // a note title clicked in a list (home, /themes/, /parcours/) morphs into the
@@ -207,6 +217,7 @@ export default function RootLayout({
         {/* Blocking and first in <head> on purpose: must run before the body
             paints. Covered by the CSP's script-src 'unsafe-inline'. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP }} />
+        <script dangerouslySetInnerHTML={{ __html: RETURNING_BOOTSTRAP }} />
         <script dangerouslySetInnerHTML={{ __html: VIEW_TRANSITIONS }} />
         <script type="speculationrules" dangerouslySetInnerHTML={{ __html: SPECULATION_RULES }} />
         {/* Sync, in <head>: must run before any vanilla module (audio.js,

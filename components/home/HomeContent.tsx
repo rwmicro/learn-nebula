@@ -100,20 +100,26 @@ export function LazyGraph({ graphData }: { graphData: GraphData | null }) {
 // stale-while-revalidate can never serve last build's tree. Null until it
 // lands, or for good if it fails: the shell tree and Pagefind still work.
 export function useHomeData(version: string): HomeData | null {
-  const [data, setData] = useState<HomeData | null>(null);
+  return useHomeDataState(version)[0];
+}
+
+/** The same, with whether the fetch is over (landed or failed): what the home
+ *  waits for before it picks the welcome or the path in progress. */
+export function useHomeDataState(version: string): [HomeData | null, boolean] {
+  const [state, setState] = useState<[HomeData | null, boolean]>([null, false]);
   useEffect(() => {
     let cancelled = false;
     fetch(`/home-data.json?v=${version}`)
       .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null)
       .then((d: HomeData | null) => {
-        if (!cancelled && d) setData(d);
-      })
-      .catch(() => {});
+        if (!cancelled) setState([d, true]);
+      });
     return () => {
       cancelled = true;
     };
   }, [version]);
-  return data;
+  return state;
 }
 
 // The reader's reading progress (lib/reading-progress.ts, localStorage only),
