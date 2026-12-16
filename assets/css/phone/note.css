@@ -835,12 +835,21 @@
   .na-translate:has(.translate-menu:not([hidden])) .translate-btn::before {
     display: none;
   }
+  /* Open, the menu lines up with the other rows: the filter, the languages
+     and their hairlines start under the label (3rem, like the separators
+     between rows), and the first line keeps a row's height. */
   .na-translate .translate-menu {
     position: static;
     width: auto;
-    max-height: 16rem;
-    margin: 0 0 0.75rem;
+    max-height: none;
+    margin: 0;
     box-shadow: none;
+  }
+  .na-translate:has(.translate-menu:not([hidden])) {
+    row-gap: 0;
+  }
+  .na-translate:has(.translate-menu:not([hidden])) > svg:first-child {
+    margin-block: 0.875rem;
   }
   .na-translate:has(.translate-menu:not([hidden])) .na-translate-slot {
     flex-basis: 100%;
@@ -851,8 +860,9 @@
   }
   .na-translate:has(.translate-menu:not([hidden])) .translate-wrap {
     display: block;
-    width: 100%;
-    padding-bottom: 0.75rem;
+    width: auto;
+    margin-inline-start: calc(3rem - 0.875rem);
+    padding-bottom: 0.5rem;
   }
   .na-translate .translate-menu:not([hidden]) {
     display: block;
@@ -863,14 +873,20 @@
   }
   .na-translate .translate-menu input {
     box-sizing: border-box;
+    display: block;
     width: 100%;
     height: 2.4rem;
-    margin: 0 0 0.4rem;
+    margin: 0 0 0.25rem;
     padding: 0 0.75rem;
     border: 0.5px solid var(--rule-strong);
     border-radius: var(--radius-sm);
     background: var(--dash-card);
     font: 400 1rem var(--font-ui);
+    outline: none;
+  }
+  .na-translate .translate-menu input:focus-visible {
+    border-color: var(--garden);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--garden) 30%, transparent);
   }
   .na-translate .translate-menu-list {
     max-height: 13rem;
@@ -881,8 +897,8 @@
   }
   .na-translate .translate-menu-item {
     width: 100%;
-    min-height: 2.6rem;
-    padding: 0 0.25rem;
+    min-height: 2.75rem;
+    padding: 0 0.75rem;
     border: 0;
     border-bottom: 0.5px solid var(--rule);
     background: none;
@@ -890,6 +906,22 @@
     font: 400 1.03rem var(--font-ui);
     text-transform: none;
     color: var(--ink);
+  }
+  /* A tap leaves :hover on the language under the finger. */
+  @media (hover: none) {
+    .na-translate .translate-menu-item:hover:not(:focus-visible) {
+      background: none;
+      color: var(--ink);
+    }
+  }
+  .na-translate .translate-menu-list li:last-child .translate-menu-item {
+    border-bottom: 0;
+  }
+  .na-translate .translate-menu-empty,
+  .na-translate .translate-menu-note {
+    padding: 0.5rem 0.75rem 0;
+    border-top: 0;
+    text-align: start;
   }
 
   .na-toast {
