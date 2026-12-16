@@ -192,24 +192,32 @@
   color: #fff;
   text-shadow: 0 0 3px rgb(0 0 0 / 0.35);
 }
-.defi-coin {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 2.125rem;
-  height: 2.125rem;
-  border-radius: 50%;
-  background: #f3c64a;
-  box-shadow: inset 0 -3px 0 #d9a520;
-  color: #8a5a00;
-  font: 800 0.8125rem var(--font-ui);
+/* What a goal earns, beside its name: coins for an account; a guest sees
+   it greyed, with a tooltip saying an account is what earns them. */
+.defi-reward {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  margin-inline-start: 0.45rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, #d9a520 18%, transparent);
+  color: #8a6316;
+  font: 700 0.6875rem/1.2 var(--font-ui);
+  vertical-align: 0.1em;
+  white-space: nowrap;
 }
-.defi-coin.got {
-  opacity: 0.45;
+.defi-reward svg {
+  width: 0.75rem;
+  height: 0.75rem;
 }
-.defi-coin svg {
-  width: 0.875rem;
-  height: 0.875rem;
+.defi-reward.got {
+  background: var(--garden-fill);
+  color: var(--garden-fill-ink);
+}
+.defi-reward.guest {
+  background: var(--wash-2);
+  color: var(--muted);
 }
 .defis-note {
   margin: 1rem 0.375rem 0 !important;
@@ -355,6 +363,327 @@
   color: var(--muted);
 }
 
+/* The streak card's side: the record, the freezes, the next tier. */
+.defis-side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.75rem 1.25rem 1rem;
+  border-top: 0.5px solid var(--rule);
+  font-family: var(--font-ui);
+}
+.defis-side-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  font: 500 0.90625rem/1.25 var(--font-ui);
+}
+.defis-side-row > span:not(.defis-side-ico) {
+  flex: 1;
+  min-width: 0;
+}
+.defis-side-row small {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+.defis-side-row b {
+  font: 600 1.0625rem/1 var(--font-text);
+  font-variant-numeric: lining-nums;
+}
+.defis-side-ico {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--tone) 15%, transparent);
+  color: var(--tone);
+}
+.defis-side-ico svg {
+  width: 1rem;
+  height: 1rem;
+}
+[data-tone="record"] {
+  --tone: #b88a1e;
+}
+[data-tone="freeze"] {
+  --tone: #2f7ea8;
+}
+.defis-tiers small {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+.defis-tiers ol {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.defis-tiers li {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  margin: 0;
+}
+.defis-tiers li:first-child {
+  flex: none;
+}
+.defis-tiers i {
+  flex: 1;
+  height: 4px;
+  background: var(--wash-2);
+}
+.defis-tiers li.on i {
+  background: var(--garden);
+}
+.defis-tiers em {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 1.6rem;
+  height: 1.6rem;
+  padding: 0 0.2rem;
+  border-radius: var(--radius-pill);
+  background: var(--wash-2);
+  color: var(--muted);
+  font: 700 0.6875rem/1 var(--font-ui);
+  font-style: normal;
+  font-variant-numeric: lining-nums;
+}
+.defis-tiers li.on em {
+  background: var(--garden-fill);
+  color: var(--garden-fill-ink);
+}
+.defis-tiers li.next em {
+  background: #f3c64a;
+  color: #4a3500;
+  box-shadow: 0 0 0 3px color-mix(in srgb, #f3c64a 35%, transparent);
+}
+
+/* The bonus: locked (dashed, the three goals as pips) until they're met. */
+.defis-bonus {
+  display: flex;
+  align-items: center;
+  gap: 0.8125rem;
+  margin-top: 0.625rem;
+  padding: 0.875rem;
+  border: 1px dashed var(--rule-strong);
+  border-radius: var(--radius-lg);
+  --fam: #b88a1e;
+  --fam-wash: color-mix(in srgb, #d9a520 16%, transparent);
+}
+.defis-bonus.open {
+  border-style: solid;
+  border-width: 0.5px;
+  border-color: var(--rule);
+  background: var(--defis-card);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 4px 14px rgb(0 0 0 / 0.06);
+}
+.defis-bonus-lock {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--muted);
+}
+.defis-bonus-lock > svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+.defis-pips {
+  display: flex;
+  gap: 0.25rem;
+}
+.defis-pips i {
+  width: 1.4rem;
+  height: 0.375rem;
+  border-radius: var(--radius-pill);
+  background: var(--wash-2);
+}
+.defis-pips i.on {
+  background: #d9a520;
+}
+
+/* The month's badge, under its goal. */
+.defis-badge {
+  display: flex;
+  align-items: center;
+  gap: 0.8125rem;
+  margin: 0 0.875rem;
+  padding: 0.75rem 0 0.875rem;
+  border-top: 0.5px solid var(--rule);
+}
+.defis-badge .defi-tx b {
+  font-size: 0.9375rem;
+}
+.defis-medal {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.625rem;
+  height: 2.625rem;
+  border-radius: 50%;
+  background: var(--wash-2);
+  box-shadow: inset 0 0 0 2px var(--rule-strong);
+  color: var(--muted);
+}
+.defis-medal.got,
+.defis-shelf span {
+  background: color-mix(in srgb, var(--season) 16%, var(--defis-card));
+  box-shadow: inset 0 0 0 2px var(--season);
+  color: var(--season);
+}
+.defis-medal svg {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+[data-season="winter"] {
+  --season: #2f7ea8;
+}
+[data-season="spring"] {
+  --season: #3f8a4f;
+}
+[data-season="summer"] {
+  --season: #c58a12;
+}
+[data-season="autumn"] {
+  --season: #b5562f;
+}
+.defis-shelf {
+  flex: none;
+  display: flex;
+  gap: 0.25rem;
+}
+.defis-shelf span {
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+}
+.defis-shelf svg {
+  width: 0.8rem;
+  height: 0.8rem;
+}
+
+/* The week's dots take their goal's colour, with a legend; then the basket. */
+.defis-dots i.on[data-family] {
+  background: var(--fam);
+}
+.defis-legend {
+  display: inline-flex;
+  gap: 0.75rem;
+  margin-inline-end: 1rem;
+  font: 500 0.8125rem var(--font-ui);
+}
+.defis-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.defis-legend i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--fam, var(--garden));
+}
+.defis-basket {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.6rem;
+  --fam: #b88a1e;
+  --fam-wash: color-mix(in srgb, #d9a520 16%, transparent);
+}
+.defis-basket .defi-ico {
+  width: 1.9rem;
+  height: 1.9rem;
+}
+.defis-basket .defi-ico svg {
+  width: 1rem;
+  height: 1rem;
+}
+.defis-basket .defi-bar {
+  flex: 1;
+  height: 0.4rem;
+  margin: 0;
+}
+.defis .defis-basket small {
+  margin: 0;
+  font: 600 0.78rem/1 var(--font-ui);
+  white-space: nowrap;
+}
+
+/* The week's specials: three cards. */
+.defis-special-list {
+  display: grid;
+  gap: 0.625rem;
+  margin: 0.625rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.defis-special-list li {
+  margin: 0;
+}
+.defis .defis-special-list a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "ico title go" "ico tx go";
+  column-gap: 0.8125rem;
+  align-items: center;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 0.875rem;
+  border: 0.5px solid var(--rule);
+  border-radius: var(--radius-lg);
+  background: var(--defis-card);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 4px 14px rgb(0 0 0 / 0.06);
+  color: var(--ink);
+  text-decoration: none;
+}
+.defis-special-list .defi-ico {
+  grid-area: ico;
+}
+.defis-special-list b {
+  grid-area: title;
+  font: 600 1rem/1.2 var(--font-text);
+}
+.defis-special-list small {
+  grid-area: tx;
+  margin-top: 0.15rem;
+  font: 400 0.84375rem/1.35 var(--font-ui);
+  color: var(--muted);
+}
+.defis-special-go {
+  grid-area: go;
+  padding: 0.4rem 0.85rem;
+  border-radius: var(--radius-pill);
+  background: var(--fam-wash, var(--garden-wash));
+  color: var(--fam, var(--garden));
+  font: 700 0.84375rem/1 var(--font-ui);
+}
+.defis-special-list .done .defi-ico {
+  background: var(--garden-fill);
+  color: var(--garden-fill-ink);
+}
+.defis-special-list .done small {
+  color: var(--garden);
+  font-weight: 600;
+}
+
+@media (max-width: 639.98px) {
+  .defis-weekly .defis-h {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.45rem;
+  }
+}
+
 /* From 1024px, as wide as the masthead: the week of pots beside the
    month's goal, today's three goals in one card of three columns, then the
    week of challenges (revue UI desktop 2026-12-04). */
@@ -416,5 +745,42 @@
   .defis-weekly-tx {
     padding-inline-start: 1.2rem;
     border-inline-start: 1px solid var(--rule);
+  }
+  /* The pots on the left, the record and tiers on the right. */
+  .defis > .defis-pots {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 17rem;
+    grid-template-rows: auto 1fr;
+  }
+  .defis-pots .defis-pots-h,
+  .defis-pots .defis-week {
+    grid-column: 1;
+  }
+  .defis-pots .defis-side {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    justify-content: center;
+    padding: 1rem 1.25rem;
+    border-top: 0;
+    border-inline-start: 0.5px solid var(--rule);
+  }
+  .defis-cols > .defis-col:first-child .defis-bonus {
+    margin-top: 0.75rem;
+  }
+  .defis-special {
+    grid-row: 5;
+    margin-top: 0.75rem;
+  }
+  .defis-special-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .defis .defis-special-list a {
+    grid-template-areas: "ico title" "tx tx" "go go";
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: 0.55rem;
+    align-items: center;
+  }
+  .defis-special-go {
+    justify-self: end;
   }
 }
