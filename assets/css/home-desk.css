@@ -26,6 +26,12 @@
   /* global.css narrows the body to a note's measure up to 1080px. */
   body:has(> .home-main) { max-width: none; }
 
+  /* A returning reader (data-returning, lib/returning.ts) never sees the
+     first visit while the home is still reading their progress: only the
+     search shows until it knows (HomeDesk's data-settled). */
+  :root[data-returning] .hd:not([data-settled]) > :not(.hd-hello),
+  :root[data-returning] .hd:not([data-settled]) .hd-hello > div { visibility: hidden; }
+
   .hd {
     --hd-r: var(--radius-md);
     --hd-card: var(--paper-raised);

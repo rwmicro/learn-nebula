@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { t, disciplineKey, levelNameIn, pathName } from "@/lib/i18n";
 import { useLocale } from "@/lib/client/use-locale";
-import { useHomeData, useReadingStore } from "@/components/home/HomeContent";
+import { useHomeDataState, useReadingStore } from "@/components/home/HomeContent";
 import { useReviewDue } from "@/components/account/AccountChip";
 import { FamilyIcon, glyphStroke as s } from "@/components/ui/FamilyIcon";
 import { calendarDays, currentRun, loadActivity, localDay } from "@/lib/personal";
@@ -28,7 +28,9 @@ import { srcSet, ERAGNY_SIZES } from "@/lib/responsive-image";
 // opened). Then the other paths under way; paths to discover, mixing the
 // disciplines; the word and the note of the day; chess and the spoken
 // partner side by side; the latest notes. Everything personal is read from
-// this browser after hydration, so the first paint is the welcome card.
+// this browser after hydration, so the first paint is the welcome card,
+// except for a reader the <head> bootstrap marked as returning
+// (lib/returning.ts): they get the band and an empty card until it is known.
 
 export interface DashRecent {
   title: string;
@@ -247,6 +249,18 @@ export function usePersonal(store: ReadingStore): Personal | null {
   return p;
 }
 
+/** Whether the home knows what to show: this browser's progress is read and,
+ *  unless it is empty, /home-data.json has landed (or failed), since the path
+ *  in progress is found in it. Given up waiting after two seconds. */
+export function useHomeSettled(me: Personal | null, dataDone: boolean): boolean {
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    const id = setTimeout(() => setLate(true), 2000);
+    return () => clearTimeout(id);
+  }, []);
+  return late || (!!me && (me.fresh || dataDone));
+}
+
 export function HomeDashboard({
   dataVersion,
   recent,
@@ -270,10 +284,11 @@ export function HomeDashboard({
   const locale = useLocale();
   const shortName = (p: { slug: string; name: string }) => pathName(p, "title", locale);
   const tr = (k: string, v?: Record<string, string | number>) => t(k, v, locale);
-  const data = useHomeData(dataVersion);
+  const [data, dataDone] = useHomeDataState(dataVersion);
   const store = useReadingStore();
   const due = useReviewDue();
   const me = usePersonal(store);
+  const settled = useHomeSettled(me, dataDone);
   const ret = useRetention();
 
   const resume = useMemo(() => resumePath(data, store), [data, store]);
@@ -364,13 +379,42 @@ export function HomeDashboard({
   );
 
   return (
-    <section className="dash" data-pagefind-ignore>
+    <section className="dash" data-pagefind-ignore data-settled={settled ? "" : undefined}>
       <header className="dash-top">
         <p className="dash-date">{date || " "}</p>
         <h1 className="dash-hello" data-ready={me ? "" : undefined}>
           {tr(greeting)} <em>{tr(`${greeting}Em`)}</em>
         </h1>
       </header>
+
+      {/* Until then, for a reader the bootstrap marked as regular, the
+          band and an empty card where the next step will be (phone/home.css
+          shows it only for them, and hides the welcome meanwhile, and the
+          .dash-held blocks that change once the path in progress is known). */}
+      {!settled && (
+        <div className="dash-wait" aria-hidden="true">
+          <div className="dash-band">
+            <picture>
+              <source type="image/avif" srcSet={srcSet("/images/eragny", "avif")} sizes={ERAGNY_SIZES} />
+              <img src="/images/eragny.webp" srcSet={srcSet("/images/eragny", "webp")} sizes={ERAGNY_SIZES} alt="" width="1200" height="950" decoding="async" />
+            </picture>
+            <small>{tr("dash.credit")}</small>
+          </div>
+          <div className="dash-next">
+            <div className="dash-next-top">
+              <span className="dash-next-art" />
+              <span className="dash-next-tx">
+                <i />
+                <i />
+              </span>
+            </div>
+            <div className="dash-progress">
+              <span className="dash-line" />
+            </div>
+            <span className="dash-go" />
+          </div>
+        </div>
+      )}
 
       {/* A regular: the garden's painting stays on top whatever the path
           (its discipline's picture is the card's thumbnail), then the next
@@ -530,7 +574,7 @@ export function HomeDashboard({
       )}
 
       {!resumeCard && me && Object.keys(me.days).length > 0 && (
-        <a className="dash-week" href="/defis/">
+        <a className="dash-week dash-held" href="/defis/">
           {weekDays}
           <span className="dash-week-text">
             <b>
@@ -588,11 +632,11 @@ export function HomeDashboard({
 
       {mine.length > 0 && (
         <>
-          <div className="dash-row-h">
+          <div className="dash-row-h dash-held">
             <h2 className="dash-h">{tr("dash.mine")}</h2>
             <a href="/parcours/">{tr("dash.seeAll")}</a>
           </div>
-          <ul className="dash-mine">
+          <ul className="dash-mine dash-held">
             {mine.map((p) => {
               const next = nextTitle(p.slug);
               const pct = Math.round((100 * p.read) / p.total);
@@ -623,11 +667,11 @@ export function HomeDashboard({
 
       {discover.length > 0 && (
         <>
-          <div className="dash-row-h">
+          <div className="dash-row-h dash-held">
             <h2 className="dash-h">{tr(mine.length > 0 ? "dash.discover" : "dash.startWith")}</h2>
             <a href="/parcours/">{tr("dash.seeAll")}</a>
           </div>
-          <ul className="dash-disc">
+          <ul className="dash-disc dash-held">
             {discover.map((p) => (
               <li key={p.slug} data-family={p.family ?? undefined}>
                 <a href={`/parcours/${encodeURIComponent(p.slug)}/`}>

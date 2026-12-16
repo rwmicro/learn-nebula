@@ -96,6 +96,44 @@
   visibility: hidden;
 }
 
+/* A returning reader (data-returning, set in <head> by lib/returning.ts)
+   never sees the welcome card while the home is still reading their
+   progress: the band and an empty card hold the place of the next step. */
+.dash-wait {
+  display: none;
+}
+:root[data-returning="regular"] .dash:not([data-settled]) .dash-wait {
+  display: block;
+}
+:root[data-returning="regular"] .dash:not([data-settled]) .dash-welcome {
+  display: none;
+}
+:root[data-returning="regular"] .dash:not([data-settled]) .dash-held {
+  visibility: hidden;
+}
+.dash-wait .dash-next-tx {
+  flex: 1;
+}
+.dash-wait .dash-next-tx i {
+  display: block;
+  height: 0.75rem;
+  width: 55%;
+  border-radius: var(--radius-xs);
+  background: var(--wash-2);
+}
+.dash-wait .dash-next-tx i + i {
+  height: 1.375rem;
+  width: 85%;
+  margin-top: 0.4rem;
+}
+.dash-wait .dash-progress {
+  min-height: 1.1rem;
+  box-sizing: content-box;
+}
+.dash .dash-wait .dash-go {
+  background: var(--wash-2);
+}
+
 /* The welcome card (first and second visits): the painting, the quote,
    the ways in. */
 .dash-today {
