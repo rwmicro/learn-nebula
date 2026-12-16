@@ -50,3 +50,24 @@ export function htmlText(html) {
 export function plainText(html) {
   return htmlText(html).replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
 }
+
+/**
+ * The relative `url(…)`s of a deck's CSS (its @font-face fonts, a background
+ * image) pointed at the served copy under /anki/<slug>/. Left as written they
+ * resolved against the page (/cartes/<slug>/font.woff2) and 404ed. `keep(file)`
+ * says whether the .apkg ships the file (and records it to be copied); an
+ * absolute, data: or missing one stays as it is.
+ */
+export function rewriteCssUrls(css, slug, keep) {
+  return String(css).replace(/url\(\s*(["']?)([^"')]+)\1\s*\)/gi, (m, _q, f) => {
+    if (/^(?:[a-z][a-z0-9+.-]*:|\/|#)/i.test(f.trim())) return m;
+    let name = f.trim();
+    try {
+      name = decodeURIComponent(name);
+    } catch {
+      /* keep it as written */
+    }
+    if (!keep(name)) return m;
+    return `url("/anki/${slug}/${name.split("/").map(encodeURIComponent).join("/")}")`;
+  });
+}

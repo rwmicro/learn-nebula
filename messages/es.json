@@ -3472,5 +3472,16 @@
     "m10": "octubre de {y}",
     "m11": "noviembre de {y}",
     "m12": "diciembre de {y}"
+  },
+  "cardAudio": {
+    "label": "Audio de la tarjeta",
+    "play": "Escuchar",
+    "playAll": "Escuchar todo",
+    "pause": "Pausa",
+    "count": "{n} grabaciones",
+    "clips": "Grabaciones de la tarjeta",
+    "clip": "Escuchar la grabación {n}",
+    "clipNamed": "Escuchar: {name}",
+    "rate": "Velocidad de reproducción: {r}"
   }
 }

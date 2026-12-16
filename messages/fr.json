@@ -3472,5 +3472,16 @@
     "m10": "octobre {y}",
     "m11": "novembre {y}",
     "m12": "décembre {y}"
+  },
+  "cardAudio": {
+    "label": "Audio de la carte",
+    "play": "Écouter",
+    "playAll": "Tout écouter",
+    "pause": "Pause",
+    "count": "{n} enregistrements",
+    "clips": "Enregistrements de la carte",
+    "clip": "Écouter l’enregistrement {n}",
+    "clipNamed": "Écouter : {name}",
+    "rate": "Vitesse de lecture : {r}"
   }
 }
