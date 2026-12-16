@@ -395,8 +395,14 @@
     justify-content: space-between;
     align-items: start;
   }
+  /* Sticky on the board, inside a wrapper stretched to the first row: a
+     sticky grid item is held by the whole grid, so the board itself slid
+     down over "Dernières parties" (.chess-last, second row) on scroll. */
   .chess-setup-board {
     display: block;
+    align-self: stretch;
+  }
+  .chess-setup-board .chess-board {
     position: sticky;
     top: 5rem;
   }

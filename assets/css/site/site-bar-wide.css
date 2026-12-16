@@ -268,13 +268,30 @@
     font: 440 0.78rem/1.5 var(--font-text);
     letter-spacing: 0.04em;
   }
+  /* The home's double rule exactly (Header.tsx): two 1.5px lines, 2px
+     apart. A `3px double` border drew 1px lines 1px apart, a darker, tighter
+     rule than the home's on a retina screen (iPad, 2026-12-16). */
   html:root body:not(:has(.na-root, .graph-page)) .site-bar .site-bar-inner .site-bar-nav {
-    border-top: 3px double var(--ink);
+    position: relative;
+    margin-top: 3.5px;
+    border-top: 1.5px solid var(--ink);
   }
+  html:root body:not(:has(.na-root, .graph-page)) .site-bar .site-bar-inner .site-bar-nav::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: -5px;
+    border-top: 1.5px solid var(--ink);
+  }
+  /* uppercase restated: site-bar.css's 1100-1399px container query sets
+     lowercase once the bar holds .review-pill or .account-chip, and its
+     selector outweighs the one above that sets uppercase, so the links
+     went lowercase as soon as cards were due (iPad, 2026-12-16). */
   html:root body:not(:has(.na-root, .graph-page)) .site-bar .site-bar-inner .site-bar-nav a {
     padding: 0;
     font: 600 var(--text-small) / 1.5 var(--font-text);
     letter-spacing: 0.07em;
+    text-transform: uppercase;
   }
   html:root body:not(:has(.na-root, .graph-page)) .site-bar .site-bar-inner .site-bar-nav a[aria-current="page"] {
     text-underline-offset: 4px;

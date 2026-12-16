@@ -131,6 +131,10 @@
   .pcd-wall figure { margin: 0; }
   .pcd-fr { display: block; height: 360px; border: 12px solid #6e4a2a; outline: 1px solid #3a2614; box-shadow: inset 0 0 0 2px #b88a52; border-radius: var(--radius-xs); overflow: hidden; background: #6e4a2a; }
   .pcd-fr picture { display: block; height: 100%; }
+  /* Fills the frame (the inline object-position picks the crop). Lost with
+     the old hero's shared rule in #222: the plate then showed at its 160px
+     `sizes` width in the top-left corner of an empty frame. */
+  .pcd-fr img { display: block; width: 100%; height: 100%; object-fit: cover; }
   .pcd-wall figcaption { margin-top: 10px; font: italic 400 13.5px/1.4 var(--serif); color: var(--muted-warm); }
   .pcd-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
   .pcd-grid.after { margin-top: 14px; }
