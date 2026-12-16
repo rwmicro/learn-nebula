@@ -1,0 +1,191 @@
+/* Note pages only, from 1024px: the site bar on one line (revue du header des
+   notes, 2026-12-16, piste 6). The section links on the left, set on the page
+   with no bar or rule around them, the logo and the name in blackletter in the
+   middle, the tools on the right. It replaces the "Bandeau" of
+   site/site-bar-wide.css here (name and date, double rule, links in
+   capitals below): about 117px of chrome down to 68px, so a note opens on
+   its text. The other pages keep the home's masthead.
+   `body:has(.na-root)` restates the scope so these rules outweigh the
+   bandeau's `html:root body .site-bar …`. */
+@media (min-width: 1024px) {
+  html:root body:has(.na-root) .site-bar {
+    margin-bottom: 2rem;
+    border-bottom: 0;
+  }
+  html:root body:has(.na-root) .site-bar .site-bar-inner {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-areas: "nav brand tools";
+    column-gap: 1.5rem;
+    min-height: 4.25rem;
+  }
+
+  /* The name in the middle, the logo as a small print beside it. */
+  html:root body:has(.na-root) .site-bar .site-bar-brand {
+    justify-self: center;
+    gap: 0.65rem;
+    padding: 0;
+  }
+  html:root body:has(.na-root) .site-bar .site-bar-brand .site-bar-logo {
+    width: 1.875rem;
+    height: 1.875rem;
+    border-radius: 7px;
+    box-shadow: 0 1px 0 var(--rule);
+  }
+  html:root body:has(.na-root) .site-bar .site-bar-brand .site-bar-name {
+    font-size: 1.6rem;
+    line-height: 1;
+    transform: translateY(1px);
+  }
+  html:root body:has(.na-root) .site-bar .site-bar-brand:hover {
+    color: var(--ink);
+  }
+  /* The note says its own date. */
+  html:root body:has(.na-root) .site-bar .site-bar-date {
+    display: none;
+  }
+
+  /* The links in sentence case between slashes, the current one after a
+     fleuron. No rule above or below them any more. */
+  html:root body:has(.na-root) .site-bar .site-bar-inner .site-bar-nav {
+    grid-area: nav;
+    justify-self: start;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  html:root body:has(.na-root) .site-bar .site-bar-inner .site-bar-nav::before {
+    content: none;
+  }
+  html:root body:has(.na-root) .site-bar .site-bar-inner .site-bar-nav ul {
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    gap: 0;
+  }
+  /* margin and font restated: site/site-bar.css's container queries
+     (1100-1399px beside the account, 680-1099px) space and recase them. */
+  html:root body:has(.na-root) .site-bar .site-bar-inner .site-bar-nav li + li {
+    margin-inline-start: 0;
+  }
+  html:root
+    body:has(.na-root)
+    .site-bar
+    .site-bar-inner
+    .site-bar-nav
+    li
+    + li::before {
+    content: "/";
+    margin-inline: 0.6rem;
+    font-weight: 400;
+    color: var(--faint);
+  }
+  html:root body:has(.na-root) .site-bar .site-bar-inner .site-bar-nav a {
+    padding: 0;
+    font: 500 0.95rem / 1.5 var(--font-ui);
+    letter-spacing: 0;
+    text-transform: none;
+    white-space: nowrap;
+    color: var(--muted);
+    box-shadow: none;
+  }
+  html:root body:has(.na-root) .site-bar .site-bar-inner .site-bar-nav a:hover {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  html:root
+    body:has(.na-root)
+    .site-bar
+    .site-bar-inner
+    .site-bar-nav
+    a[aria-current="page"] {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  html:root
+    body:has(.na-root)
+    .site-bar
+    .site-bar-inner
+    .site-bar-nav
+    a[aria-current="page"]::before {
+    content: "❦\00a0";
+    color: var(--garden);
+  }
+  /* Progress and challenges where there is room for them; below that, the
+     account menu and the tab bar's "Moi" reach them. */
+  html:root
+    body:has(.na-root)
+    .site-bar
+    .site-bar-inner
+    .site-bar-nav
+    li:has(a[href="/progression/"], a[href="/defis/"]) {
+    display: none;
+  }
+
+  /* The tools: quiet, with no field or border until hovered. */
+  html:root body:has(.na-root) .site-bar .site-bar-tools {
+    justify-self: end;
+    gap: 0.45rem;
+    color: var(--muted);
+  }
+  html:root body:has(.na-root) .site-bar .palette-btn[data-palette-open] {
+    min-width: 11rem;
+    padding-block: 0.3rem;
+    background: var(--wash);
+    border-color: transparent;
+  }
+  html:root body:has(.na-root) .site-bar .palette-btn[data-palette-open]:hover {
+    border-color: var(--rule-strong);
+  }
+  html:root body:has(.na-root) .site-bar .site-bar-lang .palette-btn {
+    border-color: transparent;
+    background: transparent;
+  }
+  html:root body:has(.na-root) .site-bar .site-bar-lang .palette-btn:hover {
+    border-color: var(--rule-strong);
+  }
+  /* "Se connecter" as green text, not a filled button: the bar has no
+     background of its own any more for a pill to sit on. */
+  html:root body:has(.na-root) .site-bar .account-login {
+    margin-inline-start: 0.3rem;
+    padding: 0;
+    background: transparent;
+    color: var(--garden);
+    font-size: 0.92rem;
+  }
+  html:root body:has(.na-root) .site-bar .account-login:hover {
+    background: transparent;
+    color: var(--garden);
+    text-decoration: underline;
+  }
+}
+
+/* A small desktop or a landscape tablet: the search shrinks to its
+   magnifier and the name a little, so the three columns keep one line. */
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+  html:root body:has(.na-root) .site-bar .site-bar-inner {
+    column-gap: 1rem;
+  }
+  html:root body:has(.na-root) .site-bar .site-bar-inner .site-bar-nav a {
+    font-size: 0.9rem;
+  }
+  html:root
+    body:has(.na-root)
+    .site-bar
+    .site-bar-inner
+    .site-bar-nav
+    li
+    + li::before {
+    margin-inline: 0.45rem;
+  }
+  html:root body:has(.na-root) .site-bar .site-bar-brand .site-bar-name {
+    font-size: 1.4rem;
+  }
+  html:root body:has(.na-root) .site-bar .palette-btn[data-palette-open] {
+    min-width: 0;
+    background: transparent;
+  }
+  html:root body:has(.na-root) .site-bar .palette-btn-label,
+  html:root body:has(.na-root) .site-bar .palette-kbd {
+    display: none;
+  }
+}
