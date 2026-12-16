@@ -49,6 +49,8 @@ import {
 import { ReviewSession } from "@/components/review/ReviewSession";
 import { btn, quiet } from "@/components/review/srs-ui";
 import { DeckFace } from "@/components/review/DeckFace";
+import { CardAudio } from "@/components/review/CardAudio";
+import { useCardAudio } from "@/lib/client/use-card-audio";
 import { AppBack } from "@/components/layout/AppBack";
 import { FamilyIcon } from "@/components/ui/FamilyIcon";
 import type { PathFamily } from "@/lib/path-family";
@@ -246,6 +248,12 @@ export function Flashcards({
   }, [order, study]);
   const browseCard = deck && browse.length ? browse[Math.min(pos, browse.length - 1)] : null;
   const browseFaces = deck && browseCard ? faces(deck.cards[browseCard.idx], browseCard.rev) : null;
+  const browseFaceRef = useRef<HTMLDivElement>(null);
+  const browseAudio = useCardAudio(
+    browseFaceRef,
+    `${reviewing}:${browseCard?.idx}:${browseCard?.rev}:${flipped}`,
+    { autoplay: !reviewing && cfg.autoplay, keys: !reviewing },
+  );
 
   const go = useCallback(
     (delta: number) => {
@@ -431,8 +439,10 @@ export function Flashcards({
                 css={deck.css}
                 html={flipped ? browseFaces.back : browseFaces.front}
                 zoom={zoom}
+                faceRef={browseFaceRef}
               />
             </button>
+            <CardAudio audio={browseAudio} tr={(k, v) => t(k, v, locale)} locale={locale} keys />
 
             <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
               <button type="button" className={btn} onClick={() => go(-1)}>

@@ -216,6 +216,13 @@
     border-radius: 50%;
     background: var(--wash-2);
   }
+  .rsm-snd.live,
+  .rsm-play.live {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--fam, var(--garden)) 24%, transparent);
+  }
+  .rsm-snd.live {
+    color: var(--fam, var(--garden));
+  }
   .rsm-snd svg,
   .rsm-play svg {
     width: 1.25rem;
@@ -223,6 +230,7 @@
   }
   .rsm-face {
     width: 100%;
+    min-height: 0; /* shrinks (and scrolls) to leave the clip chips room */
     max-height: 100%;
     overflow: auto;
     font-size: 1.25rem;
@@ -238,9 +246,14 @@
     color: inherit;
     background: none;
   }
-  /* The card's own clip button is played from the round button (when it has
-     several, ReviewPhone leaves them all on the card: .has-clips). */
-  .rsm-face:not(.has-clips) .pron-btn {
+  /* The card's own clips are played from the round button and, when it has
+     several, the chips at its foot (components/review/CardAudio.tsx), which
+     carry the deck's names for them: the clips and those names (.cau-src,
+     lib/client/use-card-audio.ts) leave the card. */
+  .rsm-face .cau-src {
+    display: none;
+  }
+  .rsm-face .pron {
     position: absolute;
     width: 1px;
     height: 1px;

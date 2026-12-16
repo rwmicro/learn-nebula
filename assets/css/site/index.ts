@@ -5,6 +5,7 @@
 import "./frame.css";
 import "./lightbox.css";
 import "./pron-player.css";
+import "./card-audio.css";
 import "./theme-menu.css";
 import "./path-family.css";
 import "./site-bar.css";

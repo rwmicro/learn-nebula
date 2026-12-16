@@ -12,6 +12,8 @@ import { diff, isMatch } from "@/lib/typed-answer";
 import type { Graded, ReviewItem } from "@/lib/client/review-item";
 import { GRADE_COLOR, btn, btnGrade, quiet } from "@/components/review/srs-ui";
 import { DeckFace } from "@/components/review/DeckFace";
+import { CardAudio } from "@/components/review/CardAudio";
+import { useCardAudio } from "@/lib/client/use-card-audio";
 import { loadStore } from "@/lib/reading-progress";
 import { familyOfPrefix } from "@/lib/path-family";
 import { usePhone } from "@/lib/client/use-phone";
@@ -144,15 +146,12 @@ export function ReviewSession({
     raf(() => surfaceRef.current?.focus());
   }, [head, headKey, raf]);
 
+  // The card's clips (CardAudio under it, ReviewPhone's round button).
   // Autoplay: the first clip of the face on screen, front then back.
-  const autoplay = head?.kind === "deck" && head.autoplay;
-  useEffect(() => {
-    if (!autoplay) return;
-    const id = requestAnimationFrame(() => {
-      faceRef.current?.querySelector<HTMLButtonElement>(".pron-btn")?.click();
-    });
-    return () => cancelAnimationFrame(id);
-  }, [autoplay, headKey, revealed]);
+  const audio = useCardAudio(faceRef, `${headKey}:${revealed}:${phone && !folded}`, {
+    autoplay: head?.kind === "deck" && head.autoplay,
+    keys: true,
+  });
 
   const grade = useCallback(
     (g: Grade) => {
@@ -337,6 +336,7 @@ export function ReviewSession({
         onClose={() => setFolded(true)}
         surfaceRef={surfaceRef}
         faceRef={faceRef}
+        audio={audio}
         revealRef={revealRef}
         inputRef={inputRef}
       />
@@ -406,6 +406,7 @@ export function ReviewSession({
               faceRef={faceRef}
             />
           </div>
+          <CardAudio audio={audio} tr={tr} locale={locale} keys />
           {expected != null && (
             <div className="typed-answer mx-auto mt-4 max-w-[32rem]">
               <label className="mb-1 block text-micro font-semibold uppercase tracking-[0.08em] text-muted-warm" htmlFor="typed-answer">

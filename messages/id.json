@@ -3472,5 +3472,16 @@
     "m10": "Oktober {y}",
     "m11": "November {y}",
     "m12": "Desember {y}"
+  },
+  "cardAudio": {
+    "label": "Audio kartu",
+    "play": "Dengarkan",
+    "playAll": "Dengarkan semua",
+    "pause": "Jeda",
+    "count": "{n} rekaman",
+    "clips": "Rekaman kartu",
+    "clip": "Putar rekaman {n}",
+    "clipNamed": "Putar: {name}",
+    "rate": "Kecepatan putar: {r}"
   }
 }

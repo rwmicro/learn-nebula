@@ -5,6 +5,8 @@ import { GRADES, type Grade } from "@/lib/srs";
 import { diff } from "@/lib/typed-answer";
 import type { ReviewItem } from "@/lib/client/review-item";
 import { DeckFace } from "@/components/review/DeckFace";
+import { CardAudio } from "@/components/review/CardAudio";
+import type { CardAudio as CardAudioState } from "@/lib/client/use-card-audio";
 import { SCENES } from "@/lib/deco-art";
 import { formatInterval } from "@/components/review/ReviewSession";
 
@@ -44,6 +46,12 @@ const ICON = {
       <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />
     </>,
     1.8,
+  ),
+  pause: (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <rect x="6.5" y="5" width="4" height="14" rx="1" />
+      <rect x="13.5" y="5" width="4" height="14" rx="1" />
+    </svg>
   ),
   lang: svg(
     <>
@@ -95,6 +103,7 @@ export function PhoneSession({
   onClose,
   surfaceRef,
   faceRef,
+  audio,
   revealRef,
   inputRef,
 }: {
@@ -119,6 +128,7 @@ export function PhoneSession({
   onClose: () => void;
   surfaceRef: React.RefObject<HTMLElement | null>;
   faceRef: React.RefObject<HTMLDivElement | null>;
+  audio: CardAudioState;
   revealRef: React.RefObject<HTMLButtonElement | null>;
   inputRef: React.RefObject<HTMLInputElement | null>;
 }) {
@@ -127,16 +137,24 @@ export function PhoneSession({
   const expected = head.kind === "deck" ? head.expected : null;
   const typedMode = expected != null;
   const html = head.kind === "deck" ? (revealed && !typedMode ? head.back : head.front) : "";
-  // One clip: played from the round button. Several (a word, then the
-  // sentence, a man's and a woman's voice…): each keeps its own button on the
-  // card, where the deck labels it, and the round button is not drawn.
-  const clips = head.kind === "deck" ? (html.match(/class="pron-btn"/g) ?? []).length : 0;
-  const sound = clips === 1;
+  // The round button plays the card's clips in order (pauses, resumes).
+  // Several (a word, then the sentence, a man's and a woman's voice…): a chip
+  // each at the foot of the card, named as the deck names it.
+  const sound = audio.clips.length > 0;
   const iv = (g: Grade) => (next ? formatInterval(next[g].iv, locale, tr) : "");
   const swipeGrade: Grade | null = dx > 20 ? "good" : dx < -20 ? "again" : null;
   const armed = Math.abs(dx) >= SWIPE;
 
-  const play = () => faceRef.current?.querySelector<HTMLButtonElement>(".pron-btn")?.click();
+  const soundButton = (cls: string) => (
+    <button
+      type="button"
+      className={`${cls}${audio.playing ? " live" : ""}`}
+      onClick={audio.toggle}
+      aria-label={tr(audio.playing ? "cardAudio.pause" : "rs.listen")}
+    >
+      {audio.playing ? ICON.pause : ICON.sound}
+    </button>
+  );
 
   const onTouchStart = (e: React.TouchEvent) => {
     const t0 = e.touches[0];
@@ -213,16 +231,13 @@ export function PhoneSession({
         <section ref={surfaceRef} tabIndex={-1} className="rsm-ask" aria-label={source}>
           <p className="rsm-kicker">{tr(family === "langues" ? "rs.translate" : "rs.answer")}</p>
           <div className="rsm-prompt">
-            {sound && (
-              <button type="button" className="rsm-play" onClick={play} aria-label={tr("rs.listen")}>
-                {ICON.sound}
-              </button>
-            )}
+            {sound && soundButton("rsm-play")}
             {/* Focusable: a long card scrolls inside it, and the keyboard must reach it. */}
-            <div className={`rsm-face${clips > 1 ? " has-clips" : ""}`} tabIndex={0}>
+            <div className="rsm-face" tabIndex={0}>
               <DeckFace slug={head.slug} css={head.css} html={head.front} zoom={zoom} faceRef={faceRef} />
             </div>
           </div>
+          <CardAudio audio={audio} tr={tr} locale={locale} chipsOnly />
         </section>
         <label className="sr-only" htmlFor="rsm-typed">
           {tr("flashcards.typeLabel")}
@@ -322,18 +337,14 @@ export function PhoneSession({
           <span className="rsm-tag">
             {head.kind === "note" ? tr("rs.question") : tr(revealed ? "rs.back" : "rs.front")}
           </span>
-          {sound && (
-            <button type="button" className="rsm-snd" onClick={play} aria-label={tr("rs.listen")}>
-              {ICON.sound}
-            </button>
-          )}
+          {sound && soundButton("rsm-snd")}
           {swipeGrade && (
             <span className={`rsm-stamp ${swipeGrade}`} style={{ opacity: Math.min(1, Math.abs(dx) / SWIPE) }}>
               {tr(`flashcards.${swipeGrade}`)} · {iv(swipeGrade)}
             </span>
           )}
           {/* Focusable: a long card scrolls inside it, and the keyboard must reach it. */}
-          <div className={`rsm-face${clips > 1 ? " has-clips" : ""}`} tabIndex={0}>
+          <div className="rsm-face" tabIndex={0}>
             {head.kind === "deck" ? (
               <DeckFace slug={head.slug} css={head.css} html={html} zoom={zoom} faceRef={faceRef} />
             ) : (
@@ -351,6 +362,7 @@ export function PhoneSession({
               </>
             )}
           </div>
+          <CardAudio audio={audio} tr={tr} locale={locale} chipsOnly />
         </section>
       </div>
       <p className="rsm-hint">{hint}</p>

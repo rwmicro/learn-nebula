@@ -204,6 +204,14 @@ image tag in `ci.yml` together with `@playwright/test`.
   nothing leaves the browser) and draws both waveforms. Playback goes through
   Web Audio, not a `blob:` URL, so no CSP `media-src` change is needed; the
   server's `Permissions-Policy` allows `microphone=(self)`.
+- **Card audio** (`components/review/CardAudio.tsx`, `lib/client/use-card-audio.ts`,
+  pure rules in `lib/card-audio.ts`, CSS `assets/css/site/card-audio.css`): under
+  an Anki card with `[sound:]` clips (the `.pron-btn`s of `build-anki.mjs`), a
+  player that plays them all in order (R), a chip per clip named by the deck's
+  short text beside it, and the speed (1×/0.75×/0.5×, `gk-card-audio-rate`).
+  Its own `<audio>`; a click on a card button stops it. On a phone the round
+  button plays all and the chips replace the card's clips (`.cau-src`).
+  Deck CSS `url()`s (fonts) are rewritten to `/anki/<slug>/` (`rewriteCssUrls`).
 - **Écouter** (read aloud): `public/js/audio.js` (in the note bundle) only
   shows the button and fetches `read-aloud.bundle.js` (`public/js/read-aloud.js`)
   on the first hover/tap. The note is cut into passages, one language each
