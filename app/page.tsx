@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { preload } from "react-dom";
 import { getAllPosts, getDisciplines, getIndexDoc, getLanguageScopes, getPost, getReadingPaths, getRecentNotes, getWikiLinkEdges, INDEX_NOTE } from "@/lib/node/content";
 import { HomeMore } from "@/components/home/HomeMore";
 import { PARTNER_DATA, PARTNER_LANGS, VAULT_FOLDER } from "@/lib/partner-scenes";
@@ -221,6 +222,10 @@ export default async function HomePage() {
   const startBoard =
     '<img class="chess-card-board" src="/chess-start.svg" width="240" height="240" alt="" decoding="async" loading="lazy">';
   const chess = { startBoard, levels: LEVELS.map((l) => ({ id: l.id, elo: l.elo })) };
+  // /home-data.json is what the home waits on before it shows the path in
+  // progress: fetched from <head> rather than once React has hydrated, it is
+  // there by then (the hooks' fetch() takes the preloaded response).
+  preload(`/home-data.json?v=${homeDataVersion()}`, { as: "fetch", crossOrigin: "anonymous" });
   const desk = await deskData();
   const words = wordsOfDay();
   return (

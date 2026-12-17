@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { t, disciplineKey, levelNameIn, pathName } from "@/lib/i18n";
 import { useLocale } from "@/lib/client/use-locale";
 import { useHomeDataState, useReadingStore } from "@/components/home/HomeContent";
@@ -17,6 +17,7 @@ import { HomeChess, type HomeChessData } from "@/components/home/HomeChess";
 import { HomeTalk, type HomeTalkLang } from "@/components/home/HomeTalk";
 import { HomeWord, type HomeWordLang } from "@/components/home/HomeWord";
 import { srcSet, ERAGNY_SIZES } from "@/lib/responsive-image";
+import { RESUME_KEY, type ResumeSnap } from "@/lib/home-resume";
 
 // The home as an app dashboard, on phones only (app.css hides it from 640px,
 // and hides there the masthead it replaces). From the top: the date and a
@@ -355,6 +356,42 @@ export function HomeDashboard({
   // the note last opened.
   const resumeCard = me?.regular ? resume : null;
   const glance = me && !me.fresh && !me.regular ? lastOpened(data, store) : null;
+
+  // Keep what the card says, for the next launch's first paint
+  // (lib/home-resume.ts); forget it once the home knows there is none.
+  const cardRef = useRef<HTMLElement>(null);
+  const keep = resumeCard
+    ? {
+        slug: resumeCard.slug,
+        k: tr("dash.stepOf", { path: shortName(resumeCard.path), n: resumeCard.step, total: resumeCard.total }),
+        t: resumeCard.title,
+        lt: tr("dash.minLeft", { m: "{m}" }),
+        cta: tr("dash.resumeCta"),
+        m: resumeCard.path.notes[resumeCard.step - 1]?.[2] ?? resumeCard.left,
+        read: resumeCard.read,
+        total: resumeCard.total,
+        art: `${art.src}.webp`,
+        focus: art.focus,
+      }
+    : null;
+  const keepKey = keep && JSON.stringify(keep);
+  useEffect(() => {
+    if (!dataDone || !me) return;
+    try {
+      if (!keepKey) {
+        localStorage.removeItem(RESUME_KEY);
+        return;
+      }
+      let at = 0;
+      for (const e of Object.values(store)) at = Math.max(at, e.t ?? 0, e.r ?? 0);
+      const cs = cardRef.current && getComputedStyle(cardRef.current);
+      const fam = (p: string) => cs?.getPropertyValue(p).trim() || undefined;
+      const snap: ResumeSnap = { v: 1, lang: locale, at, ...JSON.parse(keepKey), h: fam("--fam-h"), s: fam("--fam-s"), tl: fam("--fam-text-l") };
+      localStorage.setItem(RESUME_KEY, JSON.stringify(snap));
+    } catch {
+      /* storage blocked or full: the next launch shows the grey card */
+    }
+  }, [dataDone, me, keepKey, store, locale]);
   const dayOn = (d: string) => !!me?.days[d] && (me.days[d].r > 0 || me.days[d].c > 0);
   const weekCount = week.filter(dayOn).length;
   const cap = (x: string) => x.charAt(0).toLocaleUpperCase(LOCALE_TAG[locale] ?? "fr-FR") + x.slice(1);
@@ -400,19 +437,30 @@ export function HomeDashboard({
             </picture>
             <small>{tr("dash.credit")}</small>
           </div>
-          <div className="dash-next">
+          {/* Filled from the card kept last time when <html> has
+              data-resume (lib/home-resume.ts, phone/home.css), else grey. */}
+          <div className="dash-next" data-family="">
             <div className="dash-next-top">
               <span className="dash-next-art" />
               <span className="dash-next-tx">
+                <small />
+                <b />
                 <i />
                 <i />
               </span>
             </div>
             <div className="dash-progress">
-              <span className="dash-line" />
+              <span className="dash-line">
+                <i />
+              </span>
+              <span className="dash-wait-left" />
             </div>
-            <span className="dash-go" />
+            <span className="dash-go">
+              <Play />
+              <span className="dash-wait-cta" />
+            </span>
           </div>
+          <div className="dash-quiet" />
         </div>
       )}
 
@@ -428,7 +476,7 @@ export function HomeDashboard({
             </picture>
             <small>{tr("dash.credit")}</small>
           </div>
-          <section className="dash-next" data-family={resumeCard.path.family ?? undefined} aria-label={tr("dash.today")}>
+          <section ref={cardRef} className="dash-next" data-family={resumeCard.path.family ?? undefined} aria-label={tr("dash.today")}>
             <a className="dash-next-top" href={`/posts/${resumeCard.slug}/#reprendre`} tabIndex={-1}>
               <picture className="dash-next-art">
                 <source type="image/avif" srcSet={srcSet(art.src, "avif")} sizes="64px" />

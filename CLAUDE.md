@@ -415,6 +415,12 @@ image tag in `ci.yml` together with `@playwright/test`.
   the screen's), in a band fixed to the top of the screen as tall as the gap:
   iOS never paints what lies above the document. `?tulipe=debug` shows what
   the browser reports during the gesture; nothing elsewhere.
+- **Home at launch** (no "first visit" flash, no wait): the `<head>` bootstrap
+  marks `<html data-returning>` from localStorage (`lib/returning.ts`) and, for
+  a regular, draws the phone's "Reprendre" card kept from last time
+  (`lib/home-resume.ts`, key `gkHomeResume`) through CSS custom properties on
+  `<html>` into `.dash-wait` (phone/home.css), so nothing in the React tree
+  changes before hydration. `/home-data.json` is preloaded from `app/page.tsx`.
 - **`/api/search`**: embedding-only nearest notes for the palette's "Proches
   par le sens" group (`server/routes/search.ts`, needs RAG).
 - **Parler** (`/parler/`, `components/play/LanguagePartner.tsx`, CSS

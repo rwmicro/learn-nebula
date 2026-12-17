@@ -13,6 +13,7 @@ import { detectLocale, isAutomatedBrowser } from "@/lib/locale-detect";
 import { returningReader } from "@/lib/returning";
 import { STORAGE_KEY as READING_KEY } from "@/lib/reading-progress";
 import { ACTIVITY_KEY } from "@/lib/personal";
+import { RESUME_KEY, resumeVars } from "@/lib/home-resume";
 import { jsAsset } from "@/lib/node/js-assets";
 import { splashImages } from "@/lib/splash";
 import { getLanguageScopes } from "@/lib/node/content";
@@ -89,8 +90,10 @@ const THEME_BOOTSTRAP = `try{var t=localStorage.getItem("theme"),r=document.docu
 // once React has hydrated, so a returning reader (the installed app's launch
 // most of all) used to see the welcome card, then their path in progress.
 // Marked here before the first paint (lib/returning.ts), the home holds back
-// what depends on it until it knows (HomeDashboard, HomeDesk).
-const RETURNING_BOOTSTRAP = `try{if(location.pathname==="/"){var m=(${returningReader.toString()})(localStorage.getItem(${JSON.stringify(READING_KEY)}),localStorage.getItem(${JSON.stringify(ACTIVITY_KEY)}));if(m)document.documentElement.setAttribute("data-returning",m)}}catch(e){}`;
+// what depends on it until it knows (HomeDashboard, HomeDesk). For a regular,
+// the phone's "Reprendre" card kept from last time (lib/home-resume.ts) is
+// drawn at once from CSS custom properties, before React has run.
+const RETURNING_BOOTSTRAP = `try{if(location.pathname==="/"){var L=localStorage,R=L.getItem(${JSON.stringify(READING_KEY)}),m=(${returningReader.toString()})(R,L.getItem(${JSON.stringify(ACTIVITY_KEY)})),h=document.documentElement;if(m)h.setAttribute("data-returning",m);if(m==="regular"){var v=(${resumeVars.toString()})(L.getItem(${JSON.stringify(RESUME_KEY)}),R,L.getItem("locale")||${JSON.stringify(DEFAULT_LOCALE)});if(v){for(var k in v)h.style.setProperty(k,v[k]);h.setAttribute("data-resume","")}}}}catch(e){}`;
 
 // Cross-document view transitions (palette.css opts in with @view-transition):
 // a note title clicked in a list (home, /themes/, /parcours/) morphs into the
