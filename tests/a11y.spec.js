@@ -105,6 +105,13 @@ test.describe("Accessibility (axe · WCAG 2.1 A/AA)", () => {
     test.skip(!fixed.length, "no overridden deck built");
     for (const d of fixed) {
       await page.goto(`/cartes/${d.slug}/`);
+      // A phone opens on the deck page, the session one tap away.
+      await page.waitForSelector(".card, .rsm-resume");
+      const start = page.locator(".rsm-resume");
+      if (await start.isVisible()) {
+        await audit(page);
+        await start.click();
+      }
       await page.waitForSelector(".card");
       await audit(page);
       // Back of the card as well: flip and audit again.

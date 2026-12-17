@@ -149,7 +149,14 @@ test.describe("Hover previews", () => {
     }
     test.skip(!found, "no note-to-note link in the sampled notes");
 
-    await found.scrollIntoViewIfNeeded();
+    // Mid-screen at once, not just "in view": a link at the bottom edge sits
+    // under the reading bar (note-dock), so hover() has to scroll, and the
+    // page scrolls smoothly (site/frame.css): the link was still moving when
+    // the pointer landed, slid out from under it, and the mouseout cancelled
+    // the preview before it opened.
+    await found.evaluate((el) =>
+      el.scrollIntoView({ block: "center", behavior: "instant" }),
+    );
     await found.hover();
     const card = page.locator(".note-popover");
     await expect(card).toBeVisible({ timeout: 5000 });

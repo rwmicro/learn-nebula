@@ -104,34 +104,33 @@
 }
 .cau-chip {
   --p: 0;
-  position: relative;
+  --fill: color-mix(in srgb, var(--cau-ink) 20%, var(--wash-2));
   display: inline-flex;
   align-items: center;
   gap: 0.3125rem;
   min-height: 2.125rem;
   padding: 0 0.8125rem 0 0.5625rem;
-  overflow: hidden;
   border: 1px solid var(--rule);
   border-radius: 999px;
-  background: var(--wash-2);
+  /* The chip fills from its start as its clip plays: a gradient in its own
+     background, so the fill keeps the chip's rounded ends (a pseudo-element
+     under overflow: hidden spilled out of them in iOS Safari). */
+  background: linear-gradient(
+    to right,
+    var(--fill) calc(var(--p) * 100%),
+    var(--wash-2) calc(var(--p) * 100%)
+  );
+  background-clip: padding-box;
   font: 500 0.875rem var(--font-ui);
   color: var(--ink);
   cursor: pointer;
-  isolation: isolate;
 }
-/* The chip fills from its start as its clip plays. */
-.cau-chip::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: color-mix(in srgb, var(--cau-ink) 20%, transparent);
-  transform: scaleX(var(--p));
-  transform-origin: left;
-  transition: transform 0.25s linear;
-}
-.cau-chip:dir(rtl)::before {
-  transform-origin: right;
+.cau-chip:dir(rtl) {
+  background: linear-gradient(
+    to left,
+    var(--fill) calc(var(--p) * 100%),
+    var(--wash-2) calc(var(--p) * 100%)
+  );
 }
 .cau-chip:hover {
   border-color: var(--cau-ink);
@@ -195,8 +194,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .cau-main,
-  .cau-line i,
-  .cau-chip::before {
+  .cau-line i {
     transition: none;
   }
 }

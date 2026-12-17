@@ -1481,6 +1481,7 @@
   "rs": {
     "close": "Cerrar la sesión",
     "resume": "Reanudar la sesión",
+    "start": "Empezar la sesión",
     "front": "Anverso",
     "back": "Reverso",
     "question": "Pregunta",
