@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { preload } from "react-dom";
 import { getAllPosts, getDisciplines, getIndexDoc, getLanguageScopes, getPost, getReadingPaths, getRecentNotes, getWikiLinkEdges, INDEX_NOTE } from "@/lib/node/content";
 import { HomeMore } from "@/components/home/HomeMore";
 import { PARTNER_DATA, PARTNER_LANGS, VAULT_FOLDER } from "@/lib/partner-scenes";
@@ -6,15 +7,15 @@ import { homeDataVersion, homeTreeShell } from "@/lib/node/home-data";
 import { t } from "@/lib/i18n";
 import { pageMetadata } from "@/lib/node/seo";
 import { SITE_TITLE } from "@/lib/site";
+import { HomeContentByWidth, HomeDashboardByWidth, HomeDeskByWidth } from "@/components/home/ByWidth";
 import { JsonLd } from "@/components/layout/JsonLd";
 import { graph, personJsonLd, websiteJsonLd } from "@/lib/jsonld";
 import Header from "@/components/layout/Header";
-import { HomeContent } from "@/components/home/HomeContent";
 import { RecentNotes } from "@/components/home/RecentNotes";
 import { Graphiques } from "@/components/explore/Graphiques";
 import { getGraphiques } from "@/lib/node/graphiques";
 import { namedLevels } from "@/components/paths/Parcours";
-import { HomeDashboard, type DashDayNote, type DashPath, type DashRecent } from "@/components/home/HomeDashboard";
+import { type DashDayNote, type DashPath, type DashRecent } from "@/components/home/HomeDashboard";
 import type { HomeWordLang } from "@/components/home/HomeWord";
 import { extractPlain } from "@/lib/node/markdown";
 import { openingParagraph, vocabFromMarkdown } from "@/lib/home-picks";
@@ -22,7 +23,7 @@ import { resolveVaultAsset } from "@/lib/node/vault-assets";
 import { readingMinutes } from "@/lib/node/path-extras";
 import { familyOfPrefix, pathFamily } from "@/lib/path-family";
 import { LEVELS } from "@/lib/chess-play";
-import { HomeDesk, type DeskChart, type DeskDomain } from "@/components/home/HomeDesk";
+import { type DeskChart, type DeskDomain } from "@/components/home/HomeDesk";
 import { enrichWidget } from "@/lib/node/widget-data";
 import { areaChartSvg } from "@/lib/home-chart";
 import "@/assets/css/graphiques.css";
@@ -221,12 +222,18 @@ export default async function HomePage() {
   const startBoard =
     '<img class="chess-card-board" src="/chess-start.svg" width="240" height="240" alt="" decoding="async" loading="lazy">';
   const chess = { startBoard, levels: LEVELS.map((l) => ({ id: l.id, elo: l.elo })) };
+  // /home-data.json is what the home waits on before it shows the path in
+  // progress: fetched from <head> rather than once React has hydrated, it is
+  // there by then (the hooks' fetch() takes the preloaded response).
+  preload(`/home-data.json?v=${homeDataVersion()}`, { as: "fetch", crossOrigin: "anonymous" });
   const desk = await deskData();
   const words = wordsOfDay();
   return (
     <>
       <Header doc={doc} />
-      <HomeDashboard
+      {/* Each layout is hydrated only on the widths that show it
+          (components/home/ByWidth.tsx). */}
+      <HomeDashboardByWidth
         dataVersion={homeDataVersion()}
         recent={dash.recent}
         paths={dash.paths}
@@ -263,7 +270,7 @@ export default async function HomePage() {
       <main id="main" className={`home-main ${newsreader.variable}`}>
         {/* The desktop home (from 1024px, home-desk.css), in place of what
             follows, which tablets keep. */}
-        <HomeDesk
+        <HomeDeskByWidth
           dataVersion={homeDataVersion()}
           recent={dash.recent}
           paths={dash.paths}
@@ -281,7 +288,7 @@ export default async function HomePage() {
         {/* The full tree and the folder-graph preview
             arrive as /home-data.json (lib/node/home-data.ts); the shell covers the
             first paint. */}
-        <HomeContent
+        <HomeContentByWidth
           shell={homeTreeShell()}
           dataVersion={homeDataVersion()}
           hasPaths={getReadingPaths().length > 0}

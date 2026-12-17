@@ -133,6 +133,60 @@
 .dash .dash-wait .dash-go {
   background: var(--wash-2);
 }
+.dash-wait .dash-next-tx small,
+.dash-wait .dash-next-tx b,
+.dash-wait .dash-line i,
+.dash-wait-left,
+.dash-wait .dash-go > * {
+  display: none;
+}
+.dash-wait .dash-quiet {
+  height: 1.25rem;
+}
+
+/* The card kept from last time (lib/home-resume.ts): <html> carries what it
+   said as custom properties, drawn here until React's own card takes over. */
+:root[data-resume] .dash-wait .dash-next {
+  --fam-h: var(--gk-r-h);
+  --fam-s: var(--gk-r-s);
+  --fam-text-l: var(--gk-r-tl);
+}
+:root[data-resume] .dash-wait .dash-next-tx i {
+  display: none;
+}
+:root[data-resume] .dash-wait .dash-progress {
+  min-height: 0;
+}
+:root[data-resume] .dash-wait .dash-next-tx small,
+:root[data-resume] .dash-wait .dash-next-tx b,
+:root[data-resume] .dash-wait .dash-line i,
+:root[data-resume] .dash-wait-left {
+  display: block;
+}
+:root[data-resume] .dash-wait .dash-next-tx small::before {
+  content: var(--gk-r-k);
+}
+:root[data-resume] .dash-wait .dash-next-tx b::before {
+  content: var(--gk-r-t);
+}
+:root[data-resume] .dash-wait-left::before {
+  content: var(--gk-r-left);
+}
+:root[data-resume] .dash-wait .dash-line i {
+  width: var(--gk-r-line);
+}
+:root[data-resume] .dash-wait .dash-next-art {
+  background: var(--gk-r-art) var(--gk-r-focus, 50% 50%) / cover no-repeat #2a2722;
+}
+:root[data-resume] .dash .dash-wait .dash-go {
+  background: var(--btn-bg);
+}
+:root[data-resume] .dash-wait .dash-go > * {
+  display: block;
+}
+:root[data-resume] .dash-wait-cta::before {
+  content: var(--gk-r-cta);
+}
 
 /* The welcome card (first and second visits): the painting, the quote,
    the ways in. */
