@@ -68,6 +68,7 @@ export function ReviewSession({
   doneNote,
   families,
   doneActions,
+  startFolded = false,
 }: {
   queue: ReviewItem[];
   setQueue: (q: ReviewItem[]) => void;
@@ -88,6 +89,9 @@ export function ReviewSession({
   /** Links under the "nothing left" heading when the session had nothing to
    *  show at all (components/home/EmptyActions.tsx). */
   doneActions?: React.ReactNode;
+  /** On a phone, open on the page with a start button rather than straight
+   *  into the full-screen session (the deck page, whose settings come first). */
+  startFolded?: boolean;
 }) {
   const locale = useLocale();
   const tr = (k: string, vars?: Record<string, string | number>) => t(k, vars, locale);
@@ -110,9 +114,10 @@ export function ReviewSession({
   const doneRef = useRef<HTMLHeadingElement>(null);
   const expected = head?.kind === "deck" ? head.expected : null;
   // Phones get the full-screen session (components/review/ReviewPhone.tsx); its
-  // close button folds it away until "Reprendre".
+  // close button folds it away until "Reprendre" ("Commencer" before the
+  // first card, where `startFolded` opens it).
   const phone = usePhone();
-  const [folded, setFolded] = useState(false);
+  const [folded, setFolded] = useState(startFolded);
   // Right answers in a row this session (shown over typed answers), and
   // whether the last one broke a run.
   const [run, setRun] = useState({ n: 0, lost: false });
@@ -240,7 +245,7 @@ export function ReviewSession({
     return (
       <p className="rsm-resume-row">
         <button type="button" className="rsm-resume" onClick={() => setFolded(false)}>
-          {tr("rs.resume")}
+          {tr(tally.n ? "rs.resume" : "rs.start")}
           <span>
             {tally.n} / {tally.n + queue.length}
           </span>

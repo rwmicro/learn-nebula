@@ -1481,6 +1481,7 @@
   "rs": {
     "close": "Close the session",
     "resume": "Resume the session",
+    "start": "Start the session",
     "front": "Front",
     "back": "Back",
     "question": "Question",

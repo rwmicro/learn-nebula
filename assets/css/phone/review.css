@@ -155,8 +155,10 @@
   }
 
   /* The card on its stack. */
+  /* The card takes all the height the screen has left: a long card (a
+     sentence, a portrait, four clips) shows whole instead of scrolling. */
   .rsm-stack {
-    flex: 0 1 27.5rem;
+    flex: 1 1 27.5rem;
     position: relative;
     min-height: 12rem;
     margin: 0.75rem 1.25rem 0;
@@ -240,6 +242,14 @@
     outline: 2px solid var(--garden);
     outline-offset: 4px;
     border-radius: var(--radius-sm);
+  }
+  /* A picture never takes the whole card: the text around it stays in view. */
+  .rsm-face img {
+    max-width: 100%;
+    max-height: 38dvh;
+    width: auto;
+    height: auto;
+    object-fit: contain;
   }
   .rsm-face .card {
     font: inherit;

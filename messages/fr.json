@@ -1481,6 +1481,7 @@
   "rs": {
     "close": "Fermer la séance",
     "resume": "Reprendre la séance",
+    "start": "Commencer la séance",
     "front": "Recto",
     "back": "Verso",
     "question": "Question",

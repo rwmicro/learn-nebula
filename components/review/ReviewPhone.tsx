@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { GRADES, type Grade } from "@/lib/srs";
 import { diff } from "@/lib/typed-answer";
 import type { ReviewItem } from "@/lib/client/review-item";
@@ -31,6 +31,37 @@ export interface SessionEnd {
 }
 
 const SWIPE = 90;
+
+// Below this the text gets too small to read: a longer card scrolls.
+const MIN_FIT = 0.62;
+
+/**
+ * How much to shrink a card so it shows whole in the room the screen leaves
+ * it (1: it fits). Measured at full size each time the card, its side or the
+ * deck's size changes, and again when one of its pictures has loaded.
+ */
+function useFit(box: React.RefObject<HTMLElement | null>, key: string): number {
+  const [fit, setFit] = useState({ key, f: 1 });
+  const [loads, setLoads] = useState(0);
+  const f = fit.key === key ? fit.f : 1;
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el || f !== 1) return;
+    if (el.scrollHeight - el.clientHeight > 2)
+      setFit({ key, f: Math.max(MIN_FIT, (0.97 * el.clientHeight) / el.scrollHeight) });
+    else if (fit.key !== key) setFit({ key, f: 1 });
+  }, [box, key, f, fit.key, loads]);
+  useEffect(() => {
+    const imgs = [...(box.current?.querySelectorAll("img") ?? [])].filter((i) => !i.complete);
+    const again = () => {
+      setFit({ key, f: 1 });
+      setLoads((n) => n + 1);
+    };
+    imgs.forEach((i) => i.addEventListener("load", again, { once: true }));
+    return () => imgs.forEach((i) => i.removeEventListener("load", again));
+  }, [box, key]);
+  return f;
+}
 
 const svg = (d: React.ReactNode, w = 2) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -133,10 +164,13 @@ export function PhoneSession({
   inputRef: React.RefObject<HTMLInputElement | null>;
 }) {
   const [dx, setDx] = useState(0);
+  const fitBox = useRef<HTMLDivElement>(null);
   const start = useRef<{ x: number; y: number; on: boolean } | null>(null);
   const expected = head.kind === "deck" ? head.expected : null;
   const typedMode = expected != null;
   const html = head.kind === "deck" ? (revealed && !typedMode ? head.back : head.front) : "";
+  // A long card (a sentence and its notes, a portrait) shrinks to show whole.
+  const fit = useFit(fitBox, `${zoom}:${typedMode ? "" : html}`);
   // The round button plays the card's clips in order (pauses, resumes).
   // Several (a word, then the sentence, a man's and a woman's voice…): a chip
   // each at the foot of the card, named as the deck names it.
@@ -344,9 +378,9 @@ export function PhoneSession({
             </span>
           )}
           {/* Focusable: a long card scrolls inside it, and the keyboard must reach it. */}
-          <div className="rsm-face" tabIndex={0}>
+          <div ref={fitBox} className="rsm-face" tabIndex={0}>
             {head.kind === "deck" ? (
-              <DeckFace slug={head.slug} css={head.css} html={html} zoom={zoom} faceRef={faceRef} />
+              <DeckFace slug={head.slug} css={head.css} html={html} zoom={zoom * fit} faceRef={faceRef} />
             ) : (
               <>
                 <div className="rsm-q" dangerouslySetInnerHTML={{ __html: head.item.q }} />
