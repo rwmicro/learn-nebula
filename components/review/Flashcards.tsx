@@ -415,6 +415,7 @@ export function Flashcards({
         <p className="italic text-muted-warm">{tr("empty")}</p>
       ) : reviewing ? (
         <ReviewSession
+          startFolded
           queue={queue}
           setQueue={setQueue}
           onGrade={onGrade}
