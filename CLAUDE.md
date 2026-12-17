@@ -421,6 +421,10 @@ image tag in `ci.yml` together with `@playwright/test`.
   (`lib/home-resume.ts`, key `gkHomeResume`) through CSS custom properties on
   `<html>` into `.dash-wait` (phone/home.css), so nothing in the React tree
   changes before hydration. `/home-data.json` is preloaded from `app/page.tsx`.
+  Each layout (phone dashboard, desktop almanac, tablet tree) is hydrated only
+  at the widths that show it (`components/home/ByWidth.tsx`: elsewhere an empty
+  `<section dangerouslySetInnerHTML>` adopts the server HTML untouched). Not a
+  Suspense + lazy: Fizz outlines a boundary that large to the end of the HTML.
 - **`/api/search`**: embedding-only nearest notes for the palette's "Proches
   par le sens" group (`server/routes/search.ts`, needs RAG).
 - **Parler** (`/parler/`, `components/play/LanguagePartner.tsx`, CSS
