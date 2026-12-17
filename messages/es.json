@@ -1362,7 +1362,6 @@
     "wordPlay": "Escuchar"
   },
   "noteApp": {
-    "back": "Volver",
     "display": "Visualización",
     "share": "Compartir",
     "sectionsAria": "Secciones de la nota",
@@ -1385,7 +1384,6 @@
     "translate": "Traducir",
     "later": "Leer más tarde",
     "ask": "Preguntar al jardín",
-    "step": "paso {n}",
     "copied": "Enlace copiado",
     "intro": "Introducción",
     "inbound": "{n} notas llevan aquí",
@@ -1394,7 +1392,11 @@
     "tocMeta": "{n} de {total} · {m} min",
     "tocMetaTotal": "{total} partes · {m} min",
     "theme_paper": "Papel",
-    "theme_black": "Negro"
+    "theme_black": "Negro",
+    "backTo": "Volver a {name}",
+    "sections": "{n} secciones",
+    "stepOf": "Paso {n} de {total}",
+    "sectionOf": "Sección {n} de {total}"
   },
   "settings": {
     "title": "Ajustes",

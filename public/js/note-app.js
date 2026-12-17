@@ -26,22 +26,8 @@ import { scrollMotion } from "../../lib/client/scroll-motion";
   }
 
   // --- back ------------------------------------------------------------------
-  // Back to the previous page when there is one on this site; otherwise up to
-  // the path or discipline (the link's own href).
-  $$("[data-na-back]", root).forEach((a) =>
-    a.addEventListener("click", (e) => {
-      let same = false;
-      try {
-        same = !!document.referrer && new URL(document.referrer).origin === location.origin;
-      } catch {
-        /* no referrer */
-      }
-      if (same && history.length > 1) {
-        e.preventDefault();
-        history.back();
-      }
-    }),
-  );
+  // "‹ Architecture logicielle" is a plain link to the place it names (it
+  // used to go back in history when it could, which its bare "‹" never said).
 
   // --- sections: pill + dots -------------------------------------------------
   const secnav = $(".na-secnav", root);
@@ -97,10 +83,11 @@ import { scrollMotion } from "../../lib/client/scroll-motion";
     root.classList.toggle("na-scrolled", y > 8);
     if (cur === current) return;
     current = cur;
-    if (label) {
-      label.textContent = cur < 0 ? title : `${cur + 1} · ${headText(heads[cur])}`;
-    }
-    if (count) count.textContent = cur < 0 || heads.length < 2 ? "" : `${cur + 1}/${heads.length}`;
+    // Above the first section the pill is only "‹ <where it goes>"; in the
+    // text it becomes "‹" + the section being read, "Section 2 sur 6" under it.
+    root.classList.toggle("na-in-text", cur >= 0);
+    if (label) label.textContent = cur < 0 ? title : headText(heads[cur]);
+    if (count) count.textContent = cur < 0 ? "" : tt("noteApp.sectionOf", { n: cur + 1, total: heads.length });
     dots.forEach((d, i) => {
       d.className = i < cur ? "done" : i === cur ? "on" : "";
     });
@@ -179,7 +166,8 @@ import { scrollMotion } from "../../lib/client/scroll-motion";
           : tt("noteApp.tocMetaTotal", { total: heads.length, m });
     }
   }
-  $$("[data-na-toc]", root).forEach((b) =>
+  // Also "6 sections" under the title.
+  [...$$("[data-na-toc]", root), ...$$("[data-na-toc]", main)].forEach((b) =>
     b.addEventListener("click", (e) => {
       if (tocSheet && heads.length) {
         e.stopPropagation();
@@ -193,20 +181,14 @@ import { scrollMotion } from "../../lib/client/scroll-motion";
       proxy($(".aside-toggle"), e);
     }),
   );
-  // "étape 7" in the crumbs opens the list of the path's steps.
-  const step = $(".na-crumbs .na-step", main);
+  // The step card under the title opens the list of the path's steps.
   const stepOpen = $(".path-step-open");
-  if (step && stepOpen) {
-    step.setAttribute("role", "button");
-    step.tabIndex = 0;
-    step.addEventListener("click", (e) => proxy(stepOpen, e));
-    step.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        proxy(stepOpen, e);
-      }
+  const card = $("[data-na-path]", main);
+  if (card && stepOpen)
+    card.addEventListener("click", (e) => {
+      e.preventDefault();
+      proxy(stepOpen, e);
     });
-  }
 
   // --- lesson ----------------------------------------------------------------
   const lessonBtn = $("[data-na-lesson]", root);

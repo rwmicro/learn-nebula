@@ -1362,7 +1362,6 @@
     "wordPlay": "استمع"
   },
   "noteApp": {
-    "back": "رجوع",
     "display": "العرض",
     "share": "مشاركة",
     "sectionsAria": "أقسام الملاحظة",
@@ -1385,7 +1384,6 @@
     "translate": "ترجمة",
     "later": "للقراءة لاحقًا",
     "ask": "اسأل الحديقة",
-    "step": "الخطوة {n}",
     "copied": "تم نسخ الرابط",
     "intro": "مقدمة",
     "inbound": "{n} ملاحظات تقود إلى هنا",
@@ -1394,7 +1392,11 @@
     "tocMeta": "{n} من {total} · {m} د",
     "tocMetaTotal": "{total} أقسام · {m} د",
     "theme_paper": "ورقي",
-    "theme_black": "أسود"
+    "theme_black": "أسود",
+    "backTo": "العودة إلى {name}",
+    "sections": "{n} أقسام",
+    "stepOf": "الخطوة {n} من {total}",
+    "sectionOf": "القسم {n} من {total}"
   },
   "settings": {
     "title": "الإعدادات",

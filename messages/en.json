@@ -1362,7 +1362,6 @@
     "wordPlay": "Listen"
   },
   "noteApp": {
-    "back": "Back",
     "display": "Display",
     "share": "Share",
     "sectionsAria": "Note sections",
@@ -1385,7 +1384,6 @@
     "translate": "Translate",
     "later": "Read later",
     "ask": "Ask the garden",
-    "step": "step {n}",
     "copied": "Link copied",
     "intro": "Introduction",
     "inbound": "{n} notes lead here",
@@ -1394,7 +1392,11 @@
     "tocMeta": "{n} of {total} · {m} min",
     "tocMetaTotal": "{total} parts · {m} min",
     "theme_paper": "Paper",
-    "theme_black": "Black"
+    "theme_black": "Black",
+    "backTo": "Back to {name}",
+    "sections": "{n} sections",
+    "stepOf": "Step {n} of {total}",
+    "sectionOf": "Section {n} of {total}"
   },
   "settings": {
     "title": "Settings",
