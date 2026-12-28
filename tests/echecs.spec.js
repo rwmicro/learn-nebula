@@ -2,7 +2,7 @@
 // a win, a loss and the way back to the final position. The games are picked
 // up from a saved game one move before the end (the "#reprendre" link of the
 // home's chess card), so each test plays a single move, or lets Stockfish
-// play it.
+// play it. Then the training tab and the playable cards of a review.
 import { test, expect } from "@playwright/test";
 
 const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
@@ -64,5 +64,74 @@ test.describe("Échecs: the end of a game", () => {
       "data-phase",
       "play",
     );
+  });
+});
+
+/** The reader's moves of today's problem number `i`, read from its file. */
+async function lineOf(page, i) {
+  await expect(page.locator(".chess-problem")).toBeVisible();
+  const [id, rating] = await page.evaluate((n) => {
+    const { day } = JSON.parse(localStorage.getItem("gkChessTrain"));
+    return [day.ids[n], day.r[n]];
+  }, i);
+  const band = String(Math.floor(rating / 200) * 200).padStart(4, "0");
+  const rows = await (await page.request.get(`/echecs/niveau-${band}.json`)).json();
+  return rows
+    .find((row) => row.startsWith(`${id};`))
+    .split(";")[2]
+    .split(" ")
+    .slice(1);
+}
+
+/** Play a line: the reader's moves, the board answers with the others. */
+async function playLine(page, moves) {
+  const own = await square(page, moves[0].slice(0, 2)).getAttribute("aria-label");
+  const theirs = /blanc/.test(own) ? /noir/ : /blanc/;
+  for (let i = 0; i < moves.length; i += 2) {
+    // The opponent's answer has arrived when its square holds their piece.
+    if (i) await expect(square(page, moves[i - 1].slice(2, 4))).toHaveAccessibleName(theirs);
+    await square(page, moves[i].slice(0, 2)).click();
+    await square(page, moves[i].slice(2, 4)).click();
+    if (moves[i][4])
+      await page.locator(".chess-promo-box button").nth("qrbn".indexOf(moves[i][4])).click();
+  }
+}
+
+test.describe("Échecs: training", () => {
+  test("a problem solved, a problem missed, and the card it leaves", async ({ page }) => {
+    await page.goto("/echecs/");
+    await page.getByRole("tab", { name: "S’entraîner" }).click();
+    await expect(page).toHaveURL(/#entrainer$/);
+    await page.getByRole("button", { name: "Commencer" }).click();
+    await playLine(page, await lineOf(page, 0));
+    await expect(page.locator(".chess-problem h2")).toContainText("Bien vu");
+    await expect(page.locator(".chess-steps .is-ok")).toHaveCount(1);
+    await page.getByRole("button", { name: "Problème suivant" }).click();
+
+    const missed = await lineOf(page, 1);
+    await page.getByRole("button", { name: "La solution" }).click();
+    await expect(page.locator(".chess-problem h2")).toContainText("À retenir");
+    await expect(page.locator(".chess-steps .is-ko")).toHaveCount(1);
+    await expect(page.locator(".chess-kept")).toContainText("Ajouté à tes cartes");
+
+    // The missed problem comes back in the review, played on the board.
+    await page.goto("/cartes/revision/");
+    const card = page.locator(".chess-review-card");
+    await expect(card.locator(".chess-board")).toBeVisible();
+    await playLine(page, missed);
+    await expect(card).toContainText("Trouvé du premier coup");
+    await expect(page.locator(".is-suggested")).toContainText("Bien");
+  });
+
+  test("the day's series is kept when the page is left", async ({ page }) => {
+    await page.goto("/echecs/#entrainer");
+    await page.getByRole("button", { name: "Commencer" }).click();
+    await playLine(page, await lineOf(page, 0));
+    await expect(page.locator(".chess-steps .is-ok")).toHaveCount(1);
+    await page.goto("/echecs/#entrainer");
+    await page.reload();
+    await expect(page.locator(".chess-series")).toContainText("1 sur 1");
+    await page.getByRole("button", { name: "Continuer" }).click();
+    await expect(page.locator(".chess-run-top")).toContainText("Problème 2 sur 10");
   });
 });

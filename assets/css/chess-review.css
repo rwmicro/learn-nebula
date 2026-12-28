@@ -1,0 +1,85 @@
+/* A playable chess card in a review session (components/review/ChessCard.tsx):
+   on the desktop card, on the phone's (.rsm) and in the floating window. */
+
+.chess-review-wait {
+  aspect-ratio: 1;
+  width: min(100%, 26rem);
+  margin-inline: auto;
+}
+.chess-review-card {
+  display: grid;
+  gap: 0.75rem;
+  width: min(100%, 26rem, 100svh - 22rem);
+  min-width: min(100%, 15rem);
+  margin-inline: auto;
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.4;
+  text-align: start;
+}
+.chess-review-card p {
+  margin: 0;
+}
+.chess-review-card .chess-ic {
+  flex: none;
+  width: 1.05rem;
+  height: 1.05rem;
+}
+.chess-review-meta,
+.chess-review-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 1rem;
+}
+.chess-review-meta {
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+.chess-review-meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.chess-review-ask p {
+  flex: 1 1 10rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+.chess-review-ask button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  padding: 0 0.9rem;
+  border: 1.5px solid var(--rule-strong);
+  border-radius: var(--radius-pill);
+  background: var(--paper);
+  color: var(--ink);
+  font: 600 0.95rem var(--font-ui);
+  cursor: pointer;
+}
+.chess-review-ask button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.chess-review-answer {
+  display: grid;
+  gap: 0.6rem;
+}
+.chess-review-had {
+  color: var(--ink-2);
+}
+
+/* The phone's card: the board takes its width. */
+.rsm-card.is-chess {
+  padding: 2.75rem 1rem 1rem;
+  cursor: default;
+}
+
+/* The grade the board suggests, among the four. */
+.is-suggested {
+  outline: 3px solid color-mix(in srgb, var(--garden) 55%, transparent);
+  outline-offset: 2px;
+}

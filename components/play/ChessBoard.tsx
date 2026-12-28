@@ -4,10 +4,12 @@ import { useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEve
 import { createPortal } from "react-dom";
 import type { Chess, Square } from "chess.js";
 import { PIECE_SVG } from "@/lib/chess-pieces";
+import "@/assets/css/chess-board.css";
+import { ChessIcon } from "./chess-icons";
 
 // The board of /echecs/: squares as buttons (tap a piece, then where it
-// goes, or drag it there with a finger or the mouse), the last move, the check, the moves of the selected piece, marks
-// for the review (the move played in red, the better one as an arrow) and
+// goes, or drag it there with a finger or the mouse), the last move, the check, the
+// moves of the selected piece, marks for the review (the move played in red, the better one as an arrow) and
 // the coach's hint (a pulsing square, then an arrow). Pieces are SVG
 // (lib/chess-pieces.ts).
 
@@ -36,6 +38,8 @@ export interface BoardProps {
   bad?: string[];
   pulse?: string | null;
   arrow?: { from: string; to: string; tone: "good" | "hint" } | null;
+  /** Right or wrong, on the corner of a square. */
+  badge?: { sq: string; ok: boolean } | null;
   onTap?: (sq: Square) => void;
   /** Pieces that can be picked up and dragged (the player's, on their turn). */
   canDrag?: (sq: Square) => boolean;
@@ -71,6 +75,7 @@ export function ChessBoard({
   bad,
   pulse,
   arrow,
+  badge,
   onTap,
   canDrag,
   onDragStart,
@@ -82,7 +87,7 @@ export function ChessBoard({
   // The press under way: where it started, and whether it became a drag
   // (past a few pixels; below that it stays a tap and the click handles it).
   const press = useRef<{ id: number; sq: Square; x: number; y: number; touch: boolean; drag: boolean } | null>(null);
-  const [drag, setDrag] = useState<{ from: Square; over: Square | null; touch: boolean } | null>(null);
+  const [drag, setDrag] = useState<{ from: Square; over: Square | null; touch: boolean; host: HTMLElement } | null>(null);
   const at = useRef<[number, number]>([0, 0]);
 
   const squareAt = (x: number, y: number): Square | null => {
@@ -130,7 +135,9 @@ export function ChessBoard({
       navigator.vibrate?.(8);
     }
     const over = squareAt(e.clientX, e.clientY);
-    setDrag((d) => (d && d.over === over ? d : { from: p.sq, over, touch: p.touch }));
+    // The body of the window the board is in (a review can float in its own).
+    const host = e.currentTarget.ownerDocument.body;
+    setDrag((d) => (d && d.over === over ? d : { from: p.sq, over, touch: p.touch, host }));
     placeGhost(e.clientX, e.clientY, p.touch);
   };
   const up = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -225,13 +232,25 @@ export function ChessBoard({
         }),
       )}
       {arrowEl}
+      {badge && (
+        <span
+          className={`chess-badge${badge.ok ? "" : " is-no"}`}
+          style={{
+            left: `${Math.min(96, centre(badge.sq, flip)[0] + 5)}%`,
+            top: `${Math.max(4, centre(badge.sq, flip)[1] - 5)}%`,
+          }}
+          aria-hidden="true"
+        >
+          <ChessIcon name={badge.ok ? "ok" : "x"} />
+        </span>
+      )}
       {/* On <body>, so it can leave the board's rounded, clipped frame. */}
       {drag &&
         createPortal(
           <div ref={ghostRef} className={`chess-ghost${drag.touch ? " is-touch" : ""}`} aria-hidden="true">
             <PieceIcon piece={ghostPiece} />
           </div>,
-          document.body,
+          drag.host,
         )}
       {promo && (
         <div className="chess-promo" role="dialog" onClick={promo.cancel}>

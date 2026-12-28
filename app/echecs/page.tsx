@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ChessPlay } from "@/components/play/ChessPlay";
+import { ChessHub } from "@/components/play/ChessHub";
 import { getAllPosts } from "@/lib/node/content";
 import { CHESS_NOTES, type ChessTopic } from "@/lib/chess-play";
 import { t } from "@/lib/i18n";
@@ -9,11 +9,11 @@ import "@/assets/css/echecs.css";
 import { PageHeader } from "@/components/ui/PageHeader";
 
 // A game against Stockfish, the reader's Elo and a review that points each
-// mistake to a chess note of the vault. Only the notes that exist at build
+// mistake to a chess note of the vault; and tactical problems to train on. Only the notes that exist at build
 // are linked, so a renamed note drops its link rather than a 404.
 export const metadata: Metadata = pageMetadata({
-  title: `Jouer aux échecs · ${SITE_TITLE}`,
-  description: "Une partie contre Stockfish, à ton niveau, puis la revue de tes erreurs avec la note qui en parle.",
+  title: `Échecs : jouer et s’entraîner · ${SITE_TITLE}`,
+  description: "Une partie contre Stockfish à ton niveau, la revue de tes erreurs avec la note qui en parle, et des problèmes de tactique chaque jour.",
   path: "/echecs/",
 });
 
@@ -32,7 +32,7 @@ export default function EchecsPage() {
         title={t("chess.title")}
         titleProps={{ "data-i18n": "chess.title" }}
       />
-      <ChessPlay notes={notes} />
+      <ChessHub notes={notes} />
     </main>
   );
 }

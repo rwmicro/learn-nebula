@@ -451,6 +451,20 @@ image tag in `ci.yml` together with `@playwright/test`.
   opt-in second model (`CORRECTOR`, Qwen3.5-4B, in the same worker beside
   the main one) rewrites it in its own prompt (`CORRIGE/POURQUOI`). Cards
   go to the language's "Situations" note deck.
+- **Échecs** (`/echecs/`, `components/play/ChessHub.tsx`: "Jouer" =
+  `ChessPlay`, "S'entraîner" = `ChessTraining` → `ChessRun` in
+  `ChessPuzzle.tsx`; `#entrainer=<motif>` opens a run). Problems are a sample
+  of Lichess's open base (CC0), `public/echecs/niveau-*.json`, one file per
+  200 points, redrawn by hand with `scripts/update-puzzles.py`: rows are
+  `id;fen;moves;rating;motif`, the first move is the opponent's. Rules, levels
+  and draws are pure (`lib/chess-train.ts`). What is stored is
+  `lib/chess-records.ts`: it never imports chess.js, because
+  `progress-transfer.ts` (every page, the server) merges it (`gkChessElo`,
+  `gkChessTrain`). **Playable cards**: a note question with a `chess` task
+  (`ChessTask`, `lib/note-quiz.ts`) is played on the board in a review
+  (`components/review/ChessCard.tsx`, loaded only for those cards), which
+  suggests the grade and never gives it. A missed problem and "En faire une
+  carte" after a game write them (`lib/client/chess-cards.ts`).
 - **Duel / tandem** (`/duel/`, `components/play/Duel.tsx`, `lib/client/duo-rtc.ts`):
   WebSocket signaling at `/api/room/:code` (`server/rooms.ts`, @hono/node-ws,
   two peers, nothing stored), RTCDataChannel / audio, optional Cloudflare
