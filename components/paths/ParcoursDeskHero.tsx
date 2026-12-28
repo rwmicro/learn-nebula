@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { t, levelNameIn } from "@/lib/i18n";
 import { useLocale } from "@/lib/client/use-locale";
-import { useHomeData } from "@/components/home/HomeContent";
-import { resumePath, useRetention } from "@/components/home/HomeDashboard";
+import { useHomeDataState } from "@/components/home/HomeContent";
+import { resumePath, useHomeSettled, useRetention } from "@/components/home/HomeDashboard";
 import { useStore } from "@/components/paths/ParcoursDeskBits";
 import { PathNowCard } from "@/components/paths/PathNowCard";
 
@@ -23,6 +23,8 @@ const Refresh = () => (
  * progress: where the reader is (the next note, its opening, the way on),
  * their other paths, the levels fading, and the path as a line of stations.
  * On a first visit it only marks .pcd[data-first]: the shelf shows instead.
+ * Until it knows which (.pcd[data-settled]), a returning reader (<html
+ * data-returning>, lib/returning.ts) sees the title and an empty card.
  */
 export function ParcoursDeskHero({
   dataVersion,
@@ -35,18 +37,43 @@ export function ParcoursDeskHero({
 }) {
   const locale = useLocale();
   const tr = (k: string, v?: Record<string, string | number>) => t(k, v, locale);
-  const data = useHomeData(dataVersion);
+  const [data, dataDone] = useHomeDataState(dataVersion);
   const store = useStore();
   const ret = useRetention();
   const resume = useMemo(() => resumePath(data, store), [data, store]);
   const first = !resume;
-  useEffect(() => {
-    document.querySelector(".pcd")?.toggleAttribute("data-first", first);
-  }, [first]);
+  // The store is read in the same pass of effects as this.
+  const [read, setRead] = useState(false);
+  useEffect(() => setRead(true), []);
+  const settled = useHomeSettled(read ? { fresh: Object.keys(store).length === 0 } : null, dataDone);
+  // Before the paint, so the shelf never shows beside the card.
+  useLayoutEffect(() => {
+    const root = document.querySelector(".pcd");
+    root?.toggleAttribute("data-first", first);
+    root?.toggleAttribute("data-settled", settled);
+  }, [first, settled]);
 
-  // First visit (and the first paint of every visit): the shelf
-  // (ParcoursShelf, in .pcd-first-only) stands in for this.
-  if (!resume || !data) return null;
+  // First visit: the shelf (ParcoursShelf, in .pcd-first-only) stands in for
+  // this. The placeholder only shows for a returning reader
+  // (parcours-desk.css); no <h1>, the shelf has the page's.
+  if (!resume || !data)
+    return settled ? null : (
+      <div className="pcd-now pcd-wait" aria-hidden="true">
+        <div className="pcd-now-h">
+          <small>{tr("parcours.title")}</small>
+          <b>{tr("pcd.heroTitle", { n: counts.paths, r: counts.rooms })}</b>
+          <p>{tr("pcd.heroSub")}</p>
+        </div>
+        <div className="pcd-wait-card">
+          <span>
+            <i />
+            <i />
+            <i />
+          </span>
+          <span />
+        </div>
+      </div>
+    );
 
   // Returning reader: the page's title on paper, then the path in progress
   // (components/paths/PathNowCard.tsx, shared with the desktop home).

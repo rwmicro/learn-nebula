@@ -393,3 +393,59 @@ test.describe("Keyboard", () => {
     expect(dead, "a tab stop was left on a box that no longer scrolls").toBe(0);
   });
 });
+
+// /parcours/ is exported as a first visit: a returning reader must not see
+// the shelf before their path in progress (lib/returning.ts).
+test.describe("Parcours for a returning reader", () => {
+  const seed = async (page) => {
+    const { paths } = JSON.parse(fs.readFileSync("out/home-data.json", "utf8"));
+    const [slug] = paths.find((p) => p.notes.length > 1).notes[0];
+    await page.addInitScript((s) => {
+      localStorage.setItem("gkReading", JSON.stringify({ [s]: { p: 1000, t: 1_790_000_000, r: 1_790_000_100 } }));
+    }, slug);
+  };
+  // React's scripts wait until release(): what shows until then is the first paint.
+  const holdReact = async (page) => {
+    let release;
+    const gate = new Promise((r) => (release = r));
+    await page.route("**/_next/**/*.js", async (r) => {
+      await gate;
+      await r.continue();
+    });
+    return release;
+  };
+
+  test("desktop: never the shelf, then the path in progress", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await seed(page);
+    const release = await holdReact(page);
+    await page.goto("/parcours/", { waitUntil: "commit" });
+    await expect(page.locator(".pcd-wait")).toBeVisible();
+    await expect(page.locator(".pcd-first-only").first()).toBeHidden();
+    release();
+    await expect(page.locator(".pcd .pnc")).toBeVisible();
+    await expect(page.locator(".pcd-wait")).toHaveCount(0);
+    await expect(page.locator(".pcd-first-only").first()).toBeHidden();
+  });
+
+  test("phone: the place of « Reprendre » is held", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seed(page);
+    const release = await holdReact(page);
+    await page.goto("/parcours/", { waitUntil: "commit" });
+    await expect(page.locator(".parcours-resume-wait")).toBeVisible();
+    release();
+    await expect(page.locator("a.parcours-resume-strip")).toBeVisible();
+    await expect(page.locator(".parcours-resume-wait")).toHaveCount(0);
+  });
+
+  test("a first visit gets the shelf at once", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const release = await holdReact(page);
+    await page.goto("/parcours/", { waitUntil: "commit" });
+    await expect(page.locator(".pcd-first-only").first()).toBeVisible();
+    await expect(page.locator(".pcd-wait")).toBeHidden();
+    release();
+    await expect(page.locator(".pcd[data-settled][data-first]")).toBeVisible();
+  });
+});

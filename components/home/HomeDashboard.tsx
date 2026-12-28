@@ -253,7 +253,7 @@ export function usePersonal(store: ReadingStore): Personal | null {
 /** Whether the home knows what to show: this browser's progress is read and,
  *  unless it is empty, /home-data.json has landed (or failed), since the path
  *  in progress is found in it. Given up waiting after two seconds. */
-export function useHomeSettled(me: Personal | null, dataDone: boolean): boolean {
+export function useHomeSettled(me: Pick<Personal, "fresh"> | null, dataDone: boolean): boolean {
   const [late, setLate] = useState(false);
   useEffect(() => {
     const id = setTimeout(() => setLate(true), 2000);

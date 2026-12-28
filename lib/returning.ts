@@ -1,6 +1,7 @@
 // Whether this browser has been on the site before, read before the first
 // paint so the home doesn't show a returning reader the welcome card for the
-// moment it takes to hydrate and read their progress.
+// moment it takes to hydrate and read their progress. /parcours/ does the
+// same with its shelf (ParcoursDeskHero, ParcoursBrowse).
 //
 // The <head> bootstrap (app/layout.tsx) inlines this function's source
 // (`returningReader.toString()`) and puts the result on <html> as
@@ -23,3 +24,8 @@ export function returningReader(reading: string | null, activity: string | null)
   if (/"t":\s*\d/.test(r)) return "glance";
   return null;
 }
+
+/** localStorage: how many paths the list of /parcours/ last found under way,
+ *  "0", "1" or "2" (two or more), so the block it holds the place of before
+ *  hydration has the right height (assets/css/parcours.css). */
+export const PATHS_GOING_KEY = "gkPathsGoing";

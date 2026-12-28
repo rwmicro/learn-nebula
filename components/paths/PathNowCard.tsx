@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { t, pathDescIn, pathName, splitPathName } from "@/lib/i18n";
 import { useLocale } from "@/lib/client/use-locale";
 import type { HomeData } from "@/lib/node/home-data";
@@ -115,15 +115,16 @@ export function PathNowCard({
 }) {
   const locale = useLocale();
   const tr = (k: string, v?: Record<string, string | number>) => t(k, v, locale);
-  const [picked, setPicked] = useState<string | null>(null);
-  const [lvView, setLvView] = useState<number | null>(null);
-  useEffect(() => {
+  // Read at once, not in an effect: the card would show the fallback path for
+  // a frame. Never hydrated (it only renders once /home-data.json is there).
+  const [picked, setPicked] = useState<string | null>(() => {
     try {
-      setPicked(localStorage.getItem(MAIN_KEY));
+      return localStorage.getItem(MAIN_KEY);
     } catch {
-      /* private mode */
+      return null; // private mode
     }
-  }, []);
+  });
+  const [lvView, setLvView] = useState<number | null>(null);
 
   // Paths begun and not finished, most recently read first.
   const going = useMemo(
