@@ -293,7 +293,6 @@ export async function SinglePage({
       ? { n: step.index + 1, total: step.path.notes.length, path: pathName(step.path), attrs: pathNameAttrs(step.path) }
       : null,
     sections: (html.match(/<h2[\s>]/g) ?? []).length,
-    prev: step ? step.prev : (sibNav?.prev ?? null),
     next: step ? step.next : (sibNav?.next ?? null),
     lesson: lessonSteps >= 2,
     inbound: note ? getBacklinks(doc.slug).length : 0,

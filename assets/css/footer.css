@@ -450,10 +450,9 @@ body:has(.pcd-colo) .gf-quote {
     font-size: 0.86rem;
     padding: 1.1rem max(20px, env(safe-area-inset-right, 0px)) calc(var(--gk-tabbar-h, 5.5rem) + 1rem) max(20px, env(safe-area-inset-left, 0px));
   }
-  /* On a note, "Demander sur cette note…" floats over the toolbar too: the
-     room the body's padding used to give (note/reading-tools.css). */
+  /* On a note, room for the reading toolbar's row (phone/note.css). */
   body:has(.gk-pinned-trigger) .gf-colo {
-    padding-bottom: calc(var(--gk-tabbar-h, 5.5rem) + 5.5rem);
+    padding-bottom: calc(var(--gk-tabbar-h, 5.5rem) + 4.75rem);
   }
   .gf-colo-in {
     display: block;
