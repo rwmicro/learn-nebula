@@ -54,15 +54,14 @@ import { scrollMotion } from "../../lib/client/scroll-motion";
   const cover = $(".na-cover", main);
   let current = -2;
 
-  // Reading down the text, the "Demander sur cette note…" field steps aside
-  // (the top bar, it and the toolbar took ~30 % of a phone's height); it
-  // comes back on the way up, near the end of the note, and at the top.
+  // Reading down the text, the toolbar steps aside; it comes back on the way
+  // up, near the end of the note, and at the top.
   let lastY = window.scrollY;
   function askAside(y) {
     const d = y - lastY;
     if (Math.abs(d) < 12) return;
     lastY = y;
-    const nearEnd = y + window.innerHeight > document.documentElement.scrollHeight - 600;
+    const nearEnd = y + window.innerHeight > document.documentElement.scrollHeight - 300;
     document.documentElement.toggleAttribute("data-na-reading", d > 0 && y > 240 && !nearEnd);
   }
 
@@ -192,7 +191,10 @@ import { scrollMotion } from "../../lib/client/scroll-motion";
 
   // --- lesson ----------------------------------------------------------------
   const lessonBtn = $("[data-na-lesson]", root);
-  if (lessonBtn) lessonBtn.addEventListener("click", (e) => proxy($(".lesson-btn"), e));
+  if (lessonBtn) lessonBtn.addEventListener("click", (e) => {
+    setSheet(false);
+    proxy($(".lesson-btn"), e);
+  });
 
   // --- listen: mirrors .audio-btn ----------------------------------------------
   const audio = $(".audio-btn");
@@ -273,6 +275,93 @@ import { scrollMotion } from "../../lib/client/scroll-motion";
       }
     }),
   );
+
+  // --- ask: the toolbar's sprout unfolds the question field --------------------
+  const toolbar = $(".na-toolbar", root);
+  const askForm = $(".na-ask", root);
+  const askInput = $(".na-ask input", root);
+  const askOpen = $("[data-na-ask-open]", root);
+  // iOS doesn't resize the page for its keyboard: lift the row above it.
+  function liftAsk() {
+    const vv = window.visualViewport;
+    if (!vv || !toolbar) return;
+    toolbar.style.setProperty("--na-kb", `${Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop))}px`);
+  }
+  function setAsk(on) {
+    if (!toolbar || !askInput || on === toolbar.hasAttribute("data-ask")) return;
+    toolbar.toggleAttribute("data-ask", on);
+    askOpen?.setAttribute("aria-expanded", on ? "true" : "false");
+    const m = on ? "addEventListener" : "removeEventListener";
+    window.visualViewport?.[m]("resize", liftAsk);
+    window.visualViewport?.[m]("scroll", liftAsk);
+    if (on) return;
+    dictation?.abort();
+    dictation = null;
+    askInput.blur();
+    askInput.value = "";
+    toolbar.style.removeProperty("--na-kb");
+  }
+  askOpen?.addEventListener("click", (e) => {
+    setAsk(true);
+    // A tap leaves the choice between typing and the mic; a keyboard (no
+    // pointer, `detail` 0) goes straight to the field.
+    if (e.detail === 0) askInput?.focus({ preventScroll: true });
+  });
+  // The mic writes what is said in the field.
+  const mic = $("[data-na-mic]", root);
+  const w = /** @type {any} */ (window);
+  const Recognition = w.SpeechRecognition || w.webkitSpeechRecognition;
+  let dictation = null;
+  if (mic && Recognition) {
+    mic.hidden = false;
+    mic.addEventListener("click", () => {
+      if (dictation) {
+        dictation.stop();
+        return;
+      }
+      const rec = new Recognition();
+      const locale = w.__i18n?.locale || "fr";
+      rec.lang = locale === "fr" ? "fr-FR" : locale;
+      rec.interimResults = true;
+      rec.onresult = (e) => {
+        if (dictation !== rec) return;
+        askInput.value = Array.from(e.results, (r) => r[0].transcript).join("");
+      };
+      rec.onend = () => {
+        if (dictation === rec) dictation = null;
+        mic.setAttribute("aria-pressed", "false");
+      };
+      dictation = rec;
+      mic.setAttribute("aria-pressed", "true");
+      rec.start();
+    });
+  }
+  $("[data-na-ask-close]", root)?.addEventListener("click", () => {
+    setAsk(false);
+    askOpen?.focus({ preventScroll: true });
+  });
+  askForm?.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    setAsk(false);
+    askOpen?.focus({ preventScroll: true });
+  });
+  // A tap on the text puts an empty field away; a started question stays.
+  document.addEventListener("pointerdown", (e) => {
+    if (toolbar?.hasAttribute("data-ask") && !askInput.value.trim() && !toolbar.contains(/** @type {Node} */ (e.target))) setAsk(false);
+  });
+  askForm?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const question = askInput.value.trim();
+    // The chat listens once React has mounted it, its trigger with it.
+    if (!question || !$(".gk-pinned-trigger")) return;
+    setAsk(false);
+    window.dispatchEvent(new CustomEvent("gk:chat-ask", { detail: { question, here: true } }));
+  });
+
+  // The veil under the toolbar lightens over the dark footer.
+  const foot = document.getElementById("site-foot");
+  if (foot && toolbar)
+    new IntersectionObserver(([e]) => toolbar.toggleAttribute("data-over-foot", e.isIntersecting)).observe(foot);
 
   // --- the "Affichage" sheet -------------------------------------------------
   const sheet = $(".na-sheet:not(.na-toc-sheet)", root);
@@ -462,15 +551,14 @@ import { scrollMotion } from "../../lib/client/scroll-motion";
   });
 
   // The floating chrome is liquid glass (lib/client/glass) on phones, the only
-  // screens that show it: the toolbar and the section pill as bars, the
-  // round buttons as buttons, the green "next" tinted.
+  // screens that show it: the section pill as a bar, the round buttons as
+  // buttons. The toolbar keeps the CSS glass, and its green button is flat.
   let unglass = [];
   const glass = () => {
     if (phone.matches && !unglass.length) {
       unglass = [
-        ...$$(".na-bar, .na-pill", root).map((el) => liquidGlass(el, "bar")),
+        ...$$(".na-pill", root).map((el) => liquidGlass(el, "bar")),
         ...$$(".na-gbtn", root).map((el) => liquidGlass(el, "button")),
-        ...$$(".na-next", root).map((el) => liquidGlass(el, "tinted")),
       ];
     } else if (!phone.matches && unglass.length) {
       unglass.forEach((off) => off());

@@ -178,7 +178,7 @@ test.describe("Écouter", () => {
       .toBe("playing");
   });
 
-  test("the relay takes the place of the bar's title, or of the ask field on a phone", async ({
+  test("the relay takes the place of the bar's title, or sits above the toolbar on a phone", async ({
     page,
   }) => {
     await open(page, anyNote);
@@ -187,7 +187,7 @@ test.describe("Écouter", () => {
     if (phone(page)) {
       await expect(page.locator(".ra-in-dock")).toBeHidden();
       await expect(page.locator(".gk-pinned-trigger")).toBeHidden();
-      await expect(page.locator(".na-toolbar .na-next")).toBeHidden();
+      await expect(page.locator(".na-toolbar .na-next")).toBeVisible();
       const box = await relay(page).boundingBox();
       const bar = await page.locator(".na-toolbar").boundingBox();
       expect(box.y + box.height).toBeLessThanOrEqual(bar.y);
