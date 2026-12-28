@@ -41,7 +41,7 @@
     "better-sqlite3": "^13.0.3",
     "chess.js": "1.4.0",
     "gray-matter": "^4.0.3",
-    "hast-util-from-html": "^2.0.3",
+    "hast-util-from-html": "^2.1.0",
     "hono": "^4.13.16",
     "katex": "^0.18.2",
     "mdast-util-to-string": "^4.0.0",
