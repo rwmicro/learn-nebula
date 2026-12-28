@@ -15,7 +15,7 @@ function findNote() {
       if (e.isDirectory()) walk(full);
       else if (e.name === "index.html") {
         const html = fs.readFileSync(full, "utf8");
-        if (/class="glass na-next"/.test(html) && !/data-na-lesson/.test(html) && (html.match(/<h2[\s>]/g) ?? []).length >= 5)
+        if (/class="na-next"/.test(html) && (html.match(/<h2[\s>]/g) ?? []).length >= 5)
           hit = "/" + path.relative("out", dir).split(path.sep).join("/") + "/";
       }
     }
@@ -74,15 +74,42 @@ test.describe("Note toolbar (phone)", () => {
     const input = bar(page).locator(".na-ask input");
     await expect(input).toBeHidden();
     await bar(page).locator("[data-na-ask-open]").click();
-    await expect(input).toBeFocused();
+    await expect(input).toBeVisible();
     await expect(bar(page).locator(".na-next")).toBeHidden();
+    // The mic, until there is something to send.
+    await expect(bar(page).locator(".na-ask-mic")).toBeVisible();
     await expect(bar(page).locator(".na-ask-send")).toBeHidden();
+    await input.fill("Pourquoi ?");
+    await expect(bar(page).locator(".na-ask-mic")).toBeHidden();
+    await expect(bar(page).locator(".na-ask-send")).toBeVisible();
     await bar(page).locator("[data-na-ask-close]").click();
     await expect(input).toBeHidden();
     await expect(bar(page).locator(".na-next")).toBeVisible();
-    await bar(page).locator("[data-na-ask-open]").click();
+    // From a keyboard, the field takes the focus.
+    await bar(page).locator("[data-na-ask-open]").press("Enter");
+    await expect(input).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(input).toBeHidden();
+  });
+
+  test("the mic writes in the field", async ({ page }) => {
+    await page.addInitScript(() => {
+      window.webkitSpeechRecognition = window.SpeechRecognition = class {
+        start() {
+          setTimeout(() => {
+            this.onresult({ results: [[{ transcript: "Bonjour le jardin" }]] });
+            this.onend();
+          }, 50);
+        }
+        stop() {}
+        abort() {}
+      };
+    });
+    await page.reload();
+    await bar(page).locator("[data-na-ask-open]").click();
+    await bar(page).locator(".na-ask-mic").click();
+    await expect(bar(page).locator(".na-ask input")).toHaveValue("Bonjour le jardin");
+    await expect(bar(page).locator(".na-ask-send")).toBeVisible();
   });
 
   test("a question opens the chat about this note", async ({ page }) => {

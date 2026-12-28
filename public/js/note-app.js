@@ -55,15 +55,14 @@ import { scrollMotion } from "../../lib/client/scroll-motion";
   let current = -2;
 
   // Reading down the text, the toolbar steps aside; it comes back on the way
-  // up, near the end of the note, and at the top. It stays while the note is
-  // read aloud (the page scrolls by itself, and "pause" is on it).
+  // up, near the end of the note, and at the top.
   let lastY = window.scrollY;
   function askAside(y) {
     const d = y - lastY;
     if (Math.abs(d) < 12) return;
     lastY = y;
-    const nearEnd = y + window.innerHeight > document.documentElement.scrollHeight - 600;
-    document.documentElement.toggleAttribute("data-na-reading", d > 0 && y > 240 && !nearEnd && !document.documentElement.hasAttribute("data-ra"));
+    const nearEnd = y + window.innerHeight > document.documentElement.scrollHeight - 300;
+    document.documentElement.toggleAttribute("data-na-reading", d > 0 && y > 240 && !nearEnd);
   }
 
   function update() {
@@ -192,7 +191,10 @@ import { scrollMotion } from "../../lib/client/scroll-motion";
 
   // --- lesson ----------------------------------------------------------------
   const lessonBtn = $("[data-na-lesson]", root);
-  if (lessonBtn) lessonBtn.addEventListener("click", (e) => proxy($(".lesson-btn"), e));
+  if (lessonBtn) lessonBtn.addEventListener("click", (e) => {
+    setSheet(false);
+    proxy($(".lesson-btn"), e);
+  });
 
   // --- listen: mirrors .audio-btn ----------------------------------------------
   const audio = $(".audio-btn");
@@ -292,15 +294,48 @@ import { scrollMotion } from "../../lib/client/scroll-motion";
     const m = on ? "addEventListener" : "removeEventListener";
     window.visualViewport?.[m]("resize", liftAsk);
     window.visualViewport?.[m]("scroll", liftAsk);
-    if (on) {
-      askInput.focus({ preventScroll: true });
-      return;
-    }
+    if (on) return;
+    dictation?.abort();
+    dictation = null;
     askInput.blur();
     askInput.value = "";
     toolbar.style.removeProperty("--na-kb");
   }
-  askOpen?.addEventListener("click", () => setAsk(true));
+  askOpen?.addEventListener("click", (e) => {
+    setAsk(true);
+    // A tap leaves the choice between typing and the mic; a keyboard (no
+    // pointer, `detail` 0) goes straight to the field.
+    if (e.detail === 0) askInput?.focus({ preventScroll: true });
+  });
+  // The mic writes what is said in the field.
+  const mic = $("[data-na-mic]", root);
+  const w = /** @type {any} */ (window);
+  const Recognition = w.SpeechRecognition || w.webkitSpeechRecognition;
+  let dictation = null;
+  if (mic && Recognition) {
+    mic.hidden = false;
+    mic.addEventListener("click", () => {
+      if (dictation) {
+        dictation.stop();
+        return;
+      }
+      const rec = new Recognition();
+      const locale = w.__i18n?.locale || "fr";
+      rec.lang = locale === "fr" ? "fr-FR" : locale;
+      rec.interimResults = true;
+      rec.onresult = (e) => {
+        if (dictation !== rec) return;
+        askInput.value = Array.from(e.results, (r) => r[0].transcript).join("");
+      };
+      rec.onend = () => {
+        if (dictation === rec) dictation = null;
+        mic.setAttribute("aria-pressed", "false");
+      };
+      dictation = rec;
+      mic.setAttribute("aria-pressed", "true");
+      rec.start();
+    });
+  }
   $("[data-na-ask-close]", root)?.addEventListener("click", () => {
     setAsk(false);
     askOpen?.focus({ preventScroll: true });
@@ -322,6 +357,11 @@ import { scrollMotion } from "../../lib/client/scroll-motion";
     setAsk(false);
     window.dispatchEvent(new CustomEvent("gk:chat-ask", { detail: { question, here: true } }));
   });
+
+  // The veil under the toolbar lightens over the dark footer.
+  const foot = document.getElementById("site-foot");
+  if (foot && toolbar)
+    new IntersectionObserver(([e]) => toolbar.toggleAttribute("data-over-foot", e.isIntersecting)).observe(foot);
 
   // --- the "Affichage" sheet -------------------------------------------------
   const sheet = $(".na-sheet:not(.na-toc-sheet)", root);
@@ -511,15 +551,14 @@ import { scrollMotion } from "../../lib/client/scroll-motion";
   });
 
   // The floating chrome is liquid glass (lib/client/glass) on phones, the only
-  // screens that show it: the toolbar and the section pill as bars, the
-  // round buttons as buttons, the green "next" tinted.
+  // screens that show it: the section pill as a bar, the round buttons as
+  // buttons. The toolbar keeps the CSS glass, and its green button is flat.
   let unglass = [];
   const glass = () => {
     if (phone.matches && !unglass.length) {
       unglass = [
-        ...$$(".na-bar, .na-pill", root).map((el) => liquidGlass(el, "bar")),
+        ...$$(".na-pill", root).map((el) => liquidGlass(el, "bar")),
         ...$$(".na-gbtn", root).map((el) => liquidGlass(el, "button")),
-        ...$$(".na-next", root).map((el) => liquidGlass(el, "tinted")),
       ];
     } else if (!phone.matches && unglass.length) {
       unglass.forEach((off) => off());

@@ -106,8 +106,8 @@ image tag in `ci.yml` together with `@playwright/test`.
   plugin lifts `###`-only notes to `##` and numbers sections (`.sec-n`). From
   640px the reading tools are a liquid-glass bar at the bottom
   (`noteDockHtml`, `public/js/note-dock.js`) (one bar, the same whichever way one scrolls);
-  phones keep `lib/node/note-app.ts`'s own toolbar: one row of icons (Sommaire or
-  Leçon, Écouter, Affichage, the sprout that unfolds the question field) and
+  phones keep `lib/node/note-app.ts`'s own toolbar: one row of icons (Sommaire,
+  Écouter, Affichage, which also opens a note's Leçon, the sprout that unfolds the question field) and
   the green "next", hidden while reading down (`data-na-reading`). The text is one centred column
   at every width (the aside is a drawer, sidenotes inline); from 1100px it has
   the contents on its left (`toc.js` rail: sections, the current one's
@@ -458,8 +458,8 @@ image tag in `ci.yml` together with `@playwright/test`.
   `pagehide`.
 - **Liquid glass** (`lib/client/glass/`): the floating chrome (phone tab bar, its
   search button and mini player, the title pill at the top on phones
-  (`TopBarScroll.tsx`), the note's reading bar, the phone note
-  toolbar, the chat's composer pill on phones, look `chat`, whose backdrop
+  (`TopBarScroll.tsx`), the note's reading bar, the phone note's
+  top pill and round buttons (its bottom toolbar keeps the CSS glass), the chat's composer pill on phones, look `chat`, whose backdrop
   is the chat panel and not the page under it) is drawn by the kit of bilalgursen/liquid-glass (MIT,
   `lib/client/glass/LICENSE`): `engine.ts` (one WebGL2 context, the shader) and
   `dom-snapshot.ts` (paints the page behind into a texture) are copied

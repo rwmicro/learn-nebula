@@ -13,7 +13,7 @@ import type { PathFamily } from "../path-family";
 //    étape 7"), a glass chip on a cover;
 //  - floating glass chrome outside <main>: the round back button and the
 //    Aa / bookmark / ⋯ pill over the cover, the sticky section pill with its
-//    dots, the bottom toolbar (one row of icons: Leçon or Sommaire, Écouter,
+//    dots, the bottom toolbar (one row of icons: Sommaire, Écouter,
 //    Affichage, Demander, whose sprout unfolds the question field, then
 //    Suivant on its own) and the "Affichage" sheet. The buttons proxy the
 //    note's existing controls (.audio-btn, .lesson-btn, .bookmark-btn…), which
@@ -66,6 +66,7 @@ export const NOTE_APP_ICONS = {
   ask: `<svg viewBox="0 0 24 24" ${s} stroke-width="1.8" aria-hidden="true"><path d="M12 21v-7"/><path d="M12 14C7 14 4.5 11 4.5 6.5 9 6.5 12 9 12 14Z"/><path d="M12 12c0-4.5 3-7.5 7.5-7.5 0 4.5-3 7.5-7.5 7.5Z"/></svg>`,
   path: `<svg viewBox="0 0 24 24" ${s} stroke-width="1.8" aria-hidden="true"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8.5a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7H16"/></svg>`,
   close: `<svg viewBox="0 0 24 24" ${s} stroke-width="2.2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>`,
+  mic: `<svg viewBox="0 0 24 24" ${s} stroke-width="1.8" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>`,
   send: `<svg viewBox="0 0 24 24" ${s} stroke-width="2.2" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>`,
   check: `<svg viewBox="0 0 24 24" ${s} stroke-width="2.4" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>`,
   chev: `<svg class="na-chev" viewBox="0 0 24 24" ${s} stroke-width="2.4" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>`,
@@ -142,25 +143,24 @@ export function noteAppChromeHtml(input: NoteAppInput, cover: boolean): string {
     `<button type="button" class="glass na-gbtn na-mark" data-na-bookmark aria-pressed="false"${aria("noteActions.bookmark")}>${I.mark}</button>` +
     `</div><div class="na-dots" aria-hidden="true"></div></nav>`;
 
-  const first = input.lesson
-    ? `<button type="button" class="na-tool na-tool-pri" data-na-lesson${aria("noteApp.lesson")}>${I.lesson}</button>`
-    : `<button type="button" class="na-tool" data-na-toc${aria("noteApp.contents")}>${I.toc}</button>`;
   // The question field takes the icons' place in the pill, and "close" that
-  // of "Suivant", while the toolbar is `data-ask` (note-app.js).
+  // of "Suivant", while the toolbar is `data-ask` (note-app.js). The mic gives
+  // its place to "send" once there is something to send.
   const ask =
     `<form class="na-ask"><span class="na-ask-ic">${I.ask}</span>` +
     `<input type="text" name="q" autocomplete="off" enterkeyhint="send" placeholder="${escapeHtml(t("chat.placeholderNote"))}"${i18nAttr("placeholder", "chat.placeholderNote")}${aria("chat.placeholderNote")}>` +
+    `<button type="button" class="na-ask-mic" data-na-mic aria-pressed="false" hidden${aria("chat.dictate")}>${I.mic}</button>` +
     `<button type="submit" class="na-ask-send"${aria("chat.send")}>${I.send}</button></form>`;
   const toolbar =
     `<nav class="na-toolbar"${aria("noteApp.toolbarAria")}>` +
     `<div class="glass na-bar"><div class="na-tools">` +
-    first +
+    `<button type="button" class="na-tool" data-na-toc${aria("noteApp.contents")}>${I.toc}</button>` +
     `<button type="button" class="na-tool" data-na-listen${aria("noteApp.listen")}>${I.head}${I.pause}</button>` +
     `<button type="button" class="na-tool" data-na-sheet aria-haspopup="dialog"${aria("noteApp.display")}>${I.aa}</button>` +
     `<button type="button" class="na-tool na-tool-pri" data-na-ask-open aria-expanded="false"${aria("noteApp.ask")}>${I.ask}</button>` +
     `</div>${ask}</div>` +
     (input.next
-      ? `<a class="glass na-next" href="${noteHref(input.next.slug)}" rel="next" title="${escapeHtml(input.next.title)}"${aria("noteApp.next")}>${I.arrow}</a>`
+      ? `<a class="na-next" href="${noteHref(input.next.slug)}" rel="next" title="${escapeHtml(input.next.title)}"${aria("noteApp.next")}>${I.arrow}</a>`
       : "") +
     `<button type="button" class="na-ask-close" data-na-ask-close${aria("chat.close")}>${I.close}</button>` +
     `</nav>`;
@@ -190,6 +190,9 @@ export function noteAppChromeHtml(input: NoteAppInput, cover: boolean): string {
     toggle("data-na-voice hidden", I.voice, "noteApp.voice") +
     `</div>` +
     `<div class="na-grp na-grp-links">` +
+    (input.lesson
+      ? `<button type="button" class="na-opt" data-na-lesson>${I.lesson}${tx("noteApp.lesson")}${I.chev}</button>`
+      : "") +
     `<div class="na-opt na-translate">${I.globe}${tx("noteApp.translate")}<span class="na-translate-slot"></span></div>` +
     toggle("data-na-bookmark", I.later, "noteApp.later") +
     `<button type="button" class="na-opt" data-na-share>${I.share}${tx("noteApp.share")}${I.chev}</button>` +

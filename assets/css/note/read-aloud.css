@@ -180,8 +180,8 @@
   }
 }
 
-/* On a phone: a strip above the toolbar, which stays put while it reads
-   (note-app.js); the → button leaves. */
+/* On a phone: a strip above the toolbar, which it follows down when the
+   toolbar leaves (note-app.js `data-na-reading`): "pause" stays at hand. */
 .ra-strip {
   display: none;
 }
@@ -199,12 +199,13 @@
     background: var(--paper-raised);
     border: 1px solid var(--rule);
     box-shadow: 0 6px 24px rgba(0, 0, 0, 0.12);
+    transition: transform 0.32s var(--ease-out);
+  }
+  html[data-na-reading]:not(:has(.na-toolbar[data-ask], .na-toolbar :focus-visible)) .ra-strip {
+    transform: translateY(3.8rem);
   }
   body:has(.na-chrome) .ra-strip .ra-who {
     flex: 1;
-  }
-  html[data-ra] .na-toolbar .na-next {
-    display: none;
   }
   .ra-chip {
     display: none !important;

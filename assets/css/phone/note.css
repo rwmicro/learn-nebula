@@ -609,8 +609,8 @@
       transform 0.32s var(--ease-out),
       opacity 0.22s;
   }
-  /* The page pales under the row, no more than under the tab bar
-     (phone/tabbar.css): a stronger veil is a white band over the footer.
+  /* The text fades out under the row, less over the dark footer, where a
+     strong veil is a white band (note-app.js sets the flag).
      Not `fixed`: the toolbar's transform
      would become its containing block halfway through hiding. */
   .na-toolbar::before {
@@ -621,8 +621,11 @@
     bottom: calc(var(--na-bottom) * -1);
     z-index: -1;
     height: calc(5.5rem + var(--gk-safe-b));
-    background: linear-gradient(transparent, color-mix(in srgb, var(--paper) 35%, transparent) 70%);
+    background: linear-gradient(transparent, color-mix(in srgb, var(--paper) var(--na-veil, 78%), transparent) 75%);
     pointer-events: none;
+  }
+  .na-toolbar[data-over-foot] {
+    --na-veil: 35%;
   }
   /* Reading down a note (note-app.js sets the flag): the row leaves, and
      comes back on the way up, near the end, or for a keyboard's focus. */
@@ -638,6 +641,7 @@
     height: var(--na-row);
     padding: 0 0.3rem;
     border-radius: var(--radius-pill);
+    transition: width 0.32s var(--ease-out);
   }
   .na-tools {
     display: flex;
@@ -693,6 +697,7 @@
     border-radius: 50%;
     background: var(--garden-fill);
     color: var(--garden-fill-ink);
+    box-shadow: var(--glass-drop);
     transition: transform 0.15s;
   }
   .na-next:hover,
@@ -711,9 +716,7 @@
     display: none;
   }
   .na-toolbar[data-ask] .na-bar {
-    flex: 1;
-    width: auto;
-    min-width: 0;
+    width: calc(100% - var(--na-row) - 0.6rem);
   }
   .na-toolbar[data-ask] .na-ask {
     display: flex;
@@ -721,12 +724,16 @@
     align-items: center;
     gap: 0.55rem;
     min-width: 0;
-    padding-inline-start: 0.65rem;
+    height: 100%;
+    margin: 0 -0.3rem;
+    padding: 0 0.85rem 0 0.95rem;
+    border-radius: inherit;
+    background: color-mix(in srgb, var(--paper-raised) 88%, transparent);
   }
   .na-ask svg {
     display: block;
-    width: 1.4rem;
-    height: 1.4rem;
+    width: 1.5rem;
+    height: 1.5rem;
   }
   .na-ask-ic {
     color: var(--garden);
@@ -752,16 +759,22 @@
   .na-bar:has(.na-ask input:focus-visible) {
     outline: 2px solid var(--garden);
   }
-  .na-chrome .na-ask-send {
+  .na-chrome :is(.na-ask-mic, .na-ask-send) {
     display: grid;
     place-items: center;
-    width: 2.75rem;
+    width: 2.5rem;
     height: 2.75rem;
-    border-radius: 50%;
+    color: var(--ink);
+  }
+  .na-chrome .na-ask .na-ask-mic[aria-pressed="true"],
+  .na-chrome .na-ask .na-ask-send {
     color: var(--garden);
   }
-  .na-ask:has(input:placeholder-shown) .na-ask-send {
-    visibility: hidden;
+  .na-chrome .na-ask-mic[hidden],
+  .na-ask:has(input:placeholder-shown) .na-ask-send,
+  .na-ask:has(input:not(:placeholder-shown)) .na-ask-mic:not([aria-pressed="true"]),
+  .na-ask:has(.na-ask-mic[aria-pressed="true"]) .na-ask-send {
+    display: none !important;
   }
   .na-ask-close svg,
   .na-next svg {
@@ -1139,6 +1152,7 @@
   .na-top,
   .na-secnav,
   .na-toolbar,
+  .na-bar,
   .na-sheet,
   .na-scrim {
     transition: none !important;

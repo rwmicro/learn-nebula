@@ -2,7 +2,7 @@
 // ./engine.ts, ./dom-snapshot.ts, MIT) put on the floating chrome (phone tab
 // bar, its search button and mini player, the title pill at the top
 // of a phone screen, the note's reading bar and the phone
-// note toolbar). One WebGL2 context draws every piece: it paints the page
+// note's top pill and buttons). One WebGL2 context draws every piece: it paints the page
 // behind each one into a texture and bends it at the rim, in every browser
 // with WebGL2 (Safari included, where the old SVG lens never drew).
 //
@@ -37,7 +37,7 @@ const SMOKE = {
 /** The looks, by what the glass is. */
 export const GLASS_LOOKS = {
   /** A bar or a pill (tab bar, mini player, the note's reading bar, the
-   *  phone note toolbar and section pill, the title pill at the top):
+   *  phone note's section pill, the title pill at the top):
    *  clear glass that holds still. */
   bar: { ...SMOKE, swell: false, pull: false },
   /** A round button on its own (search, the phone note's buttons): the same
