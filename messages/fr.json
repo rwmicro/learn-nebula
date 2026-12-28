@@ -2555,6 +2555,11 @@
       "sub": "des premiers mots à la culture",
       "desc": "Prononcer l'espagnol, saluer, poser la grammaire et les registres, puis le vocabulaire, les dialogues du quotidien et la culture hispanophone."
     },
+    "italien-des-premiers-mots-a-la-culture": {
+      "title": "Italien",
+      "sub": "des premiers mots à la culture",
+      "desc": "Prononcer l'italien, saluer et tenir une conversation de base, poser la grammaire et les registres, puis le vocabulaire, les dialogues du quotidien et la culture italienne."
+    },
     "exposition-internet-inventorier-reperer-reduire": {
       "title": "Exposition internet",
       "sub": "inventorier, repérer, réduire",
@@ -3220,6 +3225,12 @@
     "toRead": "à lire"
   },
   "levelName": {
+    "a0a1": "A0-A1",
+    "a0b2": "A0-B2",
+    "a1": "A1",
+    "a1a2": "A1-A2",
+    "a1b2": "A1-B2",
+    "b1b2": "B1-B2",
     "activedirectory": "Active Directory",
     "activedirectoryetidentityetauth": "Active Directory et identity et Auth",
     "activedirectoryetoffensive": "Active Directory et offensive",

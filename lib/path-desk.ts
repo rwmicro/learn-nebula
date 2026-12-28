@@ -149,6 +149,7 @@ export const LANG_HELLO: Record<string, [string, string?]> = {
   Hakka: ["你好", "zh"],
   Hindi: ["नमस्ते", "hi"],
   Indonésien: ["Halo"],
+  Italien: ["Ciao"],
   Kabyle: ["Azul"],
   Malais: ["Selamat"],
   Mandarin: ["你好", "zh"],

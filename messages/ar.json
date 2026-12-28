@@ -2555,6 +2555,11 @@
       "sub": "من الكلمات الأولى إلى الثقافة",
       "desc": "نطق الإسبانية، والتحية، والقواعد ومستويات اللغة، ثم المفردات والحوارات اليومية والثقافة الناطقة بالإسبانية."
     },
+    "italien-des-premiers-mots-a-la-culture": {
+      "title": "الإيطالية",
+      "sub": "من الكلمات الأولى إلى الثقافة",
+      "desc": "نطق الإيطالية، والتحية وإجراء محادثة بسيطة، والقواعد ومستويات اللغة، ثم المفردات والحوارات اليومية والثقافة الإيطالية."
+    },
     "exposition-internet-inventorier-reperer-reduire": {
       "title": "التعرّض على الإنترنت",
       "sub": "الجرد والرصد والتقليص",
@@ -3220,6 +3225,12 @@
     "toRead": "للقراءة"
   },
   "levelName": {
+    "a0a1": "A0-A1",
+    "a0b2": "A0-B2",
+    "a1": "A1",
+    "a1a2": "A1-A2",
+    "a1b2": "A1-B2",
+    "b1b2": "B1-B2",
     "activedirectory": "Active Directory",
     "activedirectoryetidentityetauth": "Active Directory والهوية والمصادقة",
     "activedirectoryetoffensive": "Active Directory والأمن الهجومي",

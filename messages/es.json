@@ -2555,6 +2555,11 @@
       "sub": "de las primeras palabras a la cultura",
       "desc": "Pronunciar el español, saludar, la gramática y los registros, luego el vocabulario, los diálogos cotidianos y la cultura hispanohablante."
     },
+    "italien-des-premiers-mots-a-la-culture": {
+      "title": "Italiano",
+      "sub": "de las primeras palabras a la cultura",
+      "desc": "Pronunciar el italiano, saludar y mantener una conversación básica, la gramática y los registros, luego el vocabulario, los diálogos cotidianos y la cultura italiana."
+    },
     "exposition-internet-inventorier-reperer-reduire": {
       "title": "Exposición en internet",
       "sub": "inventariar, detectar, reducir",
@@ -3220,6 +3225,12 @@
     "toRead": "por leer"
   },
   "levelName": {
+    "a0a1": "A0-A1",
+    "a0b2": "A0-B2",
+    "a1": "A1",
+    "a1a2": "A1-A2",
+    "a1b2": "A1-B2",
+    "b1b2": "B1-B2",
     "activedirectory": "Active Directory",
     "activedirectoryetidentityetauth": "Active Directory, identidad y autenticación",
     "activedirectoryetoffensive": "Active Directory y seguridad ofensiva",

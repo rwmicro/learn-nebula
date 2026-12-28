@@ -2555,6 +2555,11 @@
       "sub": "dari kata pertama hingga budaya",
       "desc": "Melafalkan bahasa Spanyol, menyapa, tata bahasa dan ragam bahasa, lalu kosakata, dialog sehari-hari dan budaya berbahasa Spanyol."
     },
+    "italien-des-premiers-mots-a-la-culture": {
+      "title": "Bahasa Italia",
+      "sub": "dari kata pertama hingga budaya",
+      "desc": "Melafalkan bahasa Italia, menyapa dan bercakap-cakap sederhana, tata bahasa dan ragam bahasa, lalu kosakata, dialog sehari-hari dan budaya Italia."
+    },
     "exposition-internet-inventorier-reperer-reduire": {
       "title": "Paparan internet",
       "sub": "inventarisasi, temukan, kurangi",
@@ -3220,6 +3225,12 @@
     "toRead": "dibaca berikutnya"
   },
   "levelName": {
+    "a0a1": "A0-A1",
+    "a0b2": "A0-B2",
+    "a1": "A1",
+    "a1a2": "A1-A2",
+    "a1b2": "A1-B2",
+    "b1b2": "B1-B2",
     "activedirectory": "Active Directory",
     "activedirectoryetidentityetauth": "Active Directory, identitas, dan autentikasi",
     "activedirectoryetoffensive": "Active Directory dan keamanan ofensif",
