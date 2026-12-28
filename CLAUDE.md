@@ -106,7 +106,9 @@ image tag in `ci.yml` together with `@playwright/test`.
   plugin lifts `###`-only notes to `##` and numbers sections (`.sec-n`). From
   640px the reading tools are a liquid-glass bar at the bottom
   (`noteDockHtml`, `public/js/note-dock.js`) (one bar, the same whichever way one scrolls);
-  phones keep `lib/node/note-app.ts`'s own toolbar. The text is one centred column
+  phones keep `lib/node/note-app.ts`'s own toolbar: one row of icons (Sommaire or
+  Leçon, Écouter, Affichage, the sprout that unfolds the question field) and
+  the green "next", hidden while reading down (`data-na-reading`). The text is one centred column
   at every width (the aside is a drawer, sidenotes inline); from 1100px it has
   the contents on its left (`toc.js` rail: sections, the current one's
   lead-ins, progress) and `noteSideHtml` on its right (path card, cited
@@ -229,7 +231,7 @@ image tag in `ci.yml` together with `@playwright/test`.
   Pha̍k-fa-sṳ, Indonesian…), both in `lib/natural-voices.ts`. A language added
   to Kokoro needs its eSpeak dictionary in `scripts/copy-piper.mjs`. While it reads, the relay (pause in a ring cut by language, who
   reads, "Voix", stop) replaces the section title in the reading bar, and
-  "Demander sur cette note…" on a phone (`assets/css/note/read-aloud.css`). A
+  sits above the toolbar on a phone (`assets/css/note/read-aloud.css`). A
   language no voice can read is skipped, and "Voix" says so. Browser tests:
   `tests/read-aloud.spec.js` (fake SpeechSynthesis).
 - **Mermaid diagrams** are SVG rendered at build (`scripts/render-mermaid.mjs`,
@@ -347,8 +349,9 @@ image tag in `ci.yml` together with `@playwright/test`.
   `public/sw.js`); app badge = cards due (`lib/client/app-badge.ts`).
 - **Garden chat** (`components/chat/GardenChat.tsx`, `assets/css/chat.css`,
   mounted site-wide in `layout.tsx`): the one assistant. Full screen on
-  phones, a right panel from 640px. Opened by the note's "Demander sur cette
-  note…" bar (`.gk-pinned-trigger.gc-trigger`, which note-dock/note-app click),
+  phones, a right panel from 640px. Opened by the note's "Demander" pill
+  (`.gk-pinned-trigger.gc-trigger`, which note-dock/note-app click), the phone
+  toolbar's question field (`gk:chat-ask {question, here: true}`),
   the home field and palette (`gk:chat-ask {question}`), the selection menu
   (`gk:explain`, `gk:explain-own`) and `gk:pin-chat`; `gk:ai-setup` opens only
   the download / "not available here" sheet. Modes: answer, socratic, "Avec

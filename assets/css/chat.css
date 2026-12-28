@@ -1497,82 +1497,12 @@ button.gc-badge {
   left: 23px;
 }
 
-/* The note's entry point. From 640px it keeps the green sprout pill
-   (.gk-pinned-trigger, global.css); on a phone note it becomes the glass
-   « Demander sur cette note… » bar above the toolbar. */
-.gc-trigger-ph,
-.gc-trigger-mic {
-  display: none;
-}
+/* The note's entry point from 640px: the green sprout pill
+   (.gk-pinned-trigger, global.css). On a phone note it stays hidden and the
+   toolbar's sprout asks instead (phone/note.css .na-ask). */
 .gc-trigger-ic svg {
   width: 20px;
   height: 20px;
-}
-@media (max-width: 639.98px) {
-  body:has(.na-chrome) .gk-pinned-trigger.gc-trigger {
-    display: flex !important;
-    left: max(0.85rem, env(safe-area-inset-left, 0px));
-    right: max(0.85rem, env(safe-area-inset-right, 0px));
-    width: auto;
-    height: 3rem;
-    bottom: calc(0.9rem + var(--gk-safe-b, 0px) * 0.6 + 3.85rem + 0.55rem);
-    justify-content: flex-start;
-    gap: 10px;
-    padding: 0 12px 0 14px;
-    border-radius: var(--radius-lg);
-    background: color-mix(
-      in srgb,
-      var(--paper-raised, var(--paper)) 88%,
-      transparent
-    );
-    -webkit-backdrop-filter: blur(14px) saturate(1.8);
-    backdrop-filter: blur(14px) saturate(1.8);
-    border: 0.5px solid var(--glass-edge, rgb(255 255 255 / 0.8));
-    box-shadow: var(--glass-drop, 0 10px 30px rgb(0 0 0 / 0.14));
-    color: var(--muted-warm);
-    text-transform: none;
-    letter-spacing: 0;
-    z-index: var(--z-bar);
-  }
-  body:has(.na-chrome) .gc-trigger .gc-trigger-ic {
-    color: var(--garden);
-  }
-  body:has(.na-chrome) .gc-trigger .gc-trigger-ph {
-    display: block;
-    flex: 1;
-    text-align: left;
-    font:
-      500 1.05rem "Alegreya Sans",
-      "Alegreya Sans Fallback",
-      sans-serif;
-  }
-  body:has(.na-chrome) .gc-trigger .gc-trigger-mic {
-    display: block;
-  }
-  body:has(.na-chrome) .gc-trigger .gc-trigger-mic svg {
-    width: 20px;
-    height: 20px;
-  }
-  body[data-focus="true"] .gc-trigger {
-    display: none !important;
-  }
-  /* Reading down a note (public/js/note-app.js sets the flag): the field
-     slides under the toolbar, back on the way up. */
-  body:has(.na-chrome) .gk-pinned-trigger.gc-trigger {
-    transition:
-      transform 0.28s var(--ease-out),
-      opacity 0.2s;
-  }
-  html[data-na-reading] body:has(.na-chrome) .gk-pinned-trigger.gc-trigger {
-    transform: translateY(4.4rem);
-    opacity: 0;
-    pointer-events: none;
-  }
-}
-@media (max-width: 639.98px) and (prefers-reduced-motion: reduce) {
-  body:has(.na-chrome) .gk-pinned-trigger.gc-trigger {
-    transition: none;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .gc-shine,

@@ -12,7 +12,7 @@
 /** Name → what it means, who sends it, who listens. */
 export const SITE_EVENTS = {
   // --- the assistant (components/chat/GardenChat.tsx listens) -------------
-  "gk:chat-ask": "Open the chat, optionally with a question. Home field, home desk, palette.",
+  "gk:chat-ask": "Open the chat, optionally with a question. Home field, home desk, palette, phone note toolbar (`here`: about this note).",
   "gk:pin-chat": "Open the chat on its home. Home page.",
   "gk:explain": "Explain the selected passage. Selection menu (public/js/selection-menu.js).",
   "gk:explain-own": "« Avec mes mots » on the selected passage. Selection menu.",
@@ -44,7 +44,7 @@ export type SiteEventName = keyof typeof SITE_EVENTS;
 
 /** The `detail` of each event (undefined: a plain Event, no detail). */
 export interface GkEventDetail {
-  "gk:chat-ask": { question?: string; scope?: string };
+  "gk:chat-ask": { question?: string; here?: boolean; scope?: string };
   "gk:pin-chat": undefined;
   "gk:explain": { text: string };
   "gk:explain-own": { text: string };

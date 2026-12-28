@@ -54,16 +54,16 @@ import { scrollMotion } from "../../lib/client/scroll-motion";
   const cover = $(".na-cover", main);
   let current = -2;
 
-  // Reading down the text, the "Demander sur cette note…" field steps aside
-  // (the top bar, it and the toolbar took ~30 % of a phone's height); it
-  // comes back on the way up, near the end of the note, and at the top.
+  // Reading down the text, the toolbar steps aside; it comes back on the way
+  // up, near the end of the note, and at the top. It stays while the note is
+  // read aloud (the page scrolls by itself, and "pause" is on it).
   let lastY = window.scrollY;
   function askAside(y) {
     const d = y - lastY;
     if (Math.abs(d) < 12) return;
     lastY = y;
     const nearEnd = y + window.innerHeight > document.documentElement.scrollHeight - 600;
-    document.documentElement.toggleAttribute("data-na-reading", d > 0 && y > 240 && !nearEnd);
+    document.documentElement.toggleAttribute("data-na-reading", d > 0 && y > 240 && !nearEnd && !document.documentElement.hasAttribute("data-ra"));
   }
 
   function update() {
@@ -273,6 +273,55 @@ import { scrollMotion } from "../../lib/client/scroll-motion";
       }
     }),
   );
+
+  // --- ask: the toolbar's sprout unfolds the question field --------------------
+  const toolbar = $(".na-toolbar", root);
+  const askForm = $(".na-ask", root);
+  const askInput = $(".na-ask input", root);
+  const askOpen = $("[data-na-ask-open]", root);
+  // iOS doesn't resize the page for its keyboard: lift the row above it.
+  function liftAsk() {
+    const vv = window.visualViewport;
+    if (!vv || !toolbar) return;
+    toolbar.style.setProperty("--na-kb", `${Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop))}px`);
+  }
+  function setAsk(on) {
+    if (!toolbar || !askInput || on === toolbar.hasAttribute("data-ask")) return;
+    toolbar.toggleAttribute("data-ask", on);
+    askOpen?.setAttribute("aria-expanded", on ? "true" : "false");
+    const m = on ? "addEventListener" : "removeEventListener";
+    window.visualViewport?.[m]("resize", liftAsk);
+    window.visualViewport?.[m]("scroll", liftAsk);
+    if (on) {
+      askInput.focus({ preventScroll: true });
+      return;
+    }
+    askInput.blur();
+    askInput.value = "";
+    toolbar.style.removeProperty("--na-kb");
+  }
+  askOpen?.addEventListener("click", () => setAsk(true));
+  $("[data-na-ask-close]", root)?.addEventListener("click", () => {
+    setAsk(false);
+    askOpen?.focus({ preventScroll: true });
+  });
+  askForm?.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    setAsk(false);
+    askOpen?.focus({ preventScroll: true });
+  });
+  // A tap on the text puts an empty field away; a started question stays.
+  document.addEventListener("pointerdown", (e) => {
+    if (toolbar?.hasAttribute("data-ask") && !askInput.value.trim() && !toolbar.contains(/** @type {Node} */ (e.target))) setAsk(false);
+  });
+  askForm?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const question = askInput.value.trim();
+    // The chat listens once React has mounted it, its trigger with it.
+    if (!question || !$(".gk-pinned-trigger")) return;
+    setAsk(false);
+    window.dispatchEvent(new CustomEvent("gk:chat-ask", { detail: { question, here: true } }));
+  });
 
   // --- the "Affichage" sheet -------------------------------------------------
   const sheet = $(".na-sheet:not(.na-toc-sheet)", root);

@@ -619,11 +619,11 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
       setSection(sectionOf(text));
       requestAnimationFrame(() => inputRef.current?.focus());
     };
-    // detail: { question?, mode?, resume?: conversation id, view?: "history" }
-    // (the desktop home's ask card: modes, "Reprendre", "Mes questions").
+    // detail: { question?, here?, mode?, resume?: conversation id, view?: "history" }
+    // (`here`: about the note on screen, from the phone toolbar's field; the desktop home's ask card: modes, "Reprendre", "Mes questions").
     const onAsk = async (e: Event) => {
       const d =
-        (e as CustomEvent<{ question?: string; mode?: ChatMode; resume?: string; view?: "history" }>).detail ?? {};
+        (e as CustomEvent<{ question?: string; here?: boolean; mode?: ChatMode; resume?: string; view?: "history" }>).detail ?? {};
       const q = String(d.question ?? "").trim();
       if (!(await openChat())) return;
       if (d.view === "history") {
@@ -638,7 +638,7 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
           return;
         }
       }
-      newConversation(d.mode === "socratic" || d.mode === "own" ? d.mode : "answer", null);
+      newConversation(d.mode === "socratic" || d.mode === "own" ? d.mode : "answer", d.here ? undefined : null);
       if (q) sendRef.current(q);
     };
     // `detail.for: "translate"` words the sheet for a translation, and
@@ -2742,8 +2742,6 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
         >
           <span className="gc-trigger-ic">{Ic.sprout}</span>
           <span className="gk-pinned-trigger-label">{tr("askAi.trigger")}</span>
-          <span className="gc-trigger-ph">{tr("chat.placeholderNote")}</span>
-          {canDictate && <span className="gc-trigger-mic">{Ic.mic}</span>}
         </button>
       )}
       {open && (

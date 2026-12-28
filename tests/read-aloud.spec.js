@@ -178,7 +178,7 @@ test.describe("Écouter", () => {
       .toBe("playing");
   });
 
-  test("the relay takes the place of the bar's title, or of the ask field on a phone", async ({
+  test("the relay takes the place of the bar's title, or sits above the toolbar on a phone", async ({
     page,
   }) => {
     await open(page, anyNote);

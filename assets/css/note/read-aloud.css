@@ -180,8 +180,8 @@
   }
 }
 
-/* On a phone: a strip where "Demander sur cette note…" sits, the same size;
-   the → button leaves while it reads, so the bottom keeps two rows. */
+/* On a phone: a strip above the toolbar, which stays put while it reads
+   (note-app.js); the → button leaves. */
 .ra-strip {
   display: none;
 }
@@ -192,7 +192,7 @@
     z-index: calc(var(--z-bar) + 1);
     left: max(0.85rem, env(safe-area-inset-left, 0px));
     right: max(0.85rem, env(safe-area-inset-right, 0px));
-    bottom: calc(0.9rem + var(--gk-safe-b, 0px) * 0.6 + 3.85rem + 0.55rem);
+    bottom: calc(0.9rem + var(--gk-safe-b, 0px) * 0.6 + 3.25rem + 0.55rem);
     height: 3.1rem;
     padding: 0 0.3rem 0 0.25rem;
     border-radius: var(--radius-pill);
@@ -202,9 +202,6 @@
   }
   body:has(.na-chrome) .ra-strip .ra-who {
     flex: 1;
-  }
-  html[data-ra] body:has(.na-chrome) .gk-pinned-trigger.gc-trigger {
-    display: none !important;
   }
   html[data-ra] .na-toolbar .na-next {
     display: none;
