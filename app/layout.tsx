@@ -10,7 +10,7 @@ import {
 import { DEFAULT_LOCALE, t } from "@/lib/i18n";
 import { i18nAssetUrls } from "@/lib/node/i18n-assets";
 import { detectLocale, isAutomatedBrowser } from "@/lib/locale-detect";
-import { returningReader } from "@/lib/returning";
+import { PATHS_GOING_KEY, returningReader } from "@/lib/returning";
 import { STORAGE_KEY as READING_KEY } from "@/lib/reading-progress";
 import { ACTIVITY_KEY } from "@/lib/personal";
 import { RESUME_KEY, resumeVars } from "@/lib/home-resume";
@@ -93,7 +93,9 @@ const THEME_BOOTSTRAP = `try{var t=localStorage.getItem("theme"),r=document.docu
 // what depends on it until it knows (HomeDashboard, HomeDesk). For a regular,
 // the phone's "Reprendre" card kept from last time (lib/home-resume.ts) is
 // drawn at once from CSS custom properties, before React has run.
-const RETURNING_BOOTSTRAP = `try{if(location.pathname==="/"){var L=localStorage,R=L.getItem(${JSON.stringify(READING_KEY)}),m=(${returningReader.toString()})(R,L.getItem(${JSON.stringify(ACTIVITY_KEY)})),h=document.documentElement;if(m)h.setAttribute("data-returning",m);if(m==="regular"){var v=(${resumeVars.toString()})(L.getItem(${JSON.stringify(RESUME_KEY)}),R,L.getItem("locale")||${JSON.stringify(DEFAULT_LOCALE)});if(v){for(var k in v)h.style.setProperty(k,v[k]);h.setAttribute("data-resume","")}}}}catch(e){}`;
+// /parcours/ is marked the same way (ParcoursDeskHero, ParcoursBrowse), with
+// how many paths were under way last time (PATHS_GOING_KEY) as `data-going`.
+const RETURNING_BOOTSTRAP = `try{var P=location.pathname;if(P==="/"||P==="/parcours/"){var L=localStorage,R=L.getItem(${JSON.stringify(READING_KEY)}),m=(${returningReader.toString()})(R,L.getItem(${JSON.stringify(ACTIVITY_KEY)})),h=document.documentElement;if(m)h.setAttribute("data-returning",m);if(P!=="/"){var g=L.getItem(${JSON.stringify(PATHS_GOING_KEY)});if(g)h.setAttribute("data-going",g)}else if(m==="regular"){var v=(${resumeVars.toString()})(L.getItem(${JSON.stringify(RESUME_KEY)}),R,L.getItem("locale")||${JSON.stringify(DEFAULT_LOCALE)});if(v){for(var k in v)h.style.setProperty(k,v[k]);h.setAttribute("data-resume","")}}}}catch(e){}`;
 
 // Cross-document view transitions (palette.css opts in with @view-transition):
 // a note title clicked in a list (home, /themes/, /parcours/) morphs into the

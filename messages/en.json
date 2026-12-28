@@ -2555,6 +2555,11 @@
       "sub": "from first words to culture",
       "desc": "Pronouncing Spanish, greetings, grammar and registers, then vocabulary, everyday dialogues and Spanish-speaking culture."
     },
+    "italien-des-premiers-mots-a-la-culture": {
+      "title": "Italian",
+      "sub": "from first words to culture",
+      "desc": "Pronouncing Italian, greetings and basic conversation, grammar and registers, then vocabulary, everyday dialogues and Italian culture."
+    },
     "exposition-internet-inventorier-reperer-reduire": {
       "title": "Internet exposure",
       "sub": "inventory, discover, reduce",
@@ -3220,6 +3225,12 @@
     "toRead": "up next"
   },
   "levelName": {
+    "a0a1": "A0-A1",
+    "a0b2": "A0-B2",
+    "a1": "A1",
+    "a1a2": "A1-A2",
+    "a1b2": "A1-B2",
+    "b1b2": "B1-B2",
     "activedirectory": "Active Directory",
     "activedirectoryetidentityetauth": "Active Directory, identity and auth",
     "activedirectoryetoffensive": "Active Directory and offensive security",

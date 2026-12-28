@@ -2555,6 +2555,11 @@
       "sub": "从入门词汇到文化",
       "desc": "西班牙语发音、问候、语法与语体，然后是词汇、日常对话与西语世界文化。"
     },
+    "italien-des-premiers-mots-a-la-culture": {
+      "title": "意大利语",
+      "sub": "从入门词汇到文化",
+      "desc": "意大利语发音、问候与基础会话、语法与语体，然后是词汇、日常对话与意大利文化。"
+    },
     "exposition-internet-inventorier-reperer-reduire": {
       "title": "互联网暴露面",
       "sub": "盘点、发现、收缩",
@@ -3220,6 +3225,12 @@
     "toRead": "待读"
   },
   "levelName": {
+    "a0a1": "A0-A1",
+    "a0b2": "A0-B2",
+    "a1": "A1",
+    "a1a2": "A1-A2",
+    "a1b2": "A1-B2",
+    "b1b2": "B1-B2",
     "activedirectory": "Active Directory",
     "activedirectoryetidentityetauth": "Active Directory、身份与认证",
     "activedirectoryetoffensive": "Active Directory 与攻击",

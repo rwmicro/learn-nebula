@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { preload } from "react-dom";
 import { getAllPosts, getPost, getReadingPaths, INDEX_NOTE } from "@/lib/node/content";
 import { ParcoursIndex, namedLevels } from "@/components/paths/Parcours";
 import { ParcoursDesk } from "@/components/paths/ParcoursDesk";
@@ -27,6 +28,9 @@ export default async function ParcoursIndexPage() {
   for (const p of paths)
     levels[p.slug] = namedLevels(p, (slug) => getPost(slug).frontmatter.title).map((l) => [l.n, l.name, l.from, l.to]);
   const noteCount = getAllPosts().filter((d) => d.rawPath !== INDEX_NOTE).length;
+  // The desktop page finds the path in progress in it: fetched from <head>, as
+  // on the home, rather than once React has hydrated. Phones don't use it.
+  preload(`/home-data.json?v=${homeDataVersion()}`, { as: "fetch", crossOrigin: "anonymous", media: "(min-width: 1024px)" });
   return (
     <ParcoursIndex
       paths={paths}

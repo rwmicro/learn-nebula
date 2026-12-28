@@ -23,15 +23,29 @@
   .pcd * { box-sizing: border-box; }
   .pcd button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
   .pcd :is(a, button):focus-visible { outline: 2px solid #e9c77a; outline-offset: 2px; }
+  /* A returning reader (data-returning, lib/returning.ts) never sees the
+     first visit while the page is still reading their progress: the title
+     and an empty card hold the place until ParcoursDeskHero knows
+     (data-settled). */
   .pcd:not([data-first]) .pcd-first-only,
-  .pcd[data-first] .pcd-back-only { display: none !important; }
+  :root[data-returning] .pcd:not([data-settled]) .pcd-first-only,
+  :root:not([data-returning]) .pcd[data-first] .pcd-back-only,
+  .pcd[data-first][data-settled] .pcd-back-only { display: none !important; }
+  .pcd-wait { display: none; }
+  :root[data-returning] .pcd-wait { display: block; }
+  .pcd-wait-card { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 16px; min-height: 540px; }
+  .pcd-wait-card > span { border: 1px solid var(--rule); border-radius: var(--radius-lg); background: var(--paper-raised); padding: 32px; }
+  .pcd-wait-card > span + span { background: var(--wash); border-color: transparent; }
+  .pcd-wait-card i { display: block; height: 14px; width: 30%; margin-bottom: 22px; border-radius: var(--radius-xs); background: var(--wash-2); }
+  .pcd-wait-card i + i { height: 44px; width: 52%; }
+  .pcd-wait-card i + i + i { height: 14px; width: 42%; }
 
   /* ---- returning reader: the title on paper, then the path in progress
      (assets/css/path-now.css) ---- */
   .pcd-now { width: min(75rem, 100% - 4rem); margin: 0 auto; padding: 26px 0 34px; }
   .pcd-now-h { margin-bottom: 24px; }
   .pcd-now-h small { display: block; font: 700 12.5px var(--font-caps); letter-spacing: .18em; text-transform: uppercase; color: var(--muted-warm); }
-  .pcd-now-h h1 { margin: 6px 0 0; font: 500 32px/1.1 var(--font-text); display: inline; }
+  .pcd-now-h :is(h1, b) { margin: 6px 0 0; font: 500 32px/1.1 var(--font-text); display: inline; }
   .pcd-now-h p { display: inline; margin: 0 0 0 12px; font: italic 400 17px var(--font-text); color: var(--muted); }
   .pcd-now-fade { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: var(--radius-md); background: var(--wash); }
   .pcd-now-fade > svg { width: 20px; height: 20px; color: #c98a2b; flex: none; }

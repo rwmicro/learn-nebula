@@ -186,6 +186,27 @@ body:has(.parcours-page) footer {
 .parcours-resume {
   margin: 0 0 1.2rem;
 }
+/* Holds its place until the page has read this browser's progress, for a
+   reader with a path under way (data-returning, data-going: lib/returning.ts). */
+.parcours-resume-wait {
+  display: none;
+}
+:root[data-returning="regular"]:not([data-going="0"]) .parcours-resume-wait {
+  display: block;
+}
+:root:not([data-going="2"]) .parcours-resume-wait .parcours-resume-others {
+  display: none;
+}
+.parcours-resume-wait .parcours-resume-strip {
+  background: var(--wash);
+}
+.parcours-resume-wait .parcours-resume-tx i {
+  display: inline-block;
+  width: 55%;
+  height: 0.7em;
+  border-radius: var(--radius-xs);
+  background: var(--wash-2);
+}
 .parcours-resume-strip {
   display: flex;
   align-items: center;

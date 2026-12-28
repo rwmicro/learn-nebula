@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { t, pathName, type Locale } from "@/lib/i18n";
 import { useLocale } from "@/lib/client/use-locale";
+import { PATHS_GOING_KEY } from "@/lib/returning";
 import { CHANGE_EVENT, loadStore } from "@/lib/reading-progress";
 import { daysAgo } from "@/lib/note-quiz";
 import {
@@ -59,11 +60,20 @@ export function ParcoursBrowse({
   const tr = (k: string, v?: Record<string, string | number>) => t(k, v, locale);
   const [family, setFamily] = useState<PathFamily | null | "">("");
   const [query, setQuery] = useState("");
-  const [started, setStarted] = useState<Started[]>([]);
+  // null until this browser's progress has been read.
+  const [started, setStarted] = useState<Started[] | null>(null);
 
   // Started paths, from the same stores as the progress bars.
   useEffect(() => {
-    const apply = () => setStarted(startedPaths(paths));
+    const apply = () => {
+      const now = startedPaths(paths);
+      setStarted(now);
+      try {
+        localStorage.setItem(PATHS_GOING_KEY, String(Math.min(2, now.length)));
+      } catch {
+        /* storage blocked */
+      }
+    };
     apply();
     const onStorage = (e: StorageEvent) => {
       if (isStudyKey(e.key)) apply();
@@ -120,7 +130,33 @@ export function ParcoursBrowse({
 
   return (
     <div className="parcours-browse">
-      {started.length > 0 && (
+      {/* Shown to a returning reader only (parcours.css), so the list below
+          doesn't jump down when "Reprendre" comes in. */}
+      {!started && (
+        <div className="parcours-resume parcours-resume-wait" aria-hidden="true">
+          <p className="themes-h2">{tr("parcours.resume")}</p>
+          <span className="parcours-resume-strip">
+            <span className="parcours-resume-ic" />
+            <span className="parcours-resume-tx">
+              <span className="parcours-resume-k">
+                <i />
+              </span>
+              <b className="parcours-resume-next">
+                <i />
+              </b>
+              <span className="parcours-resume-when">
+                <i />
+              </span>
+            </span>
+          </span>
+          <span className="parcours-resume-others">
+            <span className="parcours-resume-stack">
+              <span />
+            </span>
+          </span>
+        </div>
+      )}
+      {started && started.length > 0 && (
         <ResumeBlock started={started} tr={tr} locale={locale} />
       )}
       <div className="parcours-filter" role="search">
