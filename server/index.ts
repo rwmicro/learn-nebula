@@ -117,7 +117,7 @@ app.route("/api/room", roomRoute(nodeWs));
 app.use("*", async (c, next) => {
   await next();
   if (c.res.headers.has("Cache-Control")) return;
-  const value = cacheControlFor(c.req.path, c.req.query("v") !== undefined);
+  const value = cacheControlFor(c.req.path, c.req.query("v") !== undefined, c.res.status);
   if (value) c.header("Cache-Control", value);
 });
 
