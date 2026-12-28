@@ -123,6 +123,13 @@ image tag in `ci.yml` together with `@playwright/test`.
   or the home's search field): note titles (`/notes-index.json`), disciplines,
   tags, PDFs and Anki decks (`/palette-extra.json`), and note bodies via
   Pagefind; "?" opens the keyboard shortcuts help.
+- **Note picture** (`lib/node/note-photo.ts`, CSS `assets/css/note/photo.css`):
+  a note about a person or a place can carry `image` (vault path relative to
+  the note), `image_legende`, `image_credit` (required, or nothing shows) and
+  `image_source` in its frontmatter. From 1100px it is the figure at the top of
+  the right-hand column, narrower a small picture beside the title (round on
+  phones); both open one native `popover` with the full credit, no script. The
+  sepia is CSS only: the vault keeps the original colours.
 - **Components** are sorted by area: `components/layout/` (site chrome: `Header`,
   `SiteBar`, `MobileTabBar`, `Footer`, `LangSwitcher`…), `home/`, `note/`,
   `review/` (cards, SRS), `paths/` (parcours), `explore/` (notes browser, graph,

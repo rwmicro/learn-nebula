@@ -10,6 +10,7 @@ import "./reading-tools.css";
 import "./note-end.css";
 import "./native.css";
 import "./layout.css";
+import "./photo.css";
 import "./exercises.css";
 import "./series.css";
 import "./partner-invite.css";

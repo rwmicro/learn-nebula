@@ -64,6 +64,7 @@ const ENCODERS = {
 const REFERENCE = /!?\[\[([^[\]\n|]+)/g; // ![[asset]] / [[asset|alias]]
 const MD_LINK = /!?\[[^\]]*\]\(([^)\s]+)/g; // ![alt](path) / [text](path)
 const HTML_SRC = /\b(?:src|href)=["']([^"']+)["']/g;
+const FRONTMATTER = /^image:\s*["']?([^"'\n]+)/gm; // image: "images/portrait.jpg"
 
 function basename(ref) {
   try {
@@ -83,7 +84,7 @@ function referencedNames() {
       if (entry.isDirectory()) walkMd(full);
       else if (entry.name.endsWith(".md")) {
         const src = fs.readFileSync(full, "utf8");
-        for (const re of [REFERENCE, MD_LINK, HTML_SRC]) {
+        for (const re of [REFERENCE, MD_LINK, HTML_SRC, FRONTMATTER]) {
           re.lastIndex = 0;
           for (const m of src.matchAll(re)) {
             const b = basename(m[1]);

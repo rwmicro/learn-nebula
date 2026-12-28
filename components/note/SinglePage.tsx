@@ -56,6 +56,7 @@ import {
 } from "@/lib/node/html";
 import { t, i18nAttrs, i18nAttr, folderKey, pathName, pathNameAttrs, pathNameKeys, pathNameRef } from "@/lib/i18n";
 import { citeHtml } from "@/lib/cite";
+import { notePhotoFigureHtml, notePhotoOf, notePhotoTitleHtml } from "@/lib/node/note-photo";
 import { JsonLd } from "@/components/layout/JsonLd";
 import { NoteFeatureScripts } from "@/components/note/NoteScripts";
 import { franc } from "franc-min";
@@ -191,8 +192,11 @@ export async function SinglePage({
     }
   }
   const quizIds = [...html.matchAll(/data-quiz-id="[^"]*" id="([^"]+)"/g)].map((m) => m[1]);
+  // The portrait or the view of a note about a person or a place (`image`).
+  const photo = note ? notePhotoOf(fm, dir) : null;
   const side = note
     ? noteSideHtml({
+        photo: photo ? notePhotoFigureHtml(photo) : "",
         path: pathCard,
         cited,
         inbound: getBacklinks(doc.slug),
@@ -331,6 +335,7 @@ export async function SinglePage({
     (note
       ? `<div class="subtitle-row" data-pagefind-ignore>${subtitle}${appMinutes}${asideToggleHtml()}</div>`
       : subtitle) +
+    (photo ? notePhotoTitleHtml(photo) : "") +
     `<h1 class='title-note'>${escapeHtml(fm.title)}</h1>` +
     (cover ? `</div>` : "") +
     // One line under the title (from 640px; lib/node/note-app.ts has the phone's

@@ -84,6 +84,13 @@ export interface Frontmatter {
    *  ("Antiquité tardive" rather than "476") — cosmetic only, sorting always
    *  goes by `year`. */
   period?: string;
+  /** The note's picture (a portrait, a view of the place): a vault path, its
+   *  caption, its credit (required to show it) and its Commons page. Read by
+   *  lib/node/note-photo.ts. */
+  image?: string;
+  image_legende?: string;
+  image_credit?: string;
+  image_source?: string;
   /** Notes to read first, raw from the frontmatter (`prerequis`, or its
    *  English spelling `prerequisites`): wikilinks or plain titles/paths, one
    *  or a list. Parsed by parsePrereqField and resolved like a [[wikilink]];
