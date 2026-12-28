@@ -481,13 +481,14 @@ export function ChessPlay({ notes }: { notes: Notes }) {
 
   // Links from the home's chess card: "#reprendre" picks the saved game
   // up, "#jouer=<level>" starts a new one at that level. Read once, after
-  // the saved game and the Elo are in, then dropped from the address.
+  // the saved game and the Elo are in, then dropped from the address. The
+  // other hashes are the training tab's (ChessHub.tsx): left alone.
   const fromHash = useRef(false);
   useEffect(() => {
     if (fromHash.current || !rec) return;
     fromHash.current = true;
     const h = location.hash.slice(1);
-    if (!h) return;
+    if (h !== "reprendre" && !h.startsWith("jouer=")) return;
     history.replaceState(null, "", location.pathname + location.search);
     if (h === "reprendre" && saved) resume();
     const m = /^jouer=([a-z]+)$/.exec(h);

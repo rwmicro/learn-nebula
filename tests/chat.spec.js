@@ -47,8 +47,18 @@ const CONTEXT = {
 /** The chat mounts after hydration: wait for the page to settle before
  *  sending it events. */
 const home = async (page) => {
+  // An event sent before the page is hydrated is lost, and on a busy machine
+  // the network goes quiet first: wait for the chat to listen.
+  await page.addInitScript(() => {
+    const add = window.addEventListener;
+    window.addEventListener = function (type, ...rest) {
+      if (type === "gk:ai-engine") window.chatListens = true;
+      return add.call(this, type, ...rest);
+    };
+  });
   await page.goto("/");
   await page.waitForLoadState("networkidle");
+  await page.waitForFunction(() => window.chatListens, null, { timeout: 15000 });
 };
 
 const ask = (page, question) =>

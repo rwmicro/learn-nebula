@@ -130,6 +130,7 @@ test.describe("Échecs: training", () => {
     await expect(page.locator(".chess-steps .is-ok")).toHaveCount(1);
     await page.goto("/echecs/#entrainer");
     await page.reload();
+    await expect(page).toHaveURL(/#entrainer$/);
     await expect(page.locator(".chess-series")).toContainText("1 sur 1");
     await page.getByRole("button", { name: "Continuer" }).click();
     await expect(page.locator(".chess-run-top")).toContainText("Problème 2 sur 10");
