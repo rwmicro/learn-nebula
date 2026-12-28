@@ -1959,6 +1959,11 @@
       "ignore": "Didn’t ask for this? Just ignore this message: no account is created without this click."
     }
   },
+  "notePhoto": {
+    "open": "Enlarge the picture",
+    "close": "Close",
+    "source": "View on Wikimedia Commons"
+  },
   "noteSide": {
     "cited": "Cited in this note",
     "inbound": "Linking here · {n}",

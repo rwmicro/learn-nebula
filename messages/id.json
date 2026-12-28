@@ -1959,6 +1959,11 @@
       "ignore": "Tidak memintanya? Abaikan saja pesan ini: tidak ada akun yang dibuat tanpa klik ini."
     }
   },
+  "notePhoto": {
+    "open": "Perbesar foto",
+    "close": "Tutup",
+    "source": "Lihat di Wikimedia Commons"
+  },
   "noteSide": {
     "cited": "Dikutip dalam catatan ini",
     "inbound": "Menautkan ke sini · {n}",

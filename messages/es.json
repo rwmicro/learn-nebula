@@ -1959,6 +1959,11 @@
       "ignore": "¿No lo has pedido tú? Ignora este mensaje: no se crea ninguna cuenta sin este clic."
     }
   },
+  "notePhoto": {
+    "open": "Ampliar la foto",
+    "close": "Cerrar",
+    "source": "Ver en Wikimedia Commons"
+  },
   "noteSide": {
     "cited": "Citado en esta nota",
     "inbound": "Enlazan aquí · {n}",

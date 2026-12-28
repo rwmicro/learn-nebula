@@ -1104,6 +1104,8 @@ export function prerenderNextHtml(slug: string | undefined): string {
  *  questions. Below that width only the path card shows, in the flow, as the
  *  strip under the title; the rest is already at the end of the note. */
 export function noteSideHtml(o: {
+  /** The note's picture (lib/node/note-photo.ts), above the rest. */
+  photo?: string;
   path: string;
   cited: SiblingRef[];
   inbound: SiblingRef[];
@@ -1129,9 +1131,10 @@ export function noteSideHtml(o: {
         `<span><b${i18nAttrs(qKey, { n: q.n })}>${escapeHtml(t(qKey, { n: q.n }))}</b>` +
         `<small${i18nAttrs("noteSide.questionsGo")}>${escapeHtml(t("noteSide.questionsGo"))}</small></span></a>`
       : "");
-  if (!o.path && !extra) return "";
+  const photo = o.photo ?? "";
+  if (!photo && !o.path && !extra) return "";
   return (
-    `<div class="note-side" data-pagefind-ignore>${o.path}` +
+    `<div class="note-side" data-pagefind-ignore>${photo}${o.path}` +
     (extra
       ? `<nav class="note-side-extra" aria-label="${escapeHtml(t("noteSide.aria"))}"${i18nAttr("aria-label", "noteSide.aria")}>${extra}</nav>`
       : "") +
