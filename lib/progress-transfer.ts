@@ -22,6 +22,16 @@ import {
   type Highlights,
   type Activity,
 } from "./personal";
+import {
+  ELO_KEY,
+  TRAIN_KEY,
+  isEmptyTrain,
+  mergeTrain,
+  parseElo,
+  parseTrain,
+  type EloRecord,
+  type Train,
+} from "./chess-records";
 import { LOG_KEY, mergeLogs, parseLog, type ReviewLog } from "./srs-log";
 
 export const FORMAT = "jardin-progression";
@@ -37,7 +47,9 @@ export type KindId =
   | "reviewLog"
   | "bookmarks"
   | "highlights"
-  | "activity";
+  | "activity"
+  | "chessElo"
+  | "chessTrain";
 
 export interface KeySpec {
   kind: KindId;
@@ -73,6 +85,10 @@ export const PROGRESS_KEYS: KeySpec[] = [
   // Reviews per day, {day: [reviews, failed]} (lib/srs-log.ts). No "srs:"
   // prefix, so it never reads as a deck.
   { kind: "reviewLog", key: LOG_KEY },
+  // Chess: the rating in games and the training in problems
+  // (lib/chess-records.ts).
+  { kind: "chessElo", key: ELO_KEY },
+  { kind: "chessTrain", key: TRAIN_KEY },
 ];
 
 export function specFor(key: string): KeySpec | null {
@@ -153,6 +169,14 @@ function sanitize(kind: KindId, value: unknown): unknown {
     case "reviewLog": {
       const log = parseLog(json);
       return Object.keys(log).length ? log : null;
+    }
+    case "chessElo": {
+      const e = parseElo(json);
+      return e.games ? e : null;
+    }
+    case "chessTrain": {
+      const t = parseTrain(json);
+      return isEmptyTrain(t) ? null : t;
     }
   }
 }
@@ -460,6 +484,12 @@ export function mergeValue(
       return mergeHighlights(local as Highlights, incoming as Highlights);
     case "activity":
       return mergeActivity(local as Activity, incoming as Activity);
+    case "chessElo":
+      // A rating is a sequence, not a set: the copy with more games is the
+      // one that went on.
+      return (incoming as EloRecord).games > (local as EloRecord).games ? incoming : local;
+    case "chessTrain":
+      return mergeTrain(local as Train, incoming as Train);
     case "targets":
       return mergeTargets(
         local as Record<string, string>,
@@ -485,6 +515,13 @@ function unitsOf(key: string, v: unknown): Record<string, string> {
   ) {
     for (const [s, e] of Object.entries(v as Record<string, unknown>))
       out[s] = JSON.stringify(e);
+  } else if (kind === "chessElo") {
+    out.elo = JSON.stringify(v);
+  } else if (kind === "chessTrain") {
+    // One unit per answer; the counters and the day's series as one more.
+    const { log, ...rest } = v as Train;
+    for (const e of log) out[`${e.t} ${e.id}`] = JSON.stringify(e);
+    out.state = JSON.stringify(rest);
   } else if (kind === "highlights") {
     for (const [slug, n] of Object.entries(v as Highlights))
       for (const [id, h] of Object.entries(n.items))
@@ -549,6 +586,8 @@ export function planImport(
     bookmarks: zero(),
     highlights: zero(),
     activity: zero(),
+    chessElo: zero(),
+    chessTrain: zero(),
   };
   const write: Record<string, unknown> = {};
   const remove: string[] = [];

@@ -2,6 +2,7 @@
 
 import { SCENES } from "@/lib/deco-art";
 import { calendarDays, currentRun, loadActivity, localDay, recordActivity } from "@/lib/personal";
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { t } from "@/lib/i18n";
@@ -20,6 +21,12 @@ import { usePhone } from "@/lib/client/use-phone";
 import { PhoneEnd, PhoneSession, type SessionEnd } from "@/components/review/ReviewPhone";
 import { usePipWindow } from "@/components/review/ReviewPip";
 import { keepAwake } from "@/lib/client/wake-lock";
+
+/** The board and chess.js, only for a session that has a chess card. */
+export const ChessCard = dynamic(() => import("@/components/review/ChessCard"), {
+  ssr: false,
+  loading: () => <div className="chess-review-wait" />,
+});
 
 export type { Graded, ReviewItem } from "@/lib/client/review-item";
 
@@ -102,6 +109,9 @@ export function ReviewSession({
   const [revealedFor, setRevealedFor] = useState<string | null>(null);
   const revealed = !!head && revealedFor === headKey;
   const [typed, setTyped] = useState("");
+  // The grade a playable chess card suggests, for the head it was given on.
+  const [suggestion, setSuggestion] = useState<{ key: string; g: Grade } | null>(null);
+  const suggested = suggestion?.key === headKey ? suggestion.g : null;
   // Undo stack: the queue before each grade, with the caller's undo.
   const [history, setHistory] = useState<{ queue: ReviewItem[]; g: Grade; undo: () => void }[]>([]);
   // This session's grades (the undo stack is capped, these are not).
@@ -151,6 +161,15 @@ export function ReviewSession({
     raf(() => surfaceRef.current?.focus());
   }, [head, headKey, raf]);
 
+  /** A chess card was played to its end (ChessCard.tsx). */
+  const found = useCallback(
+    (g: Grade) => {
+      setSuggestion({ key: headKey, g });
+      reveal();
+    },
+    [headKey, reveal],
+  );
+
   // The card's clips (CardAudio under it, ReviewPhone's round button).
   // Autoplay: the first clip of the face on screen, front then back.
   const audio = useCardAudio(faceRef, `${headKey}:${revealed}:${phone && !folded}`, {
@@ -172,6 +191,7 @@ export function ReviewSession({
       setEnd(sessionEnd(started));
       setQueue(q);
       setRevealedFor(null);
+      setSuggestion(null);
       setTyped("");
       // The last card graded: the end screen is the page's.
       if (!q.length) closePip();
@@ -332,6 +352,9 @@ export function ReviewSession({
         typed={typed}
         setTyped={setTyped}
         match={match}
+        suggested={suggested}
+        onFound={found}
+        cardKey={`${headKey} ${tally.n}`}
         run={run}
         canUndo={history.length > 0}
         zoom={zoom}
@@ -382,15 +405,28 @@ export function ReviewSession({
               {tr("noteReview.from", { title: head.item.title })}
             </a>
           </p>
-          <div
-            className="note-review-q text-[clamp(1.1rem,1rem+0.6vw,1.35rem)] font-medium leading-snug"
-            dangerouslySetInnerHTML={{ __html: head.item.q }}
-          />
-          {revealed && (
-            <div
-              className="note-review-a mt-5 border-t border-rule pt-5"
-              dangerouslySetInnerHTML={{ __html: head.item.a }}
+          {head.item.chess ? (
+            <ChessCard
+              key={`${headKey} ${tally.n}`}
+              item={{ ...head.item, chess: head.item.chess }}
+              revealed={revealed}
+              onFound={found}
+              tr={tr}
+              locale={locale}
             />
+          ) : (
+            <>
+              <div
+                className="note-review-q text-[clamp(1.1rem,1rem+0.6vw,1.35rem)] font-medium leading-snug"
+                dangerouslySetInnerHTML={{ __html: head.item.q }}
+              />
+              {revealed && (
+                <div
+                  className="note-review-a mt-5 border-t border-rule pt-5"
+                  dangerouslySetInnerHTML={{ __html: head.item.a }}
+                />
+              )}
+            </>
           )}
         </article>
       ) : (
@@ -466,7 +502,7 @@ export function ReviewSession({
                 <button
                   key={g}
                   type="button"
-                  className={`${btnGrade} flex flex-col items-center gap-0.5 sm:min-w-[7.5rem]`}
+                  className={`${btnGrade} flex flex-col items-center gap-0.5 sm:min-w-[7.5rem]${suggested === g ? " is-suggested" : ""}`}
                   style={{ "--g": GRADE_COLOR[g] } as React.CSSProperties}
                   onClick={() => grade(g)}
                   aria-keyshortcuts={String(i + 1)}

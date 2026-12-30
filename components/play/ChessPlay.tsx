@@ -5,14 +5,15 @@ import { Chess, type Square } from "chess.js";
 import { t } from "@/lib/i18n";
 import { useLocale } from "@/lib/client/use-locale";
 import { recordActivity } from "@/lib/personal";
-import { addQuestion, loadNoteDeck, saveNoteDeck } from "@/lib/note-quiz";
+import { dayKey } from "@/lib/srs";
+import { saveChessCard } from "@/lib/client/chess-cards";
+import { squareName } from "./chess-labels";
 import {
   CHESS_NOTES,
   ELO_KEY,
   GAME_KEY,
   LEVELS,
   PREFS_KEY,
-  boardSvg,
   captured,
   evalLabel,
   evalShare,
@@ -74,6 +75,8 @@ interface Moment {
   fen: string;
   best: string | null;
   better: string | null;
+  /** The opponent's move before it, in UCI. */
+  prev?: string;
   verdict: Verdict;
   loss: number;
   topic: ChessTopic;
@@ -478,13 +481,14 @@ export function ChessPlay({ notes }: { notes: Notes }) {
 
   // Links from the home's chess card: "#reprendre" picks the saved game
   // up, "#jouer=<level>" starts a new one at that level. Read once, after
-  // the saved game and the Elo are in, then dropped from the address.
+  // the saved game and the Elo are in, then dropped from the address. The
+  // other hashes are the training tab's (ChessHub.tsx): left alone.
   const fromHash = useRef(false);
   useEffect(() => {
     if (fromHash.current || !rec) return;
     fromHash.current = true;
     const h = location.hash.slice(1);
-    if (!h) return;
+    if (h !== "reprendre" && !h.startsWith("jouer=")) return;
     history.replaceState(null, "", location.pathname + location.search);
     if (h === "reprendre" && saved) resume();
     const m = /^jouer=([a-z]+)$/.exec(h);
@@ -704,6 +708,7 @@ export function ChessPlay({ notes }: { notes: Notes }) {
           fen: fens[i],
           best,
           better,
+          prev: i > 0 ? `${moves[i - 1].from}${moves[i - 1].to}` : undefined,
           verdict: v.verdict,
           loss: v.loss,
           topic: topicOf(fens[i], Math.floor((i + offset) / 2) + 1, before, after, opponentBlundered),
@@ -733,34 +738,20 @@ export function ChessPlay({ notes }: { notes: Notes }) {
   const makeCard = (i: number, m: Moment) => {
     const note = notes[m.topic];
     if (!note || !m.better || !m.best) return;
-    const slug = CHESS_NOTES[m.topic];
-    const flip = color === "b";
     const side = tr(m.fen.split(" ")[1] === "w" ? "chess.whiteToPlay" : "chess.blackToPlay");
-    const q = `${boardSvg(m.fen, { flip })}<p>${side} ${tr("chess.cardQ")}</p>`;
-    const a = `${boardSvg(m.fen, { flip, arrow: [m.best.slice(0, 2), m.best.slice(2, 4)] })}<p><b>${sanFor(m.better, locale)}</b> · ${tr("chess.cardA", { m: sanFor(m.san, locale) })}</p>`;
-    try {
-      const deck = loadNoteDeck(localStorage, slug);
-      saveNoteDeck(
-        localStorage,
-        slug,
-        addQuestion(
-          deck,
-          `chess-${m.fen.split(" ").slice(0, 2).join("-").replace(/\//g, "")}`,
-          { q, a, url: note.href, title: note.title },
-          null,
-        ),
-      );
-      window.dispatchEvent(new CustomEvent("gk:activity", { detail: { kind: "card" } }));
-      setCards((s) => new Set(s).add(i));
-    } catch {
-      /* storage blocked */
-    }
+    const ok = saveChessCard({
+      slug: CHESS_NOTES[m.topic],
+      note,
+      task: { fen: m.fen, line: [m.best], last: m.prev, had: m.san, day: dayKey() },
+      question: `${side} ${tr("chess.cardQ")}`,
+      answer: `<b>${sanFor(m.better, locale)}</b> · ${tr("chess.cardA", { m: sanFor(m.san, locale) })}`,
+    });
+    if (ok) setCards((s) => new Set(s).add(i));
   };
 
   // --- pieces of the page -----------------------------------------------------
 
-  const squareLabel = (sq: Square, key: string | null) =>
-    key ? `${sq} ${tr(`chess.p_${key[1]}`)} ${tr(key[0] === "w" ? "chess.white" : "chess.black")}` : sq;
+  const squareLabel = squareName(tr);
 
   const flip = (color === "b") !== flipped;
   const taken = captured(view.fen());

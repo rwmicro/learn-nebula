@@ -1,0 +1,308 @@
+/* The chessboard (components/play/ChessBoard.tsx imports this file): on
+   /echecs/ and in the review of a playable card. The colours hang on
+   `.chess`, which any place that shows a board wears. */
+
+.chess {
+  --sq-l: #eee6d3;
+  --sq-d: #b59a74;
+  --bot-tile: #2b2620;
+  --bot-ink: #f1e9d8;
+  --chess-good: rgb(40 120 60 / 0.78);
+  --chess-hint: rgb(45 108 192 / 0.75);
+  font-family: var(--font-ui);
+}
+:root[data-theme="dark"] .chess {
+  --sq-l: #d9ccb0;
+  --sq-d: #9a7f5c;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .chess {
+    --sq-l: #d9ccb0;
+    --sq-d: #9a7f5c;
+  }
+}
+
+/* ----------------------------------------------------------------- board */
+
+.chess-board {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  grid-template-rows: repeat(8, 1fr);
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.08),
+    0 6px 20px rgb(0 0 0 / 0.08);
+  touch-action: manipulation;
+  container-type: inline-size;
+}
+.chess-sq {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border: 0;
+  padding: 0;
+  background: var(--sq-l);
+  cursor: pointer;
+  font: inherit;
+}
+.chess-sq.is-dark {
+  background: var(--sq-d);
+}
+.chess-sq.is-last::before,
+.chess-sq.is-sel::before,
+.chess-sq.is-bad::before,
+.chess-sq.is-pulse::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.chess-sq.is-last::before {
+  background: rgb(214 178 62 / 0.42);
+}
+.chess-sq.is-sel::before {
+  background: rgb(63 107 74 / 0.5);
+}
+.chess-sq.is-bad::before {
+  background: rgb(200 70 40 / 0.45);
+}
+.chess-sq.is-pulse::before {
+  background: rgb(45 108 192 / 0.4);
+  animation: chess-pulse 1.4s ease-in-out infinite;
+}
+@keyframes chess-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chess-sq.is-pulse::before {
+    animation: none;
+  }
+}
+.chess-sq.is-check {
+  background-image: radial-gradient(
+    circle,
+    rgb(200 60 40 / 0.8),
+    transparent 72%
+  );
+}
+.chess-sq.is-to::after {
+  content: "";
+  position: absolute;
+  width: 30%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: rgb(30 60 40 / 0.35);
+}
+.chess-sq.is-take::after {
+  content: "";
+  position: absolute;
+  inset: 5%;
+  border-radius: 50%;
+  border: 0.6cqi solid rgb(30 60 40 / 0.4);
+}
+/* Your own pieces on your turn: a finger on one drags it instead of
+   scrolling the page (the empty squares still scroll). */
+.chess-sq.is-mine {
+  touch-action: none;
+  cursor: grab;
+}
+.chess-board.is-dragging,
+.chess-board.is-dragging .chess-sq {
+  cursor: grabbing;
+}
+/* The square the piece left keeps a faint copy. */
+.chess-sq.is-lifted .chess-pc {
+  opacity: 0.3;
+}
+/* The square under the finger while dragging. */
+.chess-sq.is-over::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 0 0.9cqi rgb(255 255 255 / 0.75);
+  background: rgb(63 107 74 / 0.25);
+}
+.chess-sq.is-over.is-to::after,
+.chess-sq.is-over.is-take::after {
+  opacity: 0;
+}
+/* The piece in hand: follows the pointer, bigger under a finger. */
+.chess-ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  /* Over the phone's full-screen review too (.rsm, 1300). */
+  z-index: 1400;
+  pointer-events: none;
+  will-change: transform;
+}
+.chess-ghost svg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 4px 6px rgb(0 0 0 / 0.3));
+}
+.chess-ghost.is-touch svg {
+  scale: 1.5;
+}
+/* A tapped piece rises a little. */
+.chess-sq.is-sel .chess-pc {
+  scale: 1.08;
+  transition: scale 0.12s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .chess-sq.is-sel .chess-pc {
+    transition: none;
+  }
+}
+.chess-sq:focus-visible {
+  outline: 3px solid var(--garden);
+  outline-offset: -3px;
+  z-index: 3;
+}
+.chess-pc {
+  position: relative;
+  z-index: 1;
+  width: 92%;
+  height: 92%;
+  pointer-events: none;
+}
+.chess-co {
+  position: absolute;
+  z-index: 2;
+  /* Readable on a big board too (revue UI desktop 2026-12-04). */
+  font: 700 clamp(0.6rem, 2.2cqi, 0.95rem) / 1 var(--font-ui);
+  color: var(--sq-d);
+  pointer-events: none;
+}
+.chess-sq.is-dark .chess-co {
+  color: var(--sq-l);
+}
+.chess-co.is-rank {
+  top: 0.3rem;
+  left: 0.35rem;
+}
+.chess-co.is-file {
+  bottom: 0.25rem;
+  right: 0.4rem;
+}
+.chess-arrow {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.chess-arrow line {
+  stroke: var(--chess-good);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+.chess-arrow path {
+  fill: var(--chess-good);
+}
+.chess-arrow.is-hint line {
+  stroke: var(--chess-hint);
+}
+.chess-arrow.is-hint path {
+  fill: var(--chess-hint);
+}
+.chess-promo {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 0.35);
+}
+.chess-promo-box {
+  display: flex;
+  gap: 0.4rem;
+  padding: 0.5rem;
+  border-radius: var(--radius-md);
+  background: var(--paper-raised);
+  box-shadow: 0 8px 30px rgb(0 0 0 / 0.3);
+}
+.chess-promo-box button {
+  width: 4rem;
+  height: 4rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  background: var(--sq-l);
+  cursor: pointer;
+}
+.chess-promo-box svg {
+  width: 100%;
+  height: 100%;
+}
+/* Right or wrong, on the corner of the square just played. */
+.chess-badge {
+  position: absolute;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  width: 6.5cqi;
+  height: 6.5cqi;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: #2f7a45;
+  color: #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
+  pointer-events: none;
+}
+.chess-badge.is-no {
+  background: #b0402f;
+}
+.chess-badge svg {
+  width: 65%;
+  height: 65%;
+}
+
+/* The side to move: a white or a black dot. */
+.chess-dot {
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 50%;
+  border: 1.5px solid #2b2620;
+}
+.chess-dot.is-w {
+  background: #f3eee4;
+}
+.chess-dot.is-b {
+  background: #2b2620;
+}
+/* On the dark page the black dot needs a ring to be seen. */
+:root[data-theme="dark"] .chess-dot.is-b {
+  box-shadow: 0 0 0 1.5px var(--ink-2);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .chess-dot.is-b {
+    box-shadow: 0 0 0 1.5px var(--ink-2);
+  }
+}
+
+/* A line in notation (components/play/LineMoves.tsx). */
+.chess-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+}
+.chess-line span {
+  padding: 0.25rem 0.6rem;
+  border-radius: var(--radius-sm);
+  background: var(--wash-2);
+  color: var(--ink);
+  font: 500 1rem/1.3 var(--font-ui);
+}
+.chess-line .is-mine,
+.chess-line .is-gain {
+  background: var(--garden-wash);
+  color: var(--garden);
+  font-weight: 700;
+}

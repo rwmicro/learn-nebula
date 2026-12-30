@@ -25,6 +25,24 @@ import {
 
 export const NOTE_PREFIX = "srs:note:";
 
+/** What makes a chess card playable (components/review/ChessCard.tsx): the
+ *  reader answers on the board. `q` and `a` stay full pictures of it, for the
+ *  lists and for cards made before this existed. */
+export interface ChessTask {
+  /** Position to play from; its side to move is the reader's. */
+  fen: string;
+  /** Moves to find, in UCI: the reader's, the reply, the reader's… */
+  line: string[];
+  /** The opponent's last move (UCI), shown on the board. */
+  last?: string;
+  /** The move the reader had played in their game (SAN). */
+  had?: string;
+  /** Day of that game, "YYYY-MM-DD". */
+  day?: string;
+  /** Tactical motif, for a card made from a problem (lib/chess-train.ts). */
+  motif?: string;
+}
+
 export interface NoteQuestion {
   /** Question and answer as rendered HTML (from the note's own page). */
   q: string;
@@ -34,6 +52,7 @@ export interface NoteQuestion {
   title: string;
   /** Day it was added, "YYYY-MM-DD". */
   added: string;
+  chess?: ChessTask;
 }
 
 export interface NoteDeck extends Progress {
@@ -68,6 +87,25 @@ export function emptyNoteDeck(): NoteDeck {
 
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
+const FEN_RE = /^[1-8pnbrqkPNBRQK/]{15,71} [wb] (?:-|[KQkq]{1,4}) (?:-|[a-h][36])(?: \d{1,3} \d{1,4})?$/;
+const UCI_RE = /^[a-h][1-8][a-h][1-8][qrbn]?$/;
+
+/** A stored chess task, or undefined when it can't be played. */
+export function parseChessTask(x: unknown): ChessTask | undefined {
+  const o = x as Partial<ChessTask> | null | undefined;
+  if (!o || typeof o !== "object" || typeof o.fen !== "string" || !FEN_RE.test(o.fen)) return undefined;
+  if (!Array.isArray(o.line) || !o.line.length || o.line.length > 20) return undefined;
+  if (!o.line.every((m) => typeof m === "string" && UCI_RE.test(m))) return undefined;
+  return {
+    fen: o.fen,
+    line: [...o.line],
+    ...(typeof o.last === "string" && UCI_RE.test(o.last) ? { last: o.last } : {}),
+    ...(typeof o.had === "string" ? { had: o.had.slice(0, 10) } : {}),
+    ...(typeof o.day === "string" && DAY_RE.test(o.day) ? { day: o.day } : {}),
+    ...(typeof o.motif === "string" ? { motif: o.motif.slice(0, 24) } : {}),
+  };
+}
+
 function validItem(x: unknown): x is NoteQuestion {
   const o = x as NoteQuestion;
   return (
@@ -94,14 +132,17 @@ export function parseNoteDeck(raw: string | null): NoteDeck {
     }
     if (obj && obj.items && typeof obj.items === "object") {
       for (const [id, it] of Object.entries(obj.items as Record<string, unknown>)) {
-        if (validItem(it))
+        if (validItem(it)) {
+          const chess = parseChessTask(it.chess);
           items[id] = {
             q: it.q,
             a: it.a,
             url: it.url,
             title: it.title,
             added: typeof it.added === "string" ? it.added : "",
+            ...(chess ? { chess } : {}),
           };
+        }
       }
     }
   } catch {

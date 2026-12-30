@@ -7,6 +7,7 @@
 
 import { Chess } from "chess.js";
 import { PIECE_SVG } from "./chess-pieces";
+import { HIST_MAX, type EloRecord } from "./chess-records";
 
 /** chess.js, for the home's chess card, which loads this module lazily. */
 export { Chess };
@@ -49,52 +50,7 @@ export const LEVELS: Level[] = [
   },
 ];
 
-export const ELO_KEY = "gkChessElo";
-export const START_ELO = 800;
-
-export interface EloRecord {
-  elo: number;
-  games: number;
-  wins: number;
-  draws: number;
-  losses: number;
-  /** The rating after each of the last games, oldest first (at most
-   *  HIST_MAX): the line on the setup screen. Older records have none. */
-  hist: number[];
-}
-
-export const HIST_MAX = 30;
-
-export function parseElo(raw: string | null): EloRecord {
-  const base: EloRecord = {
-    elo: START_ELO,
-    games: 0,
-    wins: 0,
-    draws: 0,
-    losses: 0,
-    hist: [],
-  };
-  try {
-    const o = raw ? (JSON.parse(raw) as Partial<EloRecord>) : null;
-    if (!o || typeof o !== "object") return base;
-    const n = (v: unknown, d: number) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? Math.round(v) : d);
-    return {
-      elo: Math.min(3200, Math.max(100, n(o.elo, START_ELO))),
-      games: n(o.games, 0),
-      wins: n(o.wins, 0),
-      draws: n(o.draws, 0),
-      losses: n(o.losses, 0),
-      hist: Array.isArray(o.hist)
-        ? o.hist
-            .filter((v): v is number => typeof v === "number" && Number.isFinite(v))
-            .map((v) => Math.min(3200, Math.max(100, Math.round(v))))
-            .slice(-HIST_MAX)
-        : [],
-    };
-  } catch {
-    return base;
-  }
-}
+export { ELO_KEY, HIST_MAX, START_ELO, parseElo, type EloRecord } from "./chess-records";
 
 /** The last few games, newest first, for the setup screen's "Tes dernières
  *  parties" (revue UI desktop 2026-12-04). Kept apart from the rating. */

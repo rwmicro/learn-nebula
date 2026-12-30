@@ -388,3 +388,45 @@ describe("transfer link", () => {
     expect(payloadFromHash("#autre=abc")).toBeNull();
   });
 });
+
+describe("chess", () => {
+  const elo = (games: number, v: number) => ({ elo: v, games, wins: games, draws: 0, losses: 0, hist: [800, v] });
+  const file = (items: Record<string, unknown>) => {
+    const r = validateImport(buildExport(items));
+    if (!r.ok) throw new Error(r.error);
+    return r.file.items;
+  };
+  const train = {
+    v: 1,
+    elo: 920,
+    n: 1,
+    hist: [900, 920],
+    motifs: { fork: { elo: 920, n: 1, ok: 1 } },
+    log: [{ t: 5, id: "abc", m: "fork", r: 900, ok: 1, ms: 900 }],
+    days: { "2026-12-28": [1, 1] },
+    day: null,
+    rush: 0,
+  };
+
+  it("carries the rating, the copy with more games winning", () => {
+    const plan = planImport({ gkChessElo: elo(3, 900) }, file({ gkChessElo: elo(5, 950) }), "merge");
+    expect(plan.write.gkChessElo).toMatchObject({ elo: 950, games: 5 });
+    expect(hasChanges(planImport({ gkChessElo: elo(5, 950) }, file({ gkChessElo: elo(3, 900) }), "merge"))).toBe(false);
+  });
+
+  it("carries the training, answers from both sides", () => {
+    const other = { ...train, log: [{ ...train.log[0], id: "def", t: 9 }] };
+    const plan = planImport({ gkChessTrain: train }, file({ gkChessTrain: other }), "merge");
+    expect((plan.write.gkChessTrain as typeof train).log.map((e) => e.id)).toEqual(["abc", "def"]);
+    expect(plan.changes.chessTrain.added).toBe(1);
+  });
+
+  it("keeps a card playable across the sync, and drops an unplayable task", () => {
+    const chess = { fen: "6k1/5ppp/8/8/8/8/8/RR4K1 w - - 0 1", line: ["a1a8"], day: "2026-12-12" };
+    const d = (c: unknown) => ({ ...deck({}), items: { x: { ...q("t", "2026-12-28"), chess: c } } });
+    const item = (c: unknown) =>
+      (file({ "srs:note:a": d(c) })["srs:note:a"] as { items: Record<string, { chess?: unknown }> }).items.x;
+    expect(item(chess).chess).toEqual(chess);
+    expect(item({ ...chess, line: ["<b>"] }).chess).toBeUndefined();
+  });
+});

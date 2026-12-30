@@ -8,7 +8,7 @@ import { DeckFace } from "@/components/review/DeckFace";
 import { CardAudio } from "@/components/review/CardAudio";
 import type { CardAudio as CardAudioState } from "@/lib/client/use-card-audio";
 import { SCENES } from "@/lib/deco-art";
-import { formatInterval } from "@/components/review/ReviewSession";
+import { ChessCard, formatInterval } from "@/components/review/ReviewSession";
 
 // The review session on a phone (ReviewSession.tsx renders this below 640px):
 // a full-screen layer with a close button, the progress and an undo button on
@@ -125,6 +125,9 @@ export function PhoneSession({
   typed,
   setTyped,
   match,
+  suggested,
+  onFound,
+  cardKey,
   run,
   canUndo,
   zoom,
@@ -150,6 +153,11 @@ export function PhoneSession({
   typed: string;
   setTyped: (v: string) => void;
   match: boolean | null;
+  /** The grade a playable chess card suggests, once played. */
+  suggested: Grade | null;
+  onFound: (g: Grade) => void;
+  /** Changes with each card shown, the same one coming back included. */
+  cardKey: string;
   run: { n: number; lost: boolean };
   canUndo: boolean;
   zoom: number;
@@ -330,8 +338,9 @@ export function PhoneSession({
     );
   }
 
+  const chess = head.kind === "note" ? head.item.chess : undefined;
   const hint = !revealed
-    ? tr("rs.tapHint")
+    ? tr(chess ? "chessTrain.cardHint" : "rs.tapHint")
     : armed && swipeGrade
       ? tr("rs.release", { g: tr(`flashcards.${swipeGrade}`) })
       : tr("rs.swipeHint");
@@ -361,11 +370,11 @@ export function PhoneSession({
           ref={surfaceRef}
           tabIndex={-1}
           aria-label={source}
-          className={`rsm-fc rsm-card${dx ? " drag" : ""}`}
+          className={`rsm-fc rsm-card${dx ? " drag" : ""}${chess ? " is-chess" : ""}`}
           style={dx ? { transform: `translateX(${dx}px) rotate(${dx / 10}deg)` } : undefined}
           onClick={(e) => {
             if ((e.target as HTMLElement).closest(".pron-btn, a, button")) return;
-            if (!revealed) onReveal();
+            if (!revealed && !chess) onReveal();
           }}
         >
           <span className="rsm-tag">
@@ -381,6 +390,22 @@ export function PhoneSession({
           <div ref={fitBox} className="rsm-face" tabIndex={0}>
             {head.kind === "deck" ? (
               <DeckFace slug={head.slug} css={head.css} html={html} zoom={zoom * fit} faceRef={faceRef} />
+            ) : chess ? (
+              <>
+                <ChessCard
+                  key={cardKey}
+                  item={{ ...head.item, chess }}
+                  revealed={revealed}
+                  onFound={onFound}
+                  tr={tr}
+                  locale={locale}
+                />
+                {revealed && (
+                  <a className="rsm-open" href={head.item.url}>
+                    {tr("noteReview.openNote")}
+                  </a>
+                )}
+              </>
             ) : (
               <>
                 <div className="rsm-q" dangerouslySetInnerHTML={{ __html: head.item.q }} />
@@ -407,7 +432,7 @@ export function PhoneSession({
               <button
                 key={g}
                 type="button"
-                className={`rsm-g ${g}`}
+                className={`rsm-g ${g}${suggested === g ? " is-suggested" : ""}`}
                 onClick={() => onGrade(g)}
                 aria-keyshortcuts={String(i + 1)}
               >
