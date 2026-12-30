@@ -1,7 +1,7 @@
 /**
  * What this browser keeps of the reader's chess: the rating in games
- * (`gkChessElo`) and the training in problems (`gkChessTrain`), with the merge
- * rules for the account sync. Apart from lib/chess-play.ts and
+ * (`gkChessElo`), the training in problems (`gkChessTrain`) and the positions
+ * played out (`gkChessPos`), with the merge rules for the account sync. Apart from lib/chess-play.ts and
  * lib/chess-train.ts because lib/progress-transfer.ts imports it, which every
  * page loads (the command palette): nothing here may import chess.js.
  */
@@ -339,4 +339,73 @@ export function summary(t: Train, now: number): { pct: number | null; ms: number
 export function clock(ms: number): string {
   const s = Math.max(0, Math.round(ms / 1000));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+// ---------------------------------------------------------------------------
+// The positions played out (lib/chess-positions.ts)
+// ---------------------------------------------------------------------------
+
+export const POSITIONS_KEY = "gkChessPos";
+
+export interface PositionRecord {
+  /** Times started, and won (or held). */
+  tries: number;
+  wins: number;
+  /** Won at least once with no hint and no take-back. */
+  alone: boolean;
+  /** Fewest moves of a win; null before the first. */
+  best: number | null;
+}
+/** By position id. */
+export type PositionRecords = Record<string, PositionRecord>;
+
+export function parsePositions(raw: string | null): PositionRecords {
+  let o: unknown;
+  try {
+    o = raw ? JSON.parse(raw) : null;
+  } catch {
+    return {};
+  }
+  if (!isObj(o)) return {};
+  const out: PositionRecords = {};
+  for (const [id, e] of Object.entries(o)) {
+    if (!/^[a-z]{1,20}$/.test(id) || !isObj(e)) continue;
+    const wins = num(e.wins, 0, 1e6, 0);
+    const tries = Math.max(wins, num(e.tries, 0, 1e6, 0));
+    if (!tries) continue;
+    out[id] = { tries, wins, alone: wins > 0 && e.alone === true, best: wins ? num(e.best, 1, 500, 500) : null };
+  }
+  return out;
+}
+
+export function mergePositions(a: PositionRecords, b: PositionRecords): PositionRecords {
+  const out = { ...a };
+  for (const [id, y] of Object.entries(b)) {
+    const x = out[id];
+    out[id] = x
+      ? {
+          tries: Math.max(x.tries, y.tries),
+          wins: Math.max(x.wins, y.wins),
+          alone: x.alone || y.alone,
+          best: x.best === null ? y.best : y.best === null ? x.best : Math.min(x.best, y.best),
+        }
+      : y;
+  }
+  return out;
+}
+
+const NO_RECORD: PositionRecord = { tries: 0, wins: 0, alone: false, best: null };
+
+export function startPosition(all: PositionRecords, id: string): PositionRecords {
+  const r = all[id] ?? NO_RECORD;
+  return { ...all, [id]: { ...r, tries: r.tries + 1 } };
+}
+
+export function winPosition(all: PositionRecords, id: string, moves: number, alone: boolean): PositionRecords {
+  const r = all[id] ?? NO_RECORD;
+  const wins = r.wins + 1;
+  return {
+    ...all,
+    [id]: { tries: Math.max(r.tries, wins), wins, alone: r.alone || alone, best: Math.min(r.best ?? Infinity, moves) },
+  };
 }

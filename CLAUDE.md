@@ -463,7 +463,13 @@ image tag in `ci.yml` together with `@playwright/test`.
   `gkChessTrain`). **Playable cards**: a note question with a `chess` task
   (`ChessTask`, `lib/note-quiz.ts`) is played on the board in a review
   (`components/review/ChessCard.tsx`, loaded only for those cards), which
-  suggests the grade and never gives it. A missed problem and "En faire une
+  suggests the grade and never gives it. **Positions to play out**
+  (`#positions`, `#position=<id>`; data and rules in `lib/chess-positions.ts`,
+  no chess.js: the notes' `echiquier` widget imports it for its "Jouer cette
+  position" link, or `#depuis=<fen>|<moves>` for a game from any other board):
+  `use-position.ts` judges each move by one Stockfish search (goal gone = the
+  score crosses `CLEAR`, confirmed by a longer search); `book` holds the
+  right moves a short search misses. A missed problem and "En faire une
   carte" after a game write them (`lib/client/chess-cards.ts`).
 - **Duel / tandem** (`/duel/`, `components/play/Duel.tsx`, `lib/client/duo-rtc.ts`):
   WebSocket signaling at `/api/room/:code` (`server/rooms.ts`, @hono/node-ws,

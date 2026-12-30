@@ -28,6 +28,7 @@ const PATHS = {
   skew: '<path d="M3 21L20 4M15 4h5v5"/><circle cx="8" cy="16" r="2.5"/><circle cx="14" cy="10" r="2.5"/>',
   sac: '<path d="M12 3v11M8 10l4 4 4-4M4 20h16"/><path d="M6 17h12"/>',
   trophy: '<path d="M7 4h10v5a5 5 0 0 1-10 0ZM7 6H4c0 3 1 5 3.5 5M17 6h3c0 3-1 5-3.5 5M12 14v4M8 21h8M9.5 18h5"/>',
+  chip: '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',
   take: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><circle cx="12" cy="12" r="3.5"/>',
 } as const;
 export type ChessIconName = keyof typeof PATHS;

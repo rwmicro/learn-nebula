@@ -24,12 +24,16 @@ import {
 } from "./personal";
 import {
   ELO_KEY,
+  POSITIONS_KEY,
   TRAIN_KEY,
   isEmptyTrain,
+  mergePositions,
   mergeTrain,
   parseElo,
+  parsePositions,
   parseTrain,
   type EloRecord,
+  type PositionRecords,
   type Train,
 } from "./chess-records";
 import { LOG_KEY, mergeLogs, parseLog, type ReviewLog } from "./srs-log";
@@ -49,7 +53,8 @@ export type KindId =
   | "highlights"
   | "activity"
   | "chessElo"
-  | "chessTrain";
+  | "chessTrain"
+  | "chessPos";
 
 export interface KeySpec {
   kind: KindId;
@@ -85,10 +90,11 @@ export const PROGRESS_KEYS: KeySpec[] = [
   // Reviews per day, {day: [reviews, failed]} (lib/srs-log.ts). No "srs:"
   // prefix, so it never reads as a deck.
   { kind: "reviewLog", key: LOG_KEY },
-  // Chess: the rating in games and the training in problems
+  // Chess: the rating in games, the training in problems, the positions won
   // (lib/chess-records.ts).
   { kind: "chessElo", key: ELO_KEY },
   { kind: "chessTrain", key: TRAIN_KEY },
+  { kind: "chessPos", key: POSITIONS_KEY },
 ];
 
 export function specFor(key: string): KeySpec | null {
@@ -177,6 +183,10 @@ function sanitize(kind: KindId, value: unknown): unknown {
     case "chessTrain": {
       const t = parseTrain(json);
       return isEmptyTrain(t) ? null : t;
+    }
+    case "chessPos": {
+      const r = parsePositions(json);
+      return Object.keys(r).length ? r : null;
     }
   }
 }
@@ -490,6 +500,8 @@ export function mergeValue(
       return (incoming as EloRecord).games > (local as EloRecord).games ? incoming : local;
     case "chessTrain":
       return mergeTrain(local as Train, incoming as Train);
+    case "chessPos":
+      return mergePositions(local as PositionRecords, incoming as PositionRecords);
     case "targets":
       return mergeTargets(
         local as Record<string, string>,
@@ -511,7 +523,8 @@ function unitsOf(key: string, v: unknown): Record<string, string> {
     kind === "targets" ||
     kind === "reviewLog" ||
     kind === "bookmarks" ||
-    kind === "activity"
+    kind === "activity" ||
+    kind === "chessPos"
   ) {
     for (const [s, e] of Object.entries(v as Record<string, unknown>))
       out[s] = JSON.stringify(e);
@@ -588,6 +601,7 @@ export function planImport(
     activity: zero(),
     chessElo: zero(),
     chessTrain: zero(),
+    chessPos: zero(),
   };
   const write: Record<string, unknown> = {};
   const remove: string[] = [];

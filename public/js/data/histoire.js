@@ -3,6 +3,7 @@
 //   echiquier  a chess position and the moves that follow it
 //   durees     how long empires (or any periods) lasted, on one time axis
 import { el, svg, fmt, drawWidth, tooltip, esc } from "../widget-kit.js";
+import { fromLink, positionOf } from "../../../lib/chess-positions.ts";
 import { arrowKeys, chessGrid, drawBoard, moveNav } from "./chessboard.js";
 
 // ------------------------------------------------------------- partie
@@ -87,6 +88,8 @@ export function partie(props) {
  * ```widget:echiquier``` (`fen`, `moves` in coordinates): a position, and the
  * moves that follow it one by one. Moved here from public/js/widgets.js for
  * the board of /echecs/; a block with `etoiles:` (the star hunt) stays there.
+ * Under it, a link to play it against Stockfish: a position to win or hold
+ * (lib/chess-positions.ts), or a game going on from the move shown.
  */
 export function echiquier(props) {
   const fen = String(props.fen ?? "8/8/8/4k3/8/4K3/4P3/8 w - - 0 1");
@@ -96,7 +99,16 @@ export function echiquier(props) {
   const out = el("p", { class: "wc-move", "aria-live": "polite" });
   const nav = moves.length ? moveNav(moves.length, (n) => go(n)) : null;
   const side = fen.split(" ")[1] === "b" ? "Trait aux Noirs" : "Trait aux Blancs";
+  const known = positionOf(fen);
+  // A lone board that is no exercise (a stalemate, say) has nothing to play.
+  const play =
+    known || moves.length
+      ? el("a", { class: "wc-play", href: known ? `/echecs/#position=${known.id}` : "/echecs/" }, [
+          known ? "Jouer cette position" : "Jouer la suite",
+        ])
+      : null;
   function draw() {
+    if (play && !known) play.href = fromLink(fen, moves.slice(0, step));
     const last = step ? [sq(moves[step - 1].slice(0, 2)), sq(moves[step - 1].slice(2, 4))] : [];
     drawBoard(grid, boardAt(moves, step, fen), last);
     nav?.update(step);
@@ -113,7 +125,7 @@ export function echiquier(props) {
   if (moves.length) arrowKeys(grid, () => step, go, moves.length);
   else grid.removeAttribute("tabindex");
   draw();
-  return el("div", { class: "w-root wc-echiquier" }, [el("div", { class: "wc-side" }, [grid, nav?.node, out])]);
+  return el("div", { class: "w-root wc-echiquier" }, [el("div", { class: "wc-side" }, [grid, nav?.node, out, play])]);
 }
 
 // ------------------------------------------------------------- durees

@@ -655,6 +655,30 @@ button.prix[aria-expanded="true"] {
   right: 0.25rem;
   bottom: 0.1rem;
 }
+/* "Jouer cette position", to /echecs/. */
+.wc-play {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0 1.1rem;
+  border: 1.5px solid var(--rule-strong);
+  border-radius: var(--radius-pill);
+  background: var(--paper);
+  color: var(--ink);
+  font: 600 0.95rem var(--font-ui);
+  text-decoration: none;
+}
+.wc-play::before {
+  content: "";
+  border-block: 0.36rem solid transparent;
+  border-inline-start: 0.6rem solid var(--garden);
+}
+.wc-play:hover {
+  border-color: var(--garden);
+  color: var(--garden);
+}
 /* The move buttons: round icons, "next" in the garden's green, as the
    move controls of /echecs/. */
 .wc-nav {
