@@ -9,6 +9,7 @@ import {
   trailingSlashTarget,
   IMMUTABLE,
   REVALIDATE,
+  ERROR,
 } from "./static-cache";
 
 let root: string;
@@ -190,6 +191,14 @@ describe("cacheControlFor", () => {
       expect(cc).toContain("stale-while-revalidate");
       expect(cc).not.toContain("immutable");
     }
+  });
+
+  it("never lets a cache keep an error", () => {
+    for (const p of ["/vault/x.png", "/og/379f1e69698f45dcdd7d.png", "/_next/static/chunks/x.js", "/posts/note/"]) {
+      expect(cacheControlFor(p, false, 404)).toBe(ERROR);
+    }
+    expect(cacheControlFor("/vault/x.png", false, 304)).toContain("max-age=86400");
+    expect(cacheControlFor("/api/ask", false, 404)).toBeNull();
   });
 
   it("leaves the API alone and revalidates everything else", () => {

@@ -173,8 +173,12 @@ export function isFresh(
  */
 export const IMMUTABLE = "public, max-age=31536000, immutable";
 export const REVALIDATE = "no-cache, stale-if-error=86400";
+/** An error is never kept: Cloudflare would otherwise go on answering 404 for
+ *  a picture asked for before the deploy that adds it. */
+export const ERROR = "no-store";
 
-export function cacheControlFor(urlPath: string, versioned = false): string | null {
+export function cacheControlFor(urlPath: string, versioned = false, status = 200): string | null {
+  if (status >= 400 && !urlPath.startsWith("/api/")) return ERROR;
   if (
     urlPath.startsWith("/_next/static/") ||
     urlPath.startsWith("/i18n/") ||
