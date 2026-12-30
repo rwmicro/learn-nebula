@@ -623,7 +623,6 @@
   font: 600 1.15rem var(--font-text);
 }
 .chess-opening a,
-.chess-moment-links a,
 .chess-bubble a {
   color: var(--link);
 }
@@ -773,13 +772,6 @@
 .chess-result p {
   margin: 0 0 0.9rem;
 }
-.chess-review {
-  display: grid;
-  gap: 0.6rem;
-}
-.chess-review h3 {
-  margin: 0.4rem 0 0;
-}
 .chess-curve {
   display: block;
   width: 100%;
@@ -829,55 +821,6 @@
 }
 .chess-curve-dots i.is-on {
   outline: 2px solid var(--ink);
-}
-.chess-counts {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.85rem;
-}
-.chess-moments {
-  display: grid;
-  gap: 0.5rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.chess-moment {
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-md);
-  background: var(--paper);
-}
-.chess-moment.is-on.is-blunder {
-  border-color: color-mix(in srgb, var(--danger) 50%, var(--rule));
-}
-.chess-moment.is-on.is-mistake {
-  border-color: color-mix(in srgb, var(--warn) 50%, var(--rule));
-}
-.chess-moment-head {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  width: 100%;
-  padding: 0.6rem 0.8rem;
-  border: 0;
-  background: none;
-  color: var(--ink);
-  font: 400 1rem var(--font-ui);
-  text-align: left;
-  cursor: pointer;
-}
-.chess-moment-body {
-  padding: 0 0.8rem 0.75rem;
-}
-.chess-moment-body p {
-  margin: 0 0 0.45rem;
-  font: 400 1.02rem / 1.4 var(--font-text);
-}
-.chess-moment-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem 0.9rem;
-  font-size: 0.9rem;
 }
 .chess-link {
   padding: 0;

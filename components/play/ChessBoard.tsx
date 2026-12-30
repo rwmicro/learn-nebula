@@ -37,7 +37,7 @@ export interface BoardProps {
   last?: { from: string; to: string } | null;
   bad?: string[];
   pulse?: string | null;
-  arrow?: { from: string; to: string; tone: "good" | "hint" } | null;
+  arrow?: { from: string; to: string; tone: "good" | "hint" | "threat" } | null;
   /** Right or wrong, on the corner of a square. */
   badge?: { sq: string; ok: boolean } | null;
   onTap?: (sq: Square) => void;

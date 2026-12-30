@@ -38,6 +38,8 @@
     0 6px 20px rgb(0 0 0 / 0.08);
   touch-action: manipulation;
   container-type: inline-size;
+  /* a1 stays on White's left, in Arabic too. */
+  direction: ltr;
 }
 .chess-sq {
   position: relative;
@@ -205,6 +207,12 @@
 }
 .chess-arrow path {
   fill: var(--chess-good);
+}
+.chess-arrow.is-threat line {
+  stroke: #b0402f;
+}
+.chess-arrow.is-threat path {
+  fill: #b0402f;
 }
 .chess-arrow.is-hint line {
   stroke: var(--chess-hint);

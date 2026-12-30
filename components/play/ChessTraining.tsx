@@ -26,6 +26,8 @@ import {
   type Puzzle,
   type Train,
 } from "@/lib/chess-train";
+import { dayLines } from "@/lib/chess-openings";
+import { useLines } from "@/lib/client/chess-games";
 import { POSITIONS } from "@/lib/chess-positions";
 import { loadPositions } from "@/lib/client/chess-positions";
 import { ChessIcon, MOTIF_ICON, type ChessIconName } from "./chess-icons";
@@ -88,6 +90,7 @@ export function ChessTraining({ notes, start }: { notes: Notes; start?: Motif | 
   };
 
   const today = localDay();
+  const day = dayLines(useLines(), today).length;
   const series = train?.day?.d === today ? train.day : null;
   const sum = useMemo(() => (train ? summary(train, now) : null), [train, now]);
   const misses = useMemo(() => (train ? missed(train) : []), [train]);
@@ -247,6 +250,18 @@ export function ChessTraining({ notes, start }: { notes: Notes; start?: Motif | 
           </button>
         </div>
 
+        <a className="chess-card chess-toposition" href="#ouvertures">
+          <span className="chess-tile">
+            <ChessIcon name="tree" />
+          </span>
+          <span className="chess-motif-body">
+            <span className="chess-row">
+              <b>{tr("chessOpen.title")}</b>
+              {day > 0 && <span className="chess-chip is-warn">{tr("chessOpen.dueN", { n: day })}</span>}
+            </span>
+            <small>{tr("chessOpen.listSub")}</small>
+          </span>
+        </a>
         <a className="chess-card chess-toposition" href="#positions">
           <span className="chess-tile">
             <ChessIcon name="trophy" />

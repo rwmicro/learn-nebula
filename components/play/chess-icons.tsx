@@ -30,6 +30,26 @@ const PATHS = {
   trophy: '<path d="M7 4h10v5a5 5 0 0 1-10 0ZM7 6H4c0 3 1 5 3.5 5M17 6h3c0 3-1 5-3.5 5M12 14v4M8 21h8M9.5 18h5"/>',
   chip: '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',
   take: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><circle cx="12" cy="12" r="3.5"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/>',
+  filter: '<path d="M4 7h16M7 12h10M10 17h4"/>',
+  more: '<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
+  pen: '<path d="M4 20l1-4.500L16 4.500l3.500 3.500L8.5 19ZM14 6.500l3.500 3.500"/>',
+  trash: '<path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5"/>',
+  dl: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
+  chat: '<path d="M4 5h16v11H10l-4 4v-4H4Z"/>',
+  link: '<path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/>',
+  flag: '<path d="M6 21V4h12l-3 4.500 3 4.500H6"/>',
+  tower: '<path d="M7 20h10M8 20l1-9h6l1 9M6 4v5h12V4h-3v2h-2V4h-2v2H9V4Z"/>',
+  first: '<path d="M6 5v14M18 6l-7 6 7 6"/>',
+  prev: '<path d="M15 5l-7 7 7 7"/>',
+  fwd: '<path d="M9 5l7 7-7 7"/>',
+  last: '<path d="M18 5v14M6 6l7 6-7 6"/>',
+  pause: '<path d="M8 5v14M16 5v14"/>',
+  cog: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.200 2.200M16.200 16.200l2.200 2.200M18.400 5.600l-2.200 2.200M7.800 16.200l-2.200 2.200"/>',
+  friends: '<circle cx="9" cy="8" r="3.500"/><path d="M3 20c0-4 2.500-6 6-6s6 2 6 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c2 .8 3 2.700 3 5.500"/>',
+  half: '<path d="M7 5v7M5.500 6.500L7 5M18 5L6 19M14 14.500c.5-1.500 4-1.500 4 .5 0 1.500-4 2.500-4 4h4"/>',
+  tree: '<circle cx="6" cy="12" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="18" cy="18" r="2"/><path d="M8 12h3c3 0 2-6 5-6M11 12c3 0 2 6 5 6"/>',
 } as const;
 export type ChessIconName = keyof typeof PATHS;
 
@@ -48,7 +68,7 @@ export const MOTIF_ICON: Record<string, ChessIconName> = {
 export function ChessIcon({ name, className }: { name: ChessIconName; className?: string }) {
   return (
     <svg
-      className={`chess-ic${className ? ` ${className}` : ""}`}
+      className={`chess-ic${name === "next" ? " is-next" : ""}${className ? ` ${className}` : ""}`}
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"

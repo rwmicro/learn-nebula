@@ -1,5 +1,6 @@
 /**
- * Browser glue for /duel/ (components/play/Duel.tsx): joins a room over the
+ * Browser glue for /duel/ (components/play/Duel.tsx) and a chess game with a
+ * friend (components/play/ChessFriend.tsx, its own messages): joins a room over the
  * /api/room/<code> WebSocket (server/routes/room.ts), then sets up one
  * RTCPeerConnection with the other browser — a data channel, plus the
  * microphone for a tandem. Once the channel is open the socket is closed:
@@ -11,7 +12,7 @@
  */
 import { parseDuo, type DuoMsg } from "../duel";
 
-export type DuoKind = "duel" | "tandem";
+export type DuoKind = "duel" | "tandem" | "chess";
 export type DuoRole = "host" | "guest";
 export type DuoError = "gone" | "full" | "rate" | "expired" | "network" | "failed";
 
@@ -21,14 +22,14 @@ export interface DuoRoom {
   role: DuoRole;
 }
 
-export interface DuoEvents {
+export interface DuoEvents<M = DuoMsg> {
   room(r: DuoRoom, peerHere: boolean): void;
   peer(on: boolean): void;
   linking(): void;
   open(): void;
   closed(): void;
   error(e: DuoError): void;
-  message(m: DuoMsg): void;
+  message(m: M): void;
   track?(s: MediaStream): void;
 }
 
@@ -59,8 +60,8 @@ export async function fetchIce(): Promise<IceInfo> {
   return { iceServers: [{ urls: "stun:stun.cloudflare.com:3478" }], relay: false, ok: false };
 }
 
-/** POST /api/room → the creator's link "/duel/#<code>~<key>", or null. */
-export async function createRoom(kind: DuoKind, ref: string | null): Promise<string | null> {
+/** POST /api/room → the room's code and its creator's key, or null. */
+export async function openRoom(kind: DuoKind, ref: string | null): Promise<{ code: string; key: string } | null> {
   try {
     const r = await fetch("/api/room", {
       method: "POST",
@@ -69,17 +70,23 @@ export async function createRoom(kind: DuoKind, ref: string | null): Promise<str
     });
     if (!r.ok) return null;
     const j = (await r.json()) as { code?: string; key?: string };
-    return j.code && j.key ? `/duel/#${j.code}~${j.key}` : null;
+    return j.code && j.key ? { code: j.code, key: j.key } : null;
   } catch {
     return null;
   }
+}
+
+/** The creator's link "/duel/#<code>~<key>", or null. */
+export async function createRoom(kind: "duel" | "tandem", ref: string | null): Promise<string | null> {
+  const r = await openRoom(kind, ref);
+  return r && `/duel/#${r.code}~${r.key}`;
 }
 
 const CLOSE: Record<number, DuoError> = { 4003: "full", 4004: "gone", 4008: "rate", 4009: "expired" };
 /** Both said hello but no channel after this long: blocked network. */
 const LINK_TIMEOUT_MS = 25_000;
 
-export class DuoLink {
+export class DuoLink<M extends { t: string } = DuoMsg> {
   private ws: WebSocket | null = null;
   private pc: RTCPeerConnection | null = null;
   private dc: RTCDataChannel | null = null;
@@ -97,7 +104,8 @@ export class DuoLink {
   constructor(
     private readonly code: string,
     private readonly key: string | null,
-    private readonly ev: DuoEvents,
+    private readonly ev: DuoEvents<M>,
+    private readonly parse: (raw: unknown) => M | null = parseDuo as (raw: unknown) => M | null,
   ) {}
 
   join(): void {
@@ -123,7 +131,7 @@ export class DuoLink {
         joined = true;
         this.role = m.role === "host" ? "host" : "guest";
         this.ev.room(
-          { kind: m.kind === "tandem" ? "tandem" : "duel", ref: typeof m.ref === "string" ? m.ref : null, role: this.role },
+          { kind: m.kind === "tandem" || m.kind === "chess" ? m.kind : "duel", ref: typeof m.ref === "string" ? m.ref : null, role: this.role },
           !!m.peer,
         );
       } else if (m.t === "peer") {
@@ -161,7 +169,7 @@ export class DuoLink {
     this.maybeOffer();
   }
 
-  send(m: DuoMsg): void {
+  send(m: M | { t: "bye" }): void {
     if (this.dc?.readyState === "open") this.dc.send(JSON.stringify(m));
   }
 
@@ -226,7 +234,7 @@ export class DuoLink {
       this.ev.open();
     };
     dc.onmessage = (e) => {
-      const m = parseDuo(e.data);
+      const m = this.parse(e.data);
       if (!m) return;
       if (m.t === "bye") this.ended();
       else this.ev.message(m);

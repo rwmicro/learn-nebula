@@ -20,8 +20,13 @@ export interface LineOpts {
   line: readonly string[];
   /** The opponent's move before `fen`, marked on the board. */
   last?: string;
+  /** A move other than the line's may be as good: asked before it is called
+   *  wrong. `pos` is the position it is played in. */
+  accept?: (pos: string, uci: string) => Promise<boolean>;
   /** Each wrong move. */
-  onWrong?: () => void;
+  onWrong?: (uci: string, pos: string) => void;
+  /** Draw each move to play: a line being learnt. */
+  guide?: boolean;
   /** The reader found the last move. */
   onSolved?: () => void;
   label: string;
@@ -37,6 +42,8 @@ export interface Line {
   /** The line as played (a mate other than the expected one ends it too). */
   played: string[];
   wrong: boolean;
+  /** A move is being checked. */
+  asking: boolean;
   /** Point at the piece to move, then draw the move. */
   hint: 0 | 1 | 2;
   setHint: (h: 0 | 1 | 2) => void;
@@ -46,7 +53,7 @@ export interface Line {
 
 const parts = (uci: string) => ({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] ?? "q" });
 
-export function useLine({ fen, line, last, onWrong, onSolved, label, squareLabel }: LineOpts): Line {
+export function useLine({ fen, line, last, accept, guide, onWrong, onSolved, label, squareLabel }: LineOpts): Line {
   const [played, setPlayed] = useState<string[]>([]);
   const [ended, setEnded] = useState(false);
   const [shown, setShown] = useState(false);
@@ -54,6 +61,8 @@ export function useLine({ fen, line, last, onWrong, onSolved, label, squareLabel
   const [promo, setPromo] = useState<{ from: Square; to: Square } | null>(null);
   const [wrong, setWrong] = useState<string | null>(null);
   const [hint, setHint] = useState<0 | 1 | 2>(0);
+  /** A move being checked by `accept`: it stands on the board meanwhile. */
+  const [asked, setAsked] = useState<string | null>(null);
 
   const side = fen.split(" ")[1] as "w" | "b";
   const over = ended || played.length >= line.length;
@@ -65,11 +74,12 @@ export function useLine({ fen, line, last, onWrong, onSolved, label, squareLabel
   }, [fen, played]);
   // A wrong move stands on the board while it is shown.
   const view = useMemo(() => {
-    if (!wrong) return pos;
+    const shown = wrong ?? asked;
+    if (!shown) return pos;
     const c = new Chess(pos.fen());
-    c.move(parts(wrong));
+    c.move(parts(shown));
     return c;
-  }, [pos, wrong]);
+  }, [pos, wrong, asked]);
 
   // The reply, and the reader's own moves once the solution is asked for.
   useEffect(() => {
@@ -84,7 +94,7 @@ export function useLine({ fen, line, last, onWrong, onSolved, label, squareLabel
     return () => clearTimeout(id);
   }, [wrong]);
 
-  const yourTurn = !over && !shown && mine && !wrong;
+  const yourTurn = !over && !shown && mine && !wrong && !asked;
   const targets = useMemo(
     () => new Set<string>(sel && yourTurn ? pos.moves({ square: sel, verbose: true }).map((m) => m.to) : []),
     [sel, pos, yourTurn],
@@ -96,11 +106,23 @@ export function useLine({ fen, line, last, onWrong, onSolved, label, squareLabel
     if (!v) return;
     setSel(null);
     setPromo(null);
-    if (v === "wrong") {
+    const miss = () => {
       setWrong(uci);
-      onWrong?.();
-      return;
-    }
+      onWrong?.(uci, pos.fen());
+    };
+    if (v === "right") return take(uci);
+    if (!accept) return miss();
+    setAsked(uci);
+    void accept(pos.fen(), uci)
+      .catch(() => false)
+      .then((ok) => {
+        setAsked(null);
+        if (ok) take(uci);
+        else miss();
+      });
+  };
+  const take = (uci: string) => {
+    const expected = line[played.length];
     setHint(0);
     const next = [...played, uci];
     setPlayed(next);
@@ -120,7 +142,7 @@ export function useLine({ fen, line, last, onWrong, onSolved, label, squareLabel
     return true;
   };
   const own = (sq: Square) => pos.get(sq)?.color === side;
-  const lastUci = wrong ?? played.at(-1) ?? last ?? null;
+  const lastUci = wrong ?? asked ?? played.at(-1) ?? last ?? null;
   const want = line[played.length];
   const show = useCallback(() => {
     setWrong(null);
@@ -140,7 +162,7 @@ export function useLine({ fen, line, last, onWrong, onSolved, label, squareLabel
     last: lastUci && !wrong ? { from: lastUci.slice(0, 2), to: lastUci.slice(2, 4) } : null,
     bad: wrong ? [wrong.slice(0, 2), wrong.slice(2, 4)] : undefined,
     pulse: yourTurn && hint === 1 ? want.slice(0, 2) : null,
-    arrow: yourTurn && hint === 2 ? { from: want.slice(0, 2), to: want.slice(2, 4), tone: "hint" } : null,
+    arrow: yourTurn && (guide || hint === 2) ? { from: want.slice(0, 2), to: want.slice(2, 4), tone: "hint" } : null,
     badge: wrong
       ? { sq: wrong.slice(2, 4), ok: false }
       : over && !shown && lastUci
@@ -167,5 +189,5 @@ export function useLine({ fen, line, last, onWrong, onSolved, label, squareLabel
       : null,
   };
 
-  return { board, side, over, played, wrong: !!wrong, hint, setHint, show };
+  return { board, side, over, played, wrong: !!wrong, asking: !!asked, hint, setHint, show };
 }

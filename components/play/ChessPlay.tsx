@@ -5,11 +5,14 @@ import { Chess, type Square } from "chess.js";
 import { t } from "@/lib/i18n";
 import { useLocale } from "@/lib/client/use-locale";
 import { recordActivity } from "@/lib/personal";
-import { dayKey } from "@/lib/srs";
-import { saveChessCard } from "@/lib/client/chess-cards";
+import { newGameId, saveGame, useGames } from "@/lib/client/chess-games";
+import { plyOffset } from "@/lib/chess-review";
+import { analyse, useAnalysis } from "./chess-analysis";
+import { GameRow } from "./ChessGames";
+import { Waiting } from "./ChessGame";
+import { ChessIcon } from "./chess-icons";
 import { squareName } from "./chess-labels";
 import {
-  CHESS_NOTES,
   ELO_KEY,
   GAME_KEY,
   LEVELS,
@@ -26,9 +29,7 @@ import {
   parsePrefs,
   parseSavedGame,
   sanFor,
-  topicOf,
   updateElo,
-  verdict,
   whiteScore,
   type ChessPrefs,
   type ChessTopic,
@@ -36,7 +37,6 @@ import {
   type HintKind,
   type Level,
   type SavedGame,
-  type Verdict,
   LAST_KEY,
   parseLast,
   pushLast,
@@ -46,7 +46,6 @@ import { SCENES } from "@/lib/deco-art";
 import { parseFrom } from "@/lib/chess-positions";
 import { ChessBoard, PieceIcon } from "./ChessBoard";
 import { Engine, FULL_STRENGTH } from "./chess-engine";
-import { scrollMotion } from "@/lib/client/scroll-motion";
 
 // /echecs/: a game against Stockfish (components/play/chess-engine.ts, in the
 // browser). Three moments:
@@ -56,9 +55,8 @@ import { scrollMotion } from "@/lib/client/scroll-motion";
 //   the evaluation bar, the moves (browsable), the opening's name, a coach
 //   whose hints go from an idea to the square to the move, take-back, flip,
 //   PGN. A hint, a take-back or a replay makes the game unrated;
-// - the review: the game as a curve, the reader's key moments with the better
-//   move on the board, the vault note about what was missed, "replay from
-//   here" and "make it a card" (a question in that note's deck).
+// - the end: the result, and the game kept in "Mes parties"
+//   (ChessGames.tsx) while Stockfish reads it (chess-analysis.ts).
 
 const BOT_ICON: Record<string, string> = {
   debutant: "p",
@@ -67,28 +65,6 @@ const BOT_ICON: Record<string, string> = {
   fort: "r",
   expert: "q",
 };
-
-interface Moment {
-  ply: number;
-  san: string;
-  from: string;
-  to: string;
-  fen: string;
-  best: string | null;
-  better: string | null;
-  /** The opponent's move before it, in UCI. */
-  prev?: string;
-  verdict: Verdict;
-  loss: number;
-  topic: ChessTopic;
-}
-
-interface ReviewData {
-  /** White's score after each ply (index 0: the start). */
-  curve: number[];
-  moments: Moment[];
-  counts: Record<"inaccuracy" | "mistake" | "blunder", number>;
-}
 
 interface Hint {
   step: 1 | 2 | 3;
@@ -123,13 +99,6 @@ function replay(start: string, sans: readonly string[], n = sans.length): Chess 
   const c = new Chess(start);
   for (const m of sans.slice(0, n)) c.move(m);
   return c;
-}
-
-/** Plies played before `start` (a replay starts mid-game): move numbers stay
- *  those of the real game. */
-function plyOffset(start: string): number {
-  const parts = start.split(" ");
-  return (Number(parts[5]) - 1) * 2 + (parts[1] === "b" ? 1 : 0);
 }
 
 function pickColor(pref: ChessPrefs["color"]): "w" | "b" {
@@ -251,6 +220,7 @@ export function ChessPlay({ notes }: { notes: Notes }) {
   const levelRef = useRef<Level>(LEVELS[1]);
   const colorRef = useRef<"w" | "b">("w");
   const unratedRef = useRef(false);
+  const startRef = useRef(START);
   // A game opened from a note's board while another one is saved: that one
   // is kept, and this one isn't written over it.
   const asideRef = useRef(false);
@@ -258,7 +228,7 @@ export function ChessPlay({ notes }: { notes: Notes }) {
   const [phase, setPhase] = useState<"setup" | "play" | "over">("setup");
   const [rec, setRec] = useState<EloRecord | null>(null);
   const [last, setLast] = useState<LastGame[] | null>(null);
-  const [prefs, setPrefs] = useState<ChessPrefs>({ eval: true, color: "w" });
+  const [prefs, setPrefs] = useState<ChessPrefs>(() => parsePrefs(null));
   const [level, setLevel] = useState<Level>(LEVELS[1]);
   const [color, setColor] = useState<"w" | "b">("w");
   const [saved, setSaved] = useState<SavedGame | null>(null);
@@ -280,13 +250,17 @@ export function ChessPlay({ notes }: { notes: Notes }) {
     delta: number | null;
     elo: number;
   }>(null);
-  const [review, setReview] = useState<ReviewData | null>(null);
-  const [reviewing, setReviewing] = useState<number | null>(null);
-  const [moment, setMoment] = useState<number | null>(null);
-  const [cards, setCards] = useState<Set<number>>(new Set());
+  /** The record of the game just played (lib/chess-records.ts), null when
+   *  it had no move. */
+  const [gameId, setGameId] = useState<string | null>(null);
+  /** Hints asked in this game: the first one is free. */
+  const hints = useRef(0);
   const [copied, setCopied] = useState(false);
   /** The end of the game, shown over the board until closed. */
   const [endShown, setEndShown] = useState(false);
+  const kept = useGames().games;
+  const reading = useAnalysis(gameId ?? "");
+  const analysis = { ...reading, done: !!kept.find((g) => g.id === gameId)?.sum };
 
   useEffect(() => {
     const r = read(ELO_KEY, parseElo);
@@ -348,6 +322,25 @@ export function ChessPlay({ notes }: { notes: Notes }) {
     });
     write(LAST_KEY, games);
     setLast(games);
+    // Kept whole, and read by Stockfish straight away: "Mes parties".
+    const played = game.current.history();
+    if (played.length) {
+      const id = newGameId();
+      saveGame({
+        id,
+        t: Math.round(Date.now() / 1000),
+        level: levelRef.current.id,
+        color: colorRef.current,
+        score,
+        end: key,
+        start: startRef.current,
+        sans: played,
+        elo: delta === null ? null : after.elo,
+        d: delta,
+      });
+      analyse(id, true);
+      setGameId(id);
+    }
     if (!asideRef.current) {
       write(GAME_KEY, null);
       setSaved(null);
@@ -450,9 +443,9 @@ export function ChessPlay({ notes }: { notes: Notes }) {
     setHint(null);
     setResult(null);
     setEndShown(false);
-    setReview(null);
-    setMoment(null);
-    setCards(new Set());
+    setGameId(null);
+    hints.current = 0;
+    startRef.current = opts.start;
     setPhase("play");
     // On a phone the site's header would push the reader's own row under
     // the tab bar: start with the board's top row at the top instead.
@@ -508,7 +501,7 @@ export function ChessPlay({ notes }: { notes: Notes }) {
         const c = new Chess(from.fen);
         for (const u of from.moves) c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] ?? "q" });
         if (!c.isGameOver())
-          begin({ level: levelFor(rec.elo), color: c.turn(), start: from.fen, sans: c.history(), unrated: true, aside: !!saved });
+          begin({ level: LEVELS.find((l) => l.id === from.level) ?? levelFor(rec.elo), color: from.color ?? c.turn(), start: from.fen, sans: c.history(), unrated: true, aside: !!saved });
       } catch {
         /* a board the rules refuse: the setup screen stays */
       }
@@ -608,8 +601,10 @@ export function ChessPlay({ notes }: { notes: Notes }) {
     if (my !== gen.current || !best) return;
     const h = hintOf(g.fen(), best, score);
     if (!h) return;
-    unratedRef.current = true;
-    setUnrated(true);
+    if (hints.current++) {
+      unratedRef.current = true;
+      setUnrated(true);
+    }
     setHint({
       step: 1,
       ...h,
@@ -663,110 +658,11 @@ export function ChessPlay({ notes }: { notes: Notes }) {
       if (e.key === "ArrowLeft") setCursor((c) => Math.max(0, (c ?? sans.length) - 1));
       else if (e.key === "ArrowRight") setCursor((c) => (c === null || c + 1 >= sans.length ? null : c + 1));
       else return;
-      setMoment(null);
       e.preventDefault();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [phase, sans.length]);
-
-  // --- review --------------------------------------------------------------
-
-  const runReview = async () => {
-    const e = await boot();
-    if (!e || !sans.length) return;
-    const c = new Chess(start);
-    const fens = [c.fen()];
-    const moves = sans.map((m) => {
-      const mv = c.move(m);
-      fens.push(c.fen());
-      return mv;
-    });
-    const evalsAt: { best: string | null; score: number }[] = [];
-    for (let i = 0; i < fens.length; i++) {
-      setReviewing(Math.round((100 * i) / fens.length));
-      const pos = new Chess(fens[i]);
-      evalsAt.push(
-        pos.isGameOver() ? { best: null, score: pos.isCheckmate() ? -10000 : 0 } : await e.go(fens[i], { depth: 10 }),
-      );
-    }
-    setReviewing(null);
-    const curve = evalsAt.map((v, i) => whiteScore(v.score, fens[i].split(" ")[1] as "w" | "b"));
-    const counts = { inaccuracy: 0, mistake: 0, blunder: 0 };
-    const out: Moment[] = [];
-    let opponentBlundered = false;
-    moves.forEach((m, i) => {
-      const mine = m.color === color;
-      const before = evalsAt[i].score;
-      const after = -evalsAt[i + 1].score;
-      const v = verdict(before, after);
-      if (!mine) {
-        opponentBlundered = v.verdict === "blunder";
-        return;
-      }
-      if (v.verdict !== "good") counts[v.verdict]++;
-      if (v.verdict === "mistake" || v.verdict === "blunder") {
-        const best = evalsAt[i].best;
-        let better: string | null = null;
-        if (best) {
-          try {
-            better = new Chess(fens[i]).move({
-              from: best.slice(0, 2),
-              to: best.slice(2, 4),
-              promotion: best[4] ?? "q",
-            }).san;
-          } catch {
-            better = null;
-          }
-        }
-        out.push({
-          ply: i,
-          san: m.san,
-          from: m.from,
-          to: m.to,
-          fen: fens[i],
-          best,
-          better,
-          prev: i > 0 ? `${moves[i - 1].from}${moves[i - 1].to}` : undefined,
-          verdict: v.verdict,
-          loss: v.loss,
-          topic: topicOf(fens[i], Math.floor((i + offset) / 2) + 1, before, after, opponentBlundered),
-        });
-      }
-      opponentBlundered = false;
-    });
-    const moments = out
-      .sort((a, b) => b.loss - a.loss)
-      .slice(0, 5)
-      .sort((a, b) => a.ply - b.ply);
-    setReview({ curve, moments, counts });
-    if (moments.length) showMoment(0, moments);
-  };
-
-  const showMoment = (i: number, list = review?.moments ?? []) => {
-    const m = list[i];
-    if (!m) return;
-    setMoment(i);
-    setCursor(m.ply);
-  };
-
-  const replayFrom = (m: Moment) => {
-    begin({ level, color, start: m.fen, sans: [], unrated: true });
-  };
-
-  const makeCard = (i: number, m: Moment) => {
-    const note = notes[m.topic];
-    if (!note || !m.better || !m.best) return;
-    const side = tr(m.fen.split(" ")[1] === "w" ? "chess.whiteToPlay" : "chess.blackToPlay");
-    const ok = saveChessCard({
-      slug: CHESS_NOTES[m.topic],
-      note,
-      task: { fen: m.fen, line: [m.best], last: m.prev, had: m.san, day: dayKey() },
-      question: `${side} ${tr("chess.cardQ")}`,
-      answer: `<b>${sanFor(m.better, locale)}</b> · ${tr("chess.cardA", { m: sanFor(m.san, locale) })}`,
-    });
-    if (ok) setCards((s) => new Set(s).add(i));
-  };
 
   // --- pieces of the page -----------------------------------------------------
 
@@ -777,12 +673,10 @@ export function ChessPlay({ notes }: { notes: Notes }) {
   const botSide: "w" | "b" = color === "w" ? "b" : "w";
   const shownEval =
     evals[shownPly] ??
-    review?.curve[shownPly] ??
     (() => {
       for (let i = shownPly; i >= 0; i--) if (evals[i] !== undefined) return evals[i];
       return 0;
     })();
-  const selected = moment !== null ? review?.moments[moment] : null;
 
   const strip = (side: "w" | "b") => {
     const isBot = side === botSide;
@@ -835,8 +729,6 @@ export function ChessPlay({ notes }: { notes: Notes }) {
         return tr("chess.hintQuiet", { piece });
     }
   };
-
-  const verdictCount = (k: "inaccuracy" | "mistake" | "blunder") => review?.counts[k] ?? 0;
 
   // ===========================================================================
 
@@ -942,13 +834,26 @@ export function ChessPlay({ notes }: { notes: Notes }) {
           <button type="button" className="chess-btn chess-btn--pri chess-start" onClick={newGame}>
             {tr("chess.start")}
           </button>
+          <a className="chess-btn chess-wide chess-tofriend" href="#ami">
+            <ChessIcon name="friends" />
+            {tr("chessFriend.title")}
+          </a>
           {ready === "error" && <p className="chess-error">{tr("chess.error")}</p>}
         </div>
         {/* The last three games, or a table waiting for its first. */}
         {last && (
           <section className="chess-last" aria-labelledby="chess-last-h">
             <h2 id="chess-last-h">{tr("chess.lastTitle")}</h2>
-            {last.length === 0 ? (
+            {kept.length ? (
+              <div className="chess-card chess-last-rows">
+                {kept.slice(0, 3).map((g) => (
+                  <GameRow key={g.id} g={g} tr={tr} locale={locale} />
+                ))}
+                <a className="chess-link is-garden" href="#parties">
+                  {tr("chessGames.allGames", { n: kept.length })}
+                </a>
+              </div>
+            ) : last.length === 0 ? (
               <div className="chess-card chess-last-empty">
                 <div className="deco" dangerouslySetInnerHTML={{ __html: SCENES.duel }} />
                 <p>
@@ -992,21 +897,14 @@ export function ChessPlay({ notes }: { notes: Notes }) {
     ) : (
       <button
         type="button"
-        className={`chess-mv${isCur(i) ? " is-cur" : ""}${review?.moments.some((m) => m.ply === i) ? ` is-${review.moments.find((m) => m.ply === i)!.verdict}` : ""}`}
+        className={`chess-mv${isCur(i) ? " is-cur" : ""}`}
         onClick={() => {
           setCursor(i + 1 >= sans.length ? null : i + 1);
-          setMoment(null);
         }}
       >
         {sanFor(sans[i], locale)}
       </button>
     );
-
-  const myCurve = review?.curve.map((v) => (color === "w" ? v : -v));
-  const W = 500;
-  const H = 96;
-  const cx = (i: number) => (myCurve && myCurve.length > 1 ? (i / (myCurve.length - 1)) * W : 0);
-  const cy = (v: number) => H - (evalShare(v) / 100) * H;
 
   const top = flip ? "w" : "b";
   const bottom = flip ? "b" : "w";
@@ -1015,8 +913,8 @@ export function ChessPlay({ notes }: { notes: Notes }) {
     <div className="chess chess-table" data-phase={phase} data-pagefind-ignore>
       <div className="chess-main">
         {strip(top)}
-        <div className={`chess-boardwrap${prefs.eval || review ? " has-eval" : ""}`}>
-          {(prefs.eval || review) && (
+        <div className={`chess-boardwrap${prefs.eval ? " has-eval" : ""}`}>
+          {prefs.eval && (
             <div
               className={`chess-eval${flip ? " is-flip" : ""}`}
               aria-label={tr("chess.evalAria", {
@@ -1043,17 +941,10 @@ export function ChessPlay({ notes }: { notes: Notes }) {
             squareLabel={squareLabel}
             sel={live ? sel : null}
             targets={targets}
-            last={selected ? null : lastMove}
-            bad={selected ? [selected.from, selected.to] : undefined}
+            last={lastMove}
             pulse={hint && hint.step >= 2 && live ? hint.from : null}
             arrow={
-              selected?.best
-                ? {
-                    from: selected.best.slice(0, 2),
-                    to: selected.best.slice(2, 4),
-                    tone: "good",
-                  }
-                : hint && hint.step === 3 && live
+              hint && hint.step === 3 && live
                   ? { from: hint.from, to: hint.to, tone: "hint" }
                   : null
             }
@@ -1086,13 +977,11 @@ export function ChessPlay({ notes }: { notes: Notes }) {
               }
               king={color + "k"}
               closeLabel={tr("chess.endClose")}
-              reviewLabel={sans.length ? tr("chess.review") : null}
+              reviewLabel={gameId ? tr("chess.review") : null}
               againLabel={tr("chess.again")}
               onClose={() => setEndShown(false)}
               onReview={() => {
-                setEndShown(false);
-                void runReview();
-                requestAnimationFrame(() => document.querySelector(".chess-result")?.scrollIntoView({ block: "center", behavior: scrollMotion() }));
+                location.hash = `#partie=${gameId}`;
               }}
               onAgain={() => begin({ level, color, start: START, sans: [], unrated: false })}
             />
@@ -1129,161 +1018,15 @@ export function ChessPlay({ notes }: { notes: Notes }) {
                 <span className="chess-chip">{tr("chess.unrated")}</span>
               )}
             </p>
-            {!review && (
-              <div className="chess-btns">
-                <button
-                  type="button"
-                  className="chess-btn chess-btn--pri"
-                  disabled={reviewing !== null || !sans.length}
-                  onClick={() => void runReview()}
-                >
-                  {reviewing !== null ? tr("chess.reviewing", { p: reviewing }) : tr("chess.review")}
-                </button>
-                <button
-                  type="button"
-                  className="chess-btn"
-                  onClick={() =>
-                    begin({
-                      level,
-                      color,
-                      start: START,
-                      sans: [],
-                      unrated: false,
-                    })
-                  }
-                >
-                  {tr("chess.again")}
-                </button>
-                <button type="button" className="chess-btn chess-btn--quiet" onClick={() => setPhase("setup")}>
-                  {tr("chess.newGame")}
-                </button>
-              </div>
-            )}
-          </section>
-        )}
-
-        {review && myCurve && (
-          <section className="chess-review">
-            <h3 className="chess-kicker">{tr("chess.curve")}</h3>
-            <div className="chess-curve-wrap">
-              <svg
-                className="chess-curve"
-                viewBox={`0 0 ${W} ${H}`}
-                preserveAspectRatio="none"
-                role="img"
-                aria-label={tr("chess.curve")}
-                onClick={(e) => {
-                  const r = e.currentTarget.getBoundingClientRect();
-                  const i = Math.round(((e.clientX - r.left) / r.width) * (myCurve.length - 1));
-                  setCursor(Math.max(0, Math.min(sans.length, i)));
-                  setMoment(null);
-                }}
-              >
-                <line className="chess-curve-mid" x1="0" y1={H / 2} x2={W} y2={H / 2} />
-                <path
-                  className="chess-curve-fill"
-                  d={`M0,${H} ${myCurve.map((v, i) => `L${cx(i).toFixed(1)},${cy(v).toFixed(1)}`).join(" ")} L${W},${H}Z`}
-                />
-                <polyline
-                  className="chess-curve-line"
-                  points={myCurve.map((v, i) => `${cx(i).toFixed(1)},${cy(v).toFixed(1)}`).join(" ")}
-                />
-                <line className="chess-curve-cur" x1={cx(shownPly)} y1="0" x2={cx(shownPly)} y2={H} />
-              </svg>
-              <div className="chess-curve-dots" aria-hidden="true">
-                {review.moments.map((m, i) => (
-                  <i
-                    key={m.ply}
-                    className={`is-${m.verdict}${moment === i ? " is-on" : ""}`}
-                    style={{
-                      insetInlineStart: `${(cx(m.ply + 1) / W) * 100}%`,
-                      insetBlockStart: `${(cy(myCurve[m.ply + 1]) / H) * 100}%`,
-                    }}
-                  />
-                ))}
-              </div>
-            </div>
-            <p className="chess-counts">
-              {tr("chess.counts", {
-                i: verdictCount("inaccuracy"),
-                m: verdictCount("mistake"),
-                b: verdictCount("blunder"),
-              })}
-            </p>
-            <h3 className="chess-kicker">{tr("chess.reviewTitle")}</h3>
-            {review.moments.length === 0 ? (
-              <p>{tr("chess.clean")}</p>
-            ) : (
-              <ol className="chess-moments">
-                {review.moments.map((m, i) => {
-                  const note = notes[m.topic];
-                  const n = Math.floor((m.ply + offset) / 2) + 1;
-                  const on = moment === i;
-                  return (
-                    <li key={m.ply} className={`chess-moment is-${m.verdict}${on ? " is-on" : ""}`}>
-                      <button
-                        type="button"
-                        className="chess-moment-head"
-                        onClick={() => showMoment(i)}
-                        aria-expanded={on}
-                      >
-                        <b>
-                          {n}
-                          {(m.ply + offset) % 2 ? "… " : ". "}
-                          {sanFor(m.san, locale)}
-                          {m.verdict === "blunder" ? "??" : "?"}
-                        </b>
-                        <span className={`chess-chip is-${m.verdict}`}>
-                          {tr(`chess.v_${m.verdict}`)} · −
-                          {(m.loss / 100).toFixed(1).replace(".", locale === "fr" || locale === "es" ? "," : ".")}
-                        </span>
-                      </button>
-                      {on && (
-                        <div className="chess-moment-body">
-                          {m.better && (
-                            <p>
-                              {tr("chess.better", {
-                                m: sanFor(m.better, locale),
-                              })}
-                            </p>
-                          )}
-                          <div className="chess-moment-links">
-                            {note && <a href={note.href}>{tr("chess.readNote", { title: note.title })}</a>}
-                            <button type="button" className="chess-link is-garden" onClick={() => replayFrom(m)}>
-                              {tr("chess.replayFrom")}
-                            </button>
-                            {note && m.better && (
-                              <button
-                                type="button"
-                                className="chess-link"
-                                disabled={cards.has(i)}
-                                onClick={() => makeCard(i, m)}
-                              >
-                                {cards.has(i) ? tr("chess.cardMade") : tr("chess.makeCard")}
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      )}
-                    </li>
-                  );
-                })}
-              </ol>
-            )}
+            {gameId && !analysis.done && <Waiting pct={analysis.pct} failed={analysis.failed} tr={tr} onRetry={() => analyse(gameId, true)} />}
             <div className="chess-btns">
-              <button
-                type="button"
-                className="chess-btn chess-btn--pri"
-                onClick={() =>
-                  begin({
-                    level,
-                    color,
-                    start: START,
-                    sans: [],
-                    unrated: false,
-                  })
-                }
-              >
+              {gameId && (
+                <a className="chess-btn chess-btn--pri" href={`#partie=${gameId}`}>
+                  <ChessIcon name="eye" />
+                  {tr("chess.review")}
+                </a>
+              )}
+              <button type="button" className="chess-btn" onClick={() => begin({ level, color, start: START, sans: [], unrated: false })}>
                 {tr("chess.again")}
               </button>
               <button type="button" className="chess-btn chess-btn--quiet" onClick={() => setPhase("setup")}>
@@ -1316,6 +1059,7 @@ export function ChessPlay({ notes }: { notes: Notes }) {
                         : tr("chess.thinking")}
               </p>
             )}
+            {prefs.hints && (
             <div className="chess-btns">
               <button
                 type="button"
@@ -1326,7 +1070,8 @@ export function ChessPlay({ notes }: { notes: Notes }) {
                 {hint ? tr("chess.hintMore") : tr("chess.hint")}
               </button>
             </div>
-            {!hint && !unrated && <small className="chess-note">{tr("chess.hintUnrated")}</small>}
+            )}
+            {prefs.hints && !hint && !unrated && <small className="chess-note">{tr("chess.hintUnrated")}</small>}
             {unrated && <small className="chess-note">{tr("chess.unratedNow")}</small>}
           </section>
         )}
@@ -1349,8 +1094,7 @@ export function ChessPlay({ notes }: { notes: Notes }) {
             disabled={shownPly === 0}
             onClick={() => {
               setCursor(Math.max(0, shownPly - 1));
-              setMoment(null);
-            }}
+              }}
           >
             ‹
           </button>
@@ -1361,8 +1105,7 @@ export function ChessPlay({ notes }: { notes: Notes }) {
             disabled={live}
             onClick={() => {
               setCursor(shownPly + 1 >= sans.length ? null : shownPly + 1);
-              setMoment(null);
-            }}
+              }}
           >
             ›
           </button>

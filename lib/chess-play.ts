@@ -502,16 +502,25 @@ export interface ChessPrefs {
   /** The evaluation bar during the game. */
   eval: boolean;
   color: "w" | "b" | "random";
+  /** The hint button during a game. */
+  hints: boolean;
+  /** Take back a coach's answer that names an impossible move. */
+  doubt: boolean;
+  /** Answer questions with the reader's AI model; Stockfish alone otherwise. */
+  ai: boolean;
 }
 
 export function parsePrefs(raw: string | null): ChessPrefs {
-  const base: ChessPrefs = { eval: true, color: "w" };
+  const base: ChessPrefs = { eval: true, color: "w", hints: true, doubt: true, ai: true };
   try {
     const o = raw ? (JSON.parse(raw) as Partial<ChessPrefs>) : null;
     if (!o || typeof o !== "object") return base;
     return {
       eval: typeof o.eval === "boolean" ? o.eval : base.eval,
       color: o.color === "b" || o.color === "random" ? o.color : "w",
+      hints: o.hints !== false,
+      doubt: o.doubt !== false,
+      ai: o.ai !== false,
     };
   } catch {
     return base;

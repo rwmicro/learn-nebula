@@ -1,24 +1,29 @@
 // Signalling rooms for the two-player features (/duel/: a revision duel, or a
-// language tandem call): pure registry logic, no sockets. The route
+// language tandem call; /echecs/: a game of chess with a friend): pure registry logic, no sockets. The route
 // (server/routes/room.ts) holds the WebSocket handles as the generic `P`.
 //
 // A room is two slots, host and guest. The creator gets the room code (shared
 // as the guest link) and a host key kept in its own tab; whoever joins
 // without the key is the guest. Messages are relayed verbatim between the two
 // slots — the server never reads an SDP, it only checks the envelope. Nothing
-// is persisted: rooms live in memory and expire after 10 min idle or 1 h.
+// is persisted: rooms live in memory and expire after 10 min idle or 1 h
+// (a chess game: 2 h and 3 h, so a player who lost the network can come back).
 
 import { randomBytes, timingSafeEqual } from "node:crypto";
 
-export type RoomKind = "duel" | "tandem";
+export type RoomKind = "duel" | "tandem" | "chess";
 export type Role = "host" | "guest";
 
-export const ROOM_KINDS: readonly RoomKind[] = ["duel", "tandem"];
+export const ROOM_KINDS: readonly RoomKind[] = ["duel", "tandem", "chess"];
 /** Envelope types relayed peer to peer; anything else is refused. */
 export const RELAY_TYPES = ["hello", "offer", "answer", "ice", "bye"] as const;
 
 export const ROOM_IDLE_MS = 10 * 60_000;
 export const ROOM_MAX_MS = 60 * 60_000;
+/** A chess game outlasts the others, and its two players need the room again
+ *  each time one of them loses the network. */
+export const CHESS_IDLE_MS = 2 * 60 * 60_000;
+export const CHESS_MAX_MS = 3 * 60 * 60_000;
 /** One relayed message: an SDP offer with audio is ~4–6 KB. */
 export const MAX_MESSAGE_BYTES = 16 * 1024;
 /** Concurrent rooms on the instance (memory guard). */
@@ -63,7 +68,8 @@ function sameKey(a: string, b: string): boolean {
 export interface Room<P> {
   kind: RoomKind;
   /** Duel: the note whose questions are played. Tandem: the language note
-   *  (optional) the prompts come from. */
+   *  (optional) the prompts come from. Chess: minutes, seconds added per
+   *  move and the creator's colour ("10-5-w", lib/chess-friend.ts). */
   ref: string | null;
   hostKey: string;
   created: number;
@@ -137,7 +143,8 @@ export class RoomRegistry<P> {
   }
 
   expired(r: Room<P>, now: number): boolean {
-    return now - r.last > this.opts.idleMs || now - r.created > this.opts.maxMs;
+    const long = r.kind === "chess";
+    return now - r.last > (long ? CHESS_IDLE_MS : this.opts.idleMs) || now - r.created > (long ? CHESS_MAX_MS : this.opts.maxMs);
   }
 
   /** Drops expired rooms; returns the peers they still held (to close). */
