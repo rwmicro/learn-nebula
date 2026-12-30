@@ -53,7 +53,8 @@ export class Engine {
       await ok;
     });
   }
-  /** Search `fen` with these options (sent only when they change). */
+  /** Search `fen` with these options (sent only when they change), until the
+   *  depth or the time is reached, whichever comes first. */
   go(
     fen: string,
     search: { depth?: number; movetime?: number },
@@ -77,7 +78,8 @@ export class Engine {
         },
       );
       this.w.postMessage(`position fen ${fen}`);
-      this.w.postMessage(search.depth ? `go depth ${search.depth}` : `go movetime ${search.movetime ?? 500}`);
+      const { depth, movetime = depth ? undefined : 500 } = search;
+      this.w.postMessage(`go${depth ? ` depth ${depth}` : ""}${movetime ? ` movetime ${movetime}` : ""}`);
       const line = await done;
       return { best: parseBestMove(line), score };
     });

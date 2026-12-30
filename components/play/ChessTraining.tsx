@@ -26,6 +26,8 @@ import {
   type Puzzle,
   type Train,
 } from "@/lib/chess-train";
+import { POSITIONS } from "@/lib/chess-positions";
+import { loadPositions } from "@/lib/client/chess-positions";
 import { ChessIcon, MOTIF_ICON, type ChessIconName } from "./chess-icons";
 import { ChessRun, Steps, type Notes, type Run, type RunKind } from "./ChessPuzzle";
 
@@ -57,12 +59,15 @@ export function ChessTraining({ notes, start }: { notes: Notes; start?: Motif | 
   const [asked, setAsked] = useState<{ kind: RunKind; motif?: Motif } | null>(null);
   const [state, setState] = useState<"idle" | "loading" | "error">("idle");
   const [now, setNow] = useState(0);
+  const [won, setWon] = useState(0);
 
   useEffect(() => {
     // Client-only: the static export has no record to show.
     const read = () => {
       setTrain(load());
       setNow(Date.now());
+      const played = loadPositions();
+      setWon(POSITIONS.filter((p) => played[p.id]?.wins).length);
     };
     read();
     window.addEventListener("gk:progress-imported", read);
@@ -241,6 +246,22 @@ export function ChessTraining({ notes, start }: { notes: Notes; start?: Motif | 
             <small>{misses.length ? tr("chessTrain.missesSub", { n: misses.length }) : tr("chessTrain.missesNone")}</small>
           </button>
         </div>
+
+        <a className="chess-card chess-toposition" href="#positions">
+          <span className="chess-tile">
+            <ChessIcon name="trophy" />
+          </span>
+          <span className="chess-motif-body">
+            <span className="chess-row">
+              <b>{tr("chessPos.title")}</b>
+              <span className="chess-trend">{tr("chessPos.ofN", { n: won, m: POSITIONS.length })}</span>
+            </span>
+            <span className="chess-bar" aria-hidden="true">
+              <i style={{ inlineSize: `${(100 * won) / POSITIONS.length}%` }} />
+            </span>
+            <small>{tr("chessPos.listSub")}</small>
+          </span>
+        </a>
       </div>
 
       <section className="chess-motifs" aria-labelledby="chess-motifs-h">

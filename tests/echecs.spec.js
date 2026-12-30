@@ -102,7 +102,7 @@ test.describe("Échecs: training", () => {
     await page.goto("/echecs/");
     await page.getByRole("tab", { name: "S’entraîner" }).click();
     await expect(page).toHaveURL(/#entrainer$/);
-    await page.getByRole("button", { name: "Commencer" }).click();
+    await page.getByRole("button", { name: "Commencer", exact: true }).click();
     await playLine(page, await lineOf(page, 0));
     await expect(page.locator(".chess-problem h2")).toContainText("Bien vu");
     await expect(page.locator(".chess-steps .is-ok")).toHaveCount(1);
@@ -125,7 +125,9 @@ test.describe("Échecs: training", () => {
 
   test("the day's series is kept when the page is left", async ({ page }) => {
     await page.goto("/echecs/#entrainer");
-    await page.getByRole("button", { name: "Commencer" }).click();
+    // Exact: before hydration the page still shows the "Jouer" tab and its
+    // "Commencer la partie".
+    await page.getByRole("button", { name: "Commencer", exact: true }).click();
     await playLine(page, await lineOf(page, 0));
     await expect(page.locator(".chess-steps .is-ok")).toHaveCount(1);
     await page.goto("/echecs/#entrainer");
@@ -134,5 +136,56 @@ test.describe("Échecs: training", () => {
     await expect(page.locator(".chess-series")).toContainText("1 sur 1");
     await page.getByRole("button", { name: "Continuer" }).click();
     await expect(page.locator(".chess-run-top")).toContainText("Problème 2 sur 10");
+  });
+});
+
+test.describe("Échecs: positions to play out", () => {
+  const yourTurn = (page) =>
+    expect(page.locator(".chess-player .chess-chip")).toHaveText("À toi", { timeout: 30_000 });
+  const move = async (page, uci) => {
+    await square(page, uci.slice(0, 2)).click();
+    await square(page, uci.slice(2, 4)).click();
+  };
+
+  test("the move that lets the win go is shown, and taken back", async ({ page }) => {
+    await page.goto("/echecs/#positions");
+    await page.getByRole("link", { name: /Pion passé protégé/ }).click();
+    await expect(page).toHaveURL(/#position=passe$/);
+    await yourTurn(page);
+    // 1.d5+? gives the pawn that guarded e5.
+    await move(page, "d4d5");
+    await expect(page.locator(".chess-position h2").last()).toHaveText("Le gain vient de filer", { timeout: 30_000 });
+    await page.getByRole("button", { name: "Reprendre" }).click();
+    await yourTurn(page);
+    await expect(square(page, "d4")).toHaveAccessibleName(/pion blanc/);
+    await page.goBack();
+    await expect(page.locator(".chess-positions")).toBeVisible();
+  });
+
+  test("a pawn caught holds the draw, and counts in the list", async ({ page }) => {
+    await page.goto("/echecs/#position=carre");
+    await yourTurn(page);
+    // Into the square, then straight to the pawn, wherever it has gone.
+    const over = page.locator(".chess-lesson");
+    const king = [4, 6];
+    for (let i = 0; i < 8 && !(await over.count()); i++) {
+      const pawn = await page.locator(".chess-sq[aria-label$='pion blanc']").getAttribute("data-sq");
+      const to = [pawn.charCodeAt(0) - 97, Math.min(8, Number(pawn[1]) + (i ? 0 : 2))];
+      const from = "abcdefgh"[king[0]] + king[1];
+      for (const k of [0, 1]) king[k] += Math.sign(to[k] - king[k]);
+      await move(page, from + "abcdefgh"[king[0]] + king[1]);
+      await expect(over.or(page.locator(".chess-chip.is-ok", { hasText: "À toi" }))).toBeVisible({ timeout: 30_000 });
+    }
+    await expect(page.locator(".chess-position h2").last()).toHaveText("Nulle tenue");
+    await page.goto("/echecs/#positions");
+    await expect(page.getByRole("link", { name: /Règle du carré/ })).toContainText("Réussie");
+  });
+
+  test("a note's board opens a game from the move it shows", async ({ page }) => {
+    const start = START.replace(/ /g, "_");
+    await page.goto(`/echecs/#depuis=${start}|e2e4,c7c5`);
+    await expect(page.locator(".chess-table")).toBeVisible();
+    await expect(page.locator(".chess-opening")).toContainText("Défense sicilienne");
+    await expect(square(page, "c5")).toHaveAccessibleName(/pion noir/);
   });
 });

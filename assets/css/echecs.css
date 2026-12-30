@@ -1389,7 +1389,7 @@
 
 /* --------------------------------------------------------------- problem */
 
-.echecs:has(.chess-run) .echecs-title {
+.echecs:has(.chess-run, .chess-positions) .echecs-title {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -1397,7 +1397,7 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.echecs:has(.chess-run) {
+.echecs:has(.chess-run, .chess-positions) {
   padding-top: 1rem;
 }
 .chess-run {
@@ -1572,4 +1572,286 @@
 }
 .chess-run-end .chess-btns {
   justify-content: center;
+}
+
+/* ------------------------------------------------------------- positions */
+
+/* The way in, on the training tab, and the count above the list. */
+.chess-toposition {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 1rem 1.1rem;
+  color: var(--ink);
+  font: 400 1rem/1.3 var(--font-ui);
+  text-decoration: none;
+}
+a.chess-toposition:hover b {
+  color: var(--garden);
+}
+.chess-toposition,
+.chess-toposition .chess-bar {
+  --tone: var(--garden);
+}
+.chess-positions small,
+.chess-position small {
+  color: var(--muted);
+  font-size: 0.95rem;
+  line-height: 1.3;
+}
+.chess-positions {
+  max-width: 62rem;
+}
+.chess-positions-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.75rem;
+  color: var(--garden);
+  font: 500 1rem var(--font-ui);
+  text-decoration: none;
+}
+.chess-positions-title {
+  margin: 0.25rem 0 1.25rem;
+  padding: 0;
+  border: 0;
+  font: 600 clamp(1.9rem, 1.6rem + 1.2vw, 2.4rem)/1.1 var(--font-text);
+}
+.chess-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1.1rem 0 1.5rem;
+}
+.chess-filters button {
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--wash-2);
+  color: var(--ink-2);
+  font: 600 0.95rem var(--font-ui);
+  cursor: pointer;
+}
+.chess-filters button[aria-pressed="true"] {
+  background: var(--garden-wash);
+  color: var(--garden);
+}
+.chess-position-groups {
+  display: grid;
+  gap: 1.75rem 2.5rem;
+}
+@media (min-width: 860px) {
+  .chess-position-groups {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+  /* Pawn endings are five: they keep a column to themselves. */
+  .chess-position-groups > :first-child:nth-last-child(3) {
+    grid-row: span 2;
+  }
+}
+.chess-position-groups ul {
+  margin: 0.3rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.chess-position-groups li {
+  margin: 0;
+  border-bottom: 1px solid var(--rule);
+}
+.chess-position-groups li > a {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.75rem 0;
+  color: var(--ink);
+  font: 400 1rem/1.3 var(--font-ui);
+  text-decoration: none;
+}
+.chess-position-groups li > a:hover b {
+  color: var(--garden);
+}
+.chess-position-groups li > a > :nth-child(2) {
+  flex: 1;
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+.chess-position-groups .chess-chip,
+.chess-position-groups .chess-stars {
+  flex: none;
+  margin-inline-end: 0;
+}
+.chess-mini {
+  flex: none;
+  display: block;
+  width: 3.75rem;
+  aspect-ratio: 1;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.chess-mini svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* One position: its name above the board, what is left to do beside it. */
+.chess-run-top .chess-run-title {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font: 700 1.05rem/1.2 var(--font-ui);
+  text-align: center;
+}
+.chess-run-top > div:has(.chess-run-title) {
+  gap: 0.25rem;
+}
+.chess-verdict {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-lg, 1rem);
+  background: var(--paper-raised);
+}
+.chess-verdict > :nth-child(2) {
+  flex: 1;
+  display: grid;
+  gap: 0.15rem;
+}
+.chess-ic.is-quiet {
+  color: var(--muted);
+}
+.chess-tile.is-warn {
+  background: color-mix(in srgb, var(--warn) 14%, var(--paper));
+  color: color-mix(in srgb, var(--warn) 80%, var(--ink));
+}
+.chess-tasks {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.chess-tasks li {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin: 0;
+  color: var(--ink-2);
+}
+.chess-tasks i {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 1.5px solid var(--rule-strong);
+  border-radius: 50%;
+}
+.chess-tasks .is-done {
+  color: var(--ink);
+}
+.chess-tasks .is-done i {
+  border-color: var(--garden);
+  background: var(--garden);
+  color: var(--paper);
+}
+.chess-tasks .chess-ic {
+  width: 0.85rem;
+  height: 0.85rem;
+  stroke-width: 3;
+}
+.chess-trio {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.chess-trio .chess-btn {
+  flex: 1 1 auto;
+  min-height: 3rem;
+  padding-inline: 0.8rem;
+}
+.chess-compare {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.chess-compare li {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  margin: 0;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-lg, 1rem);
+  background: var(--paper-raised);
+}
+.chess-compare li > :nth-child(2) {
+  flex: 1;
+  display: grid;
+  gap: 0.15rem;
+}
+.chess-compare em {
+  color: var(--garden);
+  font-style: normal;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.chess-compare .is-warn {
+  color: color-mix(in srgb, var(--warn) 80%, var(--ink));
+}
+.chess-idea,
+.chess-lesson p {
+  color: var(--ink);
+  font: 400 1.1rem/1.5 var(--font-text);
+}
+.chess-lesson {
+  display: grid;
+  gap: 0.6rem;
+  padding: 1.1rem;
+}
+.chess-lesson .chess-kicker {
+  margin: 0;
+}
+.chess-lesson a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--garden);
+}
+.chess-next-position {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.9rem 1rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+.chess-next-position > :nth-child(2) {
+  flex: 1;
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+.chess-next-position .chess-kicker {
+  margin: 0;
+}
+.chess-position .chess-player {
+  padding-inline: 0;
+}
+.chess-position .chess-player .chess-chip {
+  margin-inline-start: auto;
+}
+a.chess-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  text-decoration: none;
 }

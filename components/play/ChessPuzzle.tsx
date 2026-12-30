@@ -58,7 +58,7 @@ export function Steps({ n, res, current }: { n: number; res: readonly Outcome[];
   );
 }
 
-function Stars({ n, tr }: { n: number; tr: Tr }) {
+export function Stars({ n, tr }: { n: number; tr: Tr }) {
   return (
     <span className="chess-stars" role="img" aria-label={tr("chessTrain.stars", { n })}>
       {[1, 2, 3].map((i) => (

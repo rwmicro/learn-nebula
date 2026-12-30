@@ -43,6 +43,7 @@ import {
   type LastGame,
 } from "@/lib/chess-play";
 import { SCENES } from "@/lib/deco-art";
+import { parseFrom } from "@/lib/chess-positions";
 import { ChessBoard, PieceIcon } from "./ChessBoard";
 import { Engine, FULL_STRENGTH } from "./chess-engine";
 import { scrollMotion } from "@/lib/client/scroll-motion";
@@ -250,6 +251,9 @@ export function ChessPlay({ notes }: { notes: Notes }) {
   const levelRef = useRef<Level>(LEVELS[1]);
   const colorRef = useRef<"w" | "b">("w");
   const unratedRef = useRef(false);
+  // A game opened from a note's board while another one is saved: that one
+  // is kept, and this one isn't written over it.
+  const asideRef = useRef(false);
 
   const [phase, setPhase] = useState<"setup" | "play" | "over">("setup");
   const [rec, setRec] = useState<EloRecord | null>(null);
@@ -344,8 +348,10 @@ export function ChessPlay({ notes }: { notes: Notes }) {
     });
     write(LAST_KEY, games);
     setLast(games);
-    write(GAME_KEY, null);
-    setSaved(null);
+    if (!asideRef.current) {
+      write(GAME_KEY, null);
+      setSaved(null);
+    }
     setRec(after);
     setResult({ score, key, delta, elo: after.elo });
     setEndShown(true);
@@ -410,7 +416,7 @@ export function ChessPlay({ notes }: { notes: Notes }) {
 
   // Keep the game in progress, to pick it up after leaving the page.
   useEffect(() => {
-    if (phase !== "play") return;
+    if (phase !== "play" || asideRef.current) return;
     write(GAME_KEY, {
       level: level.id,
       color,
@@ -420,8 +426,9 @@ export function ChessPlay({ notes }: { notes: Notes }) {
     } satisfies SavedGame);
   }, [phase, level, color, start, sans, unrated]);
 
-  const begin = (opts: { level: Level; color: "w" | "b"; start: string; sans: string[]; unrated: boolean }) => {
+  const begin = (opts: { level: Level; color: "w" | "b"; start: string; sans: string[]; unrated: boolean; aside?: boolean }) => {
     gen.current++;
+    asideRef.current = !!opts.aside;
     const g = new Chess(opts.start);
     for (const m of opts.sans) g.move(m);
     game.current = g;
@@ -480,7 +487,8 @@ export function ChessPlay({ notes }: { notes: Notes }) {
   };
 
   // Links from the home's chess card: "#reprendre" picks the saved game
-  // up, "#jouer=<level>" starts a new one at that level. Read once, after
+  // up, "#jouer=<level>" starts a new one at that level; and from a note's
+  // board, "#depuis=…" goes on from its position, unrated. Read once, after
   // the saved game and the Elo are in, then dropped from the address. The
   // other hashes are the training tab's (ChessHub.tsx): left alone.
   const fromHash = useRef(false);
@@ -488,12 +496,23 @@ export function ChessPlay({ notes }: { notes: Notes }) {
     if (fromHash.current || !rec) return;
     fromHash.current = true;
     const h = location.hash.slice(1);
-    if (h !== "reprendre" && !h.startsWith("jouer=")) return;
+    if (h !== "reprendre" && !/^(jouer|depuis)=/.test(h)) return;
     history.replaceState(null, "", location.pathname + location.search);
     if (h === "reprendre" && saved) resume();
     const m = /^jouer=([a-z]+)$/.exec(h);
     const lv = m && LEVELS.find((l) => l.id === m[1]);
     if (lv) begin({ level: lv, color: pickColor(prefs.color), start: START, sans: [], unrated: false });
+    const from = parseFrom(decodeURIComponent(h));
+    if (from) {
+      try {
+        const c = new Chess(from.fen);
+        for (const u of from.moves) c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] ?? "q" });
+        if (!c.isGameOver())
+          begin({ level: levelFor(rec.elo), color: c.turn(), start: from.fen, sans: c.history(), unrated: true, aside: !!saved });
+      } catch {
+        /* a board the rules refuse: the setup screen stays */
+      }
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rec, saved]);
 
