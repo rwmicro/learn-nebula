@@ -179,22 +179,11 @@ test.describe("Diagrams", () => {
   // attribute is written by scripts/render-mermaid.mjs, not by CSS.
   test("a pre-rendered diagram is reachable from the keyboard", async ({
     page,
-    request,
   }) => {
-    const xml = await (await request.get("/sitemap.xml")).text();
-    const notes = [...xml.matchAll(/<loc>([^<]*\/posts\/[^<]*)<\/loc>/g)].map(
-      (m) => new URL(m[1]).pathname,
-    );
-    let found = false;
-    for (const path of notes.slice(0, 40)) {
-      await page.goto(path);
-      const fig = page.locator("figure.mermaid-diagram").first();
-      if ((await fig.count()) === 0) continue;
-      found = true;
-      await expect(fig).toHaveAttribute("tabindex", "0");
-      break;
-    }
-    test.skip(!found, "no pre-rendered diagram in the first 40 notes");
+    const withDiagram = findPage('<figure class="mermaid-diagram"');
+    test.skip(!withDiagram, "no pre-rendered diagram in this build");
+    await page.goto(withDiagram);
+    await expect(page.locator("figure.mermaid-diagram").first()).toHaveAttribute("tabindex", "0");
   });
 
   test("a mermaid diagram keeps its size and its labels", async ({
@@ -269,8 +258,10 @@ test.describe("Widgets", () => {
     });
 
     await page.goto(withWidget);
-    await page.waitForLoadState("networkidle");
-    expect(fetched.length, "no widget code was fetched on a page that has one").toBeGreaterThan(0);
+    // Polled: on a busy machine the network can go idle before the loader ran.
+    await expect
+      .poll(() => fetched.length, { message: "no widget code was fetched on a page that has one", timeout: 15_000 })
+      .toBeGreaterThan(0);
     // Mounted, not just downloaded: the fallback paragraph is gone.
     await expect(page.locator(".widget[data-widget] .widget-fallback")).toHaveCount(0);
 

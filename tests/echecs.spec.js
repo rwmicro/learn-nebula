@@ -102,7 +102,7 @@ test.describe("Échecs: training", () => {
     await page.goto("/echecs/");
     await page.getByRole("tab", { name: "S’entraîner" }).click();
     await expect(page).toHaveURL(/#entrainer$/);
-    await page.getByRole("button", { name: "Commencer" }).click();
+    await page.getByRole("button", { name: "Commencer", exact: true }).click();
     await playLine(page, await lineOf(page, 0));
     await expect(page.locator(".chess-problem h2")).toContainText("Bien vu");
     await expect(page.locator(".chess-steps .is-ok")).toHaveCount(1);
@@ -125,7 +125,9 @@ test.describe("Échecs: training", () => {
 
   test("the day's series is kept when the page is left", async ({ page }) => {
     await page.goto("/echecs/#entrainer");
-    await page.getByRole("button", { name: "Commencer" }).click();
+    // Exact: before hydration the page still shows the "Jouer" tab and its
+    // "Commencer la partie".
+    await page.getByRole("button", { name: "Commencer", exact: true }).click();
     await playLine(page, await lineOf(page, 0));
     await expect(page.locator(".chess-steps .is-ok")).toHaveCount(1);
     await page.goto("/echecs/#entrainer");
