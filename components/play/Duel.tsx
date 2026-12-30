@@ -354,6 +354,8 @@ export function Duel() {
       }
       const ln = new DuoLink(h.code, key, {
         room(r, here) {
+          // A chess link pasted on this page.
+          if (r.kind === "chess") return location.replace(`/echecs/#ami=${h.code}`);
           roomRef.current = r;
           setRoom(r);
           setPeerHere(here);
@@ -702,7 +704,7 @@ export function Duel() {
                 {tr("duo.backNote")}
               </a>
             )}
-            <button type="button" className="duo-btn" disabled={creating} onClick={() => newRoom(kind, room?.ref ?? null)}>
+            <button type="button" className="duo-btn" disabled={creating} onClick={() => newRoom(kind === "tandem" ? "tandem" : "duel", room?.ref ?? null)}>
               {tr("duo.newRoom")}
             </button>
           </div>

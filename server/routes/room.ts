@@ -1,7 +1,7 @@
 // Two-player rooms (/duel/): the signalling half of WebRTC. The browsers talk
 // directly once connected; this only introduces them, and remembers nothing.
 //
-//   POST /api/room { kind: "duel"|"tandem", ref? } → { code, key }
+//   POST /api/room { kind: "duel"|"tandem"|"chess", ref? } → { code, key }
 //   GET  /api/room/ice                            → { iceServers, relay }
 //   GET  /api/room/:code  (WebSocket)
 //        → first message { t:"join", k? } (k = the host key, kept in the
@@ -18,6 +18,7 @@ import { env } from "../env.ts";
 import { getIp } from "../http.ts";
 import { Quota } from "../ratelimit.ts";
 import { originAllowed, publicBase } from "../session.ts";
+import { parseTime } from "../../lib/chess-friend.ts";
 import {
   Bucket,
   DEFAULT_STUN,
@@ -38,12 +39,14 @@ const rooms = new RoomRegistry<Peer>();
 // Creating a room is cheap but each holds memory for up to an hour.
 const createQuota = new Quota(20, 3_600_000);
 // Socket attempts per IP (codes are 120-bit, this just bounds the churn).
-const joinQuota = new Quota(60, 3_600_000);
+// A chess player waiting for a friend joins again each time a proxy closes
+// the idle socket (about every 100 s), and two can share an address.
+const joinQuota = new Quota(180, 3_600_000);
 // Each relay credential is a Cloudflare API call.
 const iceQuota = new Quota(30, 3_600_000);
 
-/** Credentials outlive the longest room (1 h) with margin. */
-const TURN_TTL_S = 7200;
+/** Credentials outlive the longest room (3 h) with margin. */
+const TURN_TTL_S = 14_400;
 
 const sweeper = setInterval(() => {
   for (const p of rooms.sweep(Date.now())) {
@@ -114,6 +117,7 @@ export function roomRoute(ws: NodeWebSocket): Hono {
     const ref = body.ref == null || body.ref === "" ? null : body.ref;
     if (ref !== null && !validRef(ref)) return c.json({ error: "bad-request" }, 400);
     if (kind === "duel" && ref === null) return c.json({ error: "bad-request" }, 400);
+    if (kind === "chess" && !parseTime(ref)) return c.json({ error: "bad-request" }, 400);
     const ip = getIp(c);
     if (ip !== "anon" && createQuota.exceeded(`room:${ip}`)) return c.json({ error: "rate" }, 429);
     const made = rooms.create(kind as RoomKind, ref, Date.now());

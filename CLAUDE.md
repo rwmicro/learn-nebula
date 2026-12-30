@@ -471,6 +471,25 @@ image tag in `ci.yml` together with `@playwright/test`.
   score crosses `CLEAR`, confirmed by a longer search); `book` holds the
   right moves a short search misses. A missed problem and "En faire une
   carte" after a game write them (`lib/client/chess-cards.ts`).
+- **Échecs, after the game** (CSS `assets/css/echecs-games.css`; every screen
+  is a hash of `/echecs/`, routed by `ChessHub`): "Mes parties" (`#parties`,
+  `#partie=<id>[.<ply>]`, `#pourquoi=<id>.<ply>`, `#semaine`, `#erreurs`,
+  `#plan=<area>`, `#coach`), openings (`#ouvertures`, `#ouverture=<id>`,
+  `#apprendre=<line>`) and a game with a friend (`#ami`, `#ami=<code>`).
+  Stores: `gkChessGames` and `gkChessLines` (synced, merged in
+  `chess-records.ts`, read with `lib/client/chess-games.ts`); `gkChessPlan`
+  (today's session) and `gkChessFriend` (the game going on) stay on this device. Pure and tested:
+  `lib/chess-review.ts` (accuracy, moments), `chess-explain.ts`,
+  `chess-openings.ts`, `chess-friend.ts`. **The coach never writes chess with a
+  model**: an explanation is a list of facts checked on the board
+  (`chess-explain.ts`), each said by a fixed sentence (`chessCoach.f_*`). A
+  model only answers the reader's own question, with those facts in its prompt,
+  and an answer naming an impossible move or a wrong number is withheld
+  (`lib/chess-coach.ts`). Opening percentages are counted at build in the
+  vault's games (`lib/node/chess-shares.ts`). The friend game is browser to
+  browser (`DuoLink`, room kind `chess`, which outlives a dropped connection so
+  a reload can join again: `server/rooms.ts`), unrated, and each side checks
+  every move it receives.
 - **Duel / tandem** (`/duel/`, `components/play/Duel.tsx`, `lib/client/duo-rtc.ts`):
   WebSocket signaling at `/api/room/:code` (`server/rooms.ts`, @hono/node-ws,
   two peers, nothing stored), RTCDataChannel / audio, optional Cloudflare

@@ -409,3 +409,291 @@ export function winPosition(all: PositionRecords, id: string, moves: number, alo
     [id]: { tries: Math.max(r.tries, wins), wins, alone: r.alone || alone, best: Math.min(r.best ?? Infinity, moves) },
   };
 }
+
+// ---------------------------------------------------------------------------
+// The games played and imported (lib/chess-review.ts reads them)
+// ---------------------------------------------------------------------------
+
+export const GAMES_KEY = "gkChessGames";
+export const GAMES_MAX = 200;
+const GONE_MAX = 200;
+const PLIES_MAX = 600;
+
+/** What an analysis found, beside the raw scores: kept so the list never
+ *  replays a hundred games to show an accuracy. */
+export interface GameSummary {
+  /** Accuracy of the reader and of the opponent, 0–100. */
+  acc: [number, number];
+  /** The reader's mistakes: ply of the move, and the note it points to. */
+  errs: [number, string][];
+}
+
+export interface GameRecord {
+  id: string;
+  /** When it ended, in seconds. */
+  t: number;
+  /** The bot's level id; null for a friend's game or an imported one. */
+  level: string | null;
+  /** The opponent's name, when it isn't the bot. */
+  opp?: string;
+  color: "w" | "b";
+  score: 0 | 0.5 | 1;
+  /** Message key of how it ended ("chess.wonMate"), "" when unknown. */
+  end: string;
+  start: string;
+  sans: string[];
+  /** The rating after the game and its change; null when unrated. */
+  elo: number | null;
+  d: number | null;
+  note?: string;
+  /** White's score after each ply (index 0: the start), in centipawns. */
+  curve?: number[];
+  /** The best move at each ply, in UCI, "-" where there is none. */
+  best?: string;
+  sum?: GameSummary;
+  /** Plies of the mistakes found again since. */
+  redo?: number[];
+}
+
+export interface Games {
+  v: 1;
+  /** Latest first. */
+  games: GameRecord[];
+  /** Ids of deleted games: another device must not bring them back. */
+  gone: string[];
+}
+
+export const GAME_ID = /^[a-z0-9]{4,24}$/;
+const text = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
+const plies = (v: unknown, n: number): number[] =>
+  Array.isArray(v) ? [...new Set(v.filter((x): x is number => Number.isInteger(x) && x >= 0 && x < n))].sort((a, b) => a - b) : [];
+
+function parseGame(v: unknown): GameRecord | null {
+  if (!isObj(v) || typeof v.id !== "string" || !GAME_ID.test(v.id)) return null;
+  if (v.color !== "w" && v.color !== "b") return null;
+  if (v.score !== 0 && v.score !== 0.5 && v.score !== 1) return null;
+  const { sans } = v;
+  if (!Array.isArray(sans) || !sans.length || sans.length > PLIES_MAX) return null;
+  if (!sans.every((s) => typeof s === "string" && /^[A-Za-z0-9+#=-]{2,10}$/.test(s))) return null;
+  if (typeof v.start !== "string" || !/^[a-zA-Z1-8/]+ [wb] [KQkq-]+ [a-h1-8-]+ \d+ \d+$/.test(v.start)) return null;
+  const g: GameRecord = {
+    id: v.id,
+    t: num(v.t, 0, 1e11, 0),
+    level: typeof v.level === "string" && /^[a-z]{1,20}$/.test(v.level) ? v.level : null,
+    color: v.color,
+    score: v.score,
+    end: typeof v.end === "string" && /^chess(Friend|Games)?\.\w{1,24}$/.test(v.end) ? v.end : "",
+    start: v.start,
+    sans: sans as string[],
+    elo: typeof v.elo === "number" ? num(v.elo, 100, 3200, START_ELO) : null,
+    d: typeof v.d === "number" ? num(v.d, -100, 100, 0) : null,
+  };
+  if (typeof v.opp === "string" && v.opp) g.opp = text(v.opp, 60);
+  if (typeof v.note === "string" && v.note.trim()) g.note = text(v.note, 500);
+  // An analysis is whole or absent: the screens index it by ply.
+  const { curve, best, sum } = v;
+  if (
+    Array.isArray(curve) &&
+    curve.length === sans.length + 1 &&
+    curve.every((x) => typeof x === "number" && Number.isFinite(x)) &&
+    typeof best === "string" &&
+    best.split(" ").length === curve.length &&
+    best.split(" ").every((m) => m === "-" || /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(m)) &&
+    isObj(sum) &&
+    Array.isArray(sum.acc) &&
+    Array.isArray(sum.errs)
+  ) {
+    g.curve = curve.map((x: number) => num(x, -10000, 10000, 0));
+    g.best = best;
+    g.sum = {
+      acc: [num(sum.acc[0], 0, 100, 0), num(sum.acc[1], 0, 100, 0)],
+      errs: sum.errs
+        .filter((e): e is [number, string] => Array.isArray(e) && Number.isInteger(e[0]) && e[0] >= 0 && e[0] < sans.length && typeof e[1] === "string" && /^\w{1,24}$/.test(e[1]))
+        .map(([p, k]) => [p, k]),
+    };
+    const redo = plies(v.redo, sans.length);
+    if (redo.length) g.redo = redo;
+  }
+  return g;
+}
+
+const latest = (a: GameRecord, b: GameRecord) => b.t - a.t || (a.id < b.id ? -1 : 1);
+
+export function parseGames(raw: string | null): Games {
+  let o: unknown;
+  try {
+    o = raw ? JSON.parse(raw) : null;
+  } catch {
+    o = null;
+  }
+  if (!isObj(o) || o.v !== 1) return { v: 1, games: [], gone: [] };
+  const gone = (Array.isArray(o.gone) ? o.gone : [])
+    .filter((x): x is string => typeof x === "string" && GAME_ID.test(x))
+    .slice(-GONE_MAX);
+  const byId = new Map<string, GameRecord>();
+  for (const e of Array.isArray(o.games) ? o.games : []) {
+    const g = parseGame(e);
+    if (g && !gone.includes(g.id)) byId.set(g.id, g);
+  }
+  return { v: 1, games: [...byId.values()].sort(latest).slice(0, GAMES_MAX), gone };
+}
+
+/** Both devices' games; the analysis, the remark and the mistakes found
+ *  again are kept from whichever has them. */
+export function mergeGames(a: Games, b: Games): Games {
+  const gone = [...new Set([...a.gone, ...b.gone])].sort().slice(-GONE_MAX);
+  const byId = new Map(a.games.map((g) => [g.id, g]));
+  for (const y of b.games) {
+    const x = byId.get(y.id);
+    if (!x) {
+      byId.set(y.id, y);
+      continue;
+    }
+    const seen = x.sum ? x : y;
+    const redo = [...new Set([...(x.redo ?? []), ...(y.redo ?? [])])].sort((p, q) => p - q);
+    byId.set(y.id, {
+      ...x,
+      ...(seen.sum ? { curve: seen.curve, best: seen.best, sum: seen.sum } : {}),
+      ...((x.note ?? y.note) ? { note: x.note ?? y.note } : {}),
+      ...(redo.length ? { redo } : {}),
+    });
+  }
+  return { v: 1, games: [...byId.values()].filter((g) => !gone.includes(g.id)).sort(latest).slice(0, GAMES_MAX), gone };
+}
+
+export const addGame = (s: Games, g: GameRecord): Games => ({
+  ...s,
+  games: [g, ...s.games.filter((x) => x.id !== g.id)].sort(latest).slice(0, GAMES_MAX),
+});
+export const removeGame = (s: Games, id: string): Games => ({
+  ...s,
+  games: s.games.filter((g) => g.id !== id),
+  gone: [...s.gone.filter((x) => x !== id), id].slice(-GONE_MAX),
+});
+export const editGame = (s: Games, id: string, f: (g: GameRecord) => GameRecord): Games => ({
+  ...s,
+  games: s.games.map((g) => (g.id === id ? f(g) : g)),
+});
+
+/** What the mistakes are about, in the five groups the tab shows. */
+export const AREAS = ["rooks", "endgames", "tactics", "openings", "strategy"] as const;
+export type Area = (typeof AREAS)[number];
+export const isArea = (v: unknown): v is Area => (AREAS as readonly unknown[]).includes(v);
+const AREA_OF: Record<string, Area> = {
+  rookEndgames: "rooks",
+  pawnEndgames: "endgames",
+  endgames: "endgames",
+  tactics: "tactics",
+  puzzles: "tactics",
+  kingAttack: "tactics",
+  openings: "openings",
+  strategy: "strategy",
+};
+export const areaOf = (topic: string): Area => AREA_OF[topic] ?? "strategy";
+
+/** Mistakes per group over the last `n` analysed games, most first. */
+export function weakAreas(games: readonly GameRecord[], n = 20): { area: Area; n: number }[] {
+  const count = new Map<Area, number>();
+  for (const g of games.filter((x) => x.sum).slice(0, n))
+    for (const [, topic] of g.sum!.errs) count.set(areaOf(topic), (count.get(areaOf(topic)) ?? 0) + 1);
+  return AREAS.map((area) => ({ area, n: count.get(area) ?? 0 }))
+    .filter((x) => x.n)
+    .sort((a, b) => b.n - a.n);
+}
+
+/** The mistakes not found again yet, latest game first; in one group, or in
+ *  one game. */
+export function toRedo(games: readonly GameRecord[], only?: { area?: Area; id?: string }): { id: string; ply: number }[] {
+  return games
+    .filter((g) => !only?.id || g.id === only.id)
+    .flatMap((g) =>
+      (g.sum?.errs ?? [])
+        .filter(([ply, topic]) => !g.redo?.includes(ply) && (!only?.area || areaOf(topic) === only.area))
+        .map(([ply]) => ({ id: g.id, ply })),
+    );
+}
+
+export interface GameFilter {
+  score: (0 | 0.5 | 1) | null;
+  color: "w" | "b" | null;
+  /** A level id, or "other": a friend, or an imported game. */
+  level: string | null;
+  redo: boolean;
+}
+export const NO_FILTER: GameFilter = { score: null, color: null, level: null, redo: false };
+export const filterGames = (games: readonly GameRecord[], f: GameFilter): GameRecord[] =>
+  games.filter(
+    (g) =>
+      (f.score === null || g.score === f.score) &&
+      (f.color === null || g.color === f.color) &&
+      (f.level === null || (g.level ?? "other") === f.level) &&
+      (!f.redo || toRedo([g]).length > 0),
+  );
+
+// ---------------------------------------------------------------------------
+// The opening lines learnt (lib/chess-openings.ts)
+// ---------------------------------------------------------------------------
+
+export const LINES_KEY = "gkChessLines";
+/** Days before a line comes back, after each time it is found in a row. */
+export const LINE_STEPS = [1, 3, 9, 21, 60] as const;
+
+export interface LineState {
+  /** Times found in a row, from 0 (just missed) to LINE_STEPS.length. */
+  s: number;
+  /** Day it comes back, "YYYY-MM-DD". */
+  due: string;
+  /** Last time it was played, in milliseconds. */
+  t: number;
+}
+export interface Lines {
+  v: 1;
+  /** Openings of the repertoire, and when each was added or removed. */
+  on: Record<string, { on: boolean; t: number }>;
+  lines: Record<string, LineState>;
+}
+
+const LINE_ID = /^[a-z0-9-]{1,40}$/;
+
+export function parseLines(raw: string | null): Lines {
+  let o: unknown;
+  try {
+    o = raw ? JSON.parse(raw) : null;
+  } catch {
+    o = null;
+  }
+  const out: Lines = { v: 1, on: {}, lines: {} };
+  if (!isObj(o) || o.v !== 1) return out;
+  if (isObj(o.on))
+    for (const [id, e] of Object.entries(o.on))
+      if (LINE_ID.test(id) && isObj(e)) out.on[id] = { on: e.on === true, t: num(e.t, 0, 1e14, 0) };
+  if (isObj(o.lines))
+    for (const [id, e] of Object.entries(o.lines))
+      if (LINE_ID.test(id) && isObj(e) && typeof e.due === "string" && DAY.test(e.due))
+        out.lines[id] = { s: num(e.s, 0, LINE_STEPS.length, 0), due: e.due, t: num(e.t, 0, 1e14, 0) };
+  return out;
+}
+
+export const isEmptyLines = (l: Lines): boolean => !Object.keys(l.on).length && !Object.keys(l.lines).length;
+
+function newest<T extends { t: number }>(a: Record<string, T>, b: Record<string, T>): Record<string, T> {
+  const out = { ...a };
+  for (const [k, v] of Object.entries(b)) if (!out[k] || v.t > out[k].t) out[k] = v;
+  return out;
+}
+export const mergeLines = (a: Lines, b: Lines): Lines => ({ v: 1, on: newest(a.on, b.on), lines: newest(a.lines, b.lines) });
+
+/** A line played to its end: found without a mistake it goes one step
+ *  further, otherwise it comes back tomorrow. */
+export function playLine(l: Lines, id: string, clean: boolean, today: string, t: number): Lines {
+  const s = clean ? Math.min(LINE_STEPS.length, (l.lines[id]?.s ?? 0) + 1) : 0;
+  return { ...l, lines: { ...l.lines, [id]: { s, due: addDays(today, LINE_STEPS[Math.max(0, s - 1)]), t } } };
+}
+export const setOpening = (l: Lines, id: string, on: boolean, t: number): Lines => ({ ...l, on: { ...l.on, [id]: { on, t } } });
+
+export type LineStatus = "new" | "due" | "known";
+export const lineStatus = (l: Lines, id: string, today: string): LineStatus => {
+  const e = l.lines[id];
+  // Missed last time: to learn again, once it is back.
+  return !e ? "new" : e.due <= today ? "due" : e.s ? "known" : "new";
+};

@@ -24,15 +24,24 @@ import {
 } from "./personal";
 import {
   ELO_KEY,
+  GAMES_KEY,
+  LINES_KEY,
   POSITIONS_KEY,
   TRAIN_KEY,
+  isEmptyLines,
   isEmptyTrain,
+  mergeGames,
+  mergeLines,
   mergePositions,
   mergeTrain,
   parseElo,
+  parseGames,
+  parseLines,
   parsePositions,
   parseTrain,
   type EloRecord,
+  type Games,
+  type Lines,
   type PositionRecords,
   type Train,
 } from "./chess-records";
@@ -54,7 +63,9 @@ export type KindId =
   | "activity"
   | "chessElo"
   | "chessTrain"
-  | "chessPos";
+  | "chessPos"
+  | "chessGames"
+  | "chessLines";
 
 export interface KeySpec {
   kind: KindId;
@@ -95,6 +106,8 @@ export const PROGRESS_KEYS: KeySpec[] = [
   { kind: "chessElo", key: ELO_KEY },
   { kind: "chessTrain", key: TRAIN_KEY },
   { kind: "chessPos", key: POSITIONS_KEY },
+  { kind: "chessGames", key: GAMES_KEY },
+  { kind: "chessLines", key: LINES_KEY },
 ];
 
 export function specFor(key: string): KeySpec | null {
@@ -187,6 +200,14 @@ function sanitize(kind: KindId, value: unknown): unknown {
     case "chessPos": {
       const r = parsePositions(json);
       return Object.keys(r).length ? r : null;
+    }
+    case "chessGames": {
+      const g = parseGames(json);
+      return g.games.length || g.gone.length ? g : null;
+    }
+    case "chessLines": {
+      const l = parseLines(json);
+      return isEmptyLines(l) ? null : l;
     }
   }
 }
@@ -502,6 +523,10 @@ export function mergeValue(
       return mergeTrain(local as Train, incoming as Train);
     case "chessPos":
       return mergePositions(local as PositionRecords, incoming as PositionRecords);
+    case "chessGames":
+      return mergeGames(local as Games, incoming as Games);
+    case "chessLines":
+      return mergeLines(local as Lines, incoming as Lines);
     case "targets":
       return mergeTargets(
         local as Record<string, string>,
@@ -535,6 +560,14 @@ function unitsOf(key: string, v: unknown): Record<string, string> {
     const { log, ...rest } = v as Train;
     for (const e of log) out[`${e.t} ${e.id}`] = JSON.stringify(e);
     out.state = JSON.stringify(rest);
+  } else if (kind === "chessGames") {
+    const { games, gone } = v as Games;
+    for (const g of games) out[g.id] = JSON.stringify(g);
+    for (const id of gone) out[`gone:${id}`] = "1";
+  } else if (kind === "chessLines") {
+    const { on, lines } = v as Lines;
+    for (const [id, e] of Object.entries(on)) out[`on:${id}`] = JSON.stringify(e);
+    for (const [id, e] of Object.entries(lines)) out[id] = JSON.stringify(e);
   } else if (kind === "highlights") {
     for (const [slug, n] of Object.entries(v as Highlights))
       for (const [id, h] of Object.entries(n.items))
@@ -602,6 +635,8 @@ export function planImport(
     chessElo: zero(),
     chessTrain: zero(),
     chessPos: zero(),
+    chessGames: zero(),
+    chessLines: zero(),
   };
   const write: Record<string, unknown> = {};
   const remove: string[] = [];

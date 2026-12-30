@@ -234,11 +234,24 @@ export function nextPosition(id: string, won: ReadonlySet<string>): Position | n
 // ---------------------------------------------------------------------------
 
 /** "/echecs/#depuis=<fen>|<moves>": a game from the position reached after
- *  these moves (UCI). Spaces are "_", so the link stays readable. */
-export const fromLink = (fen: string, moves: readonly string[]): string =>
-  `/echecs/#depuis=${fen.trim().replace(/ /g, "_")}|${moves.join(",")}`;
+ *  these moves (UCI), as the side to move, or as `as.color` against
+ *  `as.level` ("…|b|facile"). Spaces are "_", so the link stays readable. */
+export const fromLink = (fen: string, moves: readonly string[], as?: { color: "w" | "b"; level?: string | null }): string =>
+  `/echecs/#depuis=${fen.trim().replace(/ /g, "_")}|${moves.join(",")}${as ? `|${as.color}${as.level ? `|${as.level}` : ""}` : ""}`;
 
-export function parseFrom(hash: string): { fen: string; moves: string[] } | null {
-  const m = /^depuis=([^|]+)\|([a-h1-8qrbn,]*)$/.exec(hash);
-  return m ? { fen: m[1].replace(/_/g, " "), moves: m[2].split(",").filter(Boolean) } : null;
+export interface FromLink {
+  fen: string;
+  moves: string[];
+  color?: "w" | "b";
+  level?: string;
+}
+export function parseFrom(hash: string): FromLink | null {
+  const m = /^depuis=([^|]+)\|([a-h1-8qrbn,]*)(?:\|([wb])(?:\|([a-z]+))?)?$/.exec(hash);
+  if (!m) return null;
+  return {
+    fen: m[1].replace(/_/g, " "),
+    moves: m[2].split(",").filter(Boolean),
+    ...(m[3] ? { color: m[3] as "w" | "b" } : {}),
+    ...(m[4] ? { level: m[4] } : {}),
+  };
 }

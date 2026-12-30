@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   Bucket,
+  CHESS_IDLE_MS,
+  CHESS_MAX_MS,
   MAX_MESSAGE_BYTES,
   RoomRegistry,
   base32,
@@ -81,6 +83,16 @@ describe("RoomRegistry", () => {
     // …but never past the maximum; the sweep hands back its peers to close.
     expect(reg.sweep(60_001)).toEqual(["H"]);
     expect(reg.size).toBe(0);
+  });
+
+  it("keeps a chess game longer, for a player who lost the network", () => {
+    const reg = new RoomRegistry<string>(opts);
+    const a = reg.create("chess", "10-5-w", 0)!;
+    expect(reg.get(a.code, CHESS_IDLE_MS)).not.toBeNull();
+    expect(reg.get(a.code, CHESS_IDLE_MS + 1)).toBeNull();
+    const b = reg.create("chess", "10-5-w", 0)!;
+    for (let t = 0; t < CHESS_MAX_MS; t += CHESS_IDLE_MS / 2) reg.other(b.code, "host", t);
+    expect(reg.get(b.code, CHESS_MAX_MS + 1)).toBeNull();
   });
 
   it("refuses new rooms at capacity", () => {

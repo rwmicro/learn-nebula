@@ -421,6 +421,31 @@ describe("chess", () => {
     expect(plan.changes.chessTrain.added).toBe(1);
   });
 
+  it("carries the games and the opening lines, deletions included", () => {
+    const g = (id: string) => ({
+      id,
+      t: 5,
+      level: "facile",
+      color: "w",
+      score: 1,
+      end: "chess.wonMate",
+      start: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      sans: ["e4", "e5"],
+      elo: null,
+      d: null,
+    });
+    const here = { v: 1, games: [g("aaaa")], gone: ["cccc"] };
+    const there = { v: 1, games: [g("bbbb"), g("cccc")], gone: [] };
+    const plan = planImport({ gkChessGames: here }, file({ gkChessGames: there }), "merge");
+    expect((plan.write.gkChessGames as typeof here).games.map((x) => x.id).sort()).toEqual(["aaaa", "bbbb"]);
+    expect(plan.changes.chessGames.added).toBe(1);
+
+    const line = (t: number, s: number) => ({ v: 1, on: { italian: { on: true, t } }, lines: { "it-two": { s, due: "2026-12-30", t } } });
+    const lines = planImport({ gkChessLines: line(1, 1) }, file({ gkChessLines: line(2, 2) }), "merge");
+    expect(lines.write.gkChessLines).toMatchObject({ lines: { "it-two": { s: 2 } } });
+    expect(hasChanges(planImport({ gkChessLines: line(2, 2) }, file({ gkChessLines: line(1, 1) }), "merge"))).toBe(false);
+  });
+
   it("keeps a card playable across the sync, and drops an unplayable task", () => {
     const chess = { fen: "6k1/5ppp/8/8/8/8/8/RR4K1 w - - 0 1", line: ["a1a8"], day: "2026-12-12" };
     const d = (c: unknown) => ({ ...deck({}), items: { x: { ...q("t", "2026-12-28"), chess: c } } });

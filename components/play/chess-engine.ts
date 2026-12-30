@@ -15,6 +15,8 @@ export interface EngineResult {
   best: string | null;
   /** Centipawns for the side to move (a mate is ±10000 less its distance). */
   score: number;
+  /** The line it expects from there, in UCI, its best move first. */
+  line: string[];
 }
 
 export class Engine {
@@ -70,18 +72,22 @@ export class Engine {
         this.options = key;
       }
       let score = 0;
+      let pv: string[] = [];
       const done = this.until(
         (l) => l.startsWith("bestmove"),
         (l) => {
           const s = parseScore(l);
           if (s !== null) score = s;
+          const at = l.indexOf(" pv ");
+          if (at > 0) pv = l.slice(at + 4).trim().split(" ");
         },
       );
       this.w.postMessage(`position fen ${fen}`);
       const { depth, movetime = depth ? undefined : 500 } = search;
       this.w.postMessage(`go${depth ? ` depth ${depth}` : ""}${movetime ? ` movetime ${movetime}` : ""}`);
       const line = await done;
-      return { best: parseBestMove(line), score };
+      const best = parseBestMove(line);
+      return { best, score, line: pv[0] === best ? pv : best ? [best] : [] };
     });
   }
   stop() {

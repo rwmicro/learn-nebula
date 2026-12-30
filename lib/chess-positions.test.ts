@@ -114,6 +114,8 @@ describe("links from a note", () => {
     const link = fromLink(fen, ["e2e4", "c7c5"]);
     expect(link).not.toContain(" ");
     expect(parseFrom(link.split("#")[1])).toEqual({ fen, moves: ["e2e4", "c7c5"] });
+    const as = fromLink(fen, [], { color: "b", level: "facile" });
+    expect(parseFrom(as.split("#")[1])).toEqual({ fen, moves: [], color: "b", level: "facile" });
     expect(parseFrom("depuis=8/8|")).toEqual({ fen: "8/8", moves: [] });
     expect(parseFrom("reprendre")).toBeNull();
   });
