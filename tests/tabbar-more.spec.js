@@ -2,7 +2,7 @@
 // the desktop header that have no tab of their own.
 import { test, expect } from "@playwright/test";
 
-const HREFS = ["/echecs/", "/parler/", "/progression/", "/defis/"];
+const HREFS = ["/cartes/", "/echecs/", "/parler/", "/progression/", "/defis/"];
 
 test.describe("Tab bar, Plus (phone)", () => {
   test.skip(({ isMobile }) => !isMobile, "the tab bar only exists on a phone");
@@ -47,6 +47,27 @@ test.describe("Tab bar, Plus (phone)", () => {
     await panel(page).locator('a[href="/defis/"]').tap();
     await expect(page).toHaveURL(/\/defis\/$/);
     await expect(more(page)).toHaveClass(/is-current/);
+  });
+
+  test("the cards due show on Plus, then on Réviser once open", async ({ page }) => {
+    await page.addInitScript(() =>
+      localStorage.setItem(
+        "srs:note:x",
+        JSON.stringify({
+          v: 1,
+          cards: {
+            a: { due: "2020-01-01", iv: 1, s: 1, d: 5, reps: 1, lapses: 0 },
+            b: { due: "2020-01-01", iv: 1, s: 1, d: 5, reps: 1, lapses: 0 },
+          },
+        }),
+      ),
+    );
+    await open(page);
+    await expect(more(page).locator(".tabbar-badge")).toContainText("2");
+    await more(page).tap();
+    await expect(more(page).locator(".tabbar-badge")).toHaveCount(0);
+    const review = panel(page).locator('a[href="/cartes/revision/"]');
+    await expect(review.locator(".tabbar-badge")).toContainText("2");
   });
 
   test("a slide let go on it opens the panel, and stays on the page", async ({ page }) => {

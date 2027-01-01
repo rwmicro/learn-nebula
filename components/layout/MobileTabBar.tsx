@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { t } from "@/lib/i18n";
-import { MENU_MORE } from "@/lib/site";
+import { MENU, MENU_MORE } from "@/lib/site";
 import { useLocale } from "@/lib/client/use-locale";
 import { useReviewDue } from "@/components/account/AccountChip";
 import { FamilyIcon } from "@/components/ui/FamilyIcon";
@@ -27,9 +27,9 @@ import {
   type Spring,
 } from "@/lib/tab-lens";
 
-// The phone tab bar: a floating "liquid glass" capsule with the four places a
-// reader goes back to (Accueil, Parcours, Notes, Réviser), "Plus", which opens
-// the rest of the desktop menu above the bar (lib/site.ts MENU_MORE), and a round
+// The phone tab bar: a floating "liquid glass" capsule with the three places
+// a reader goes back to (Accueil, Parcours, Notes), "Plus", which opens the rest
+// of the desktop menu above the bar (Réviser, Jouer… lib/site.ts), and a round
 // glass button beside it that opens the command palette (wired by
 // /js/palette.js through data-palette-open). Phones only (global.css
 // `.tabbar`, under 640px); the site bar keeps the menu on wider screens.
@@ -90,7 +90,12 @@ const NOTES = [
 ];
 
 /** Where "Plus" is the current tab: its links, and what opens from them. */
-const MORE = [...MENU_MORE.map((l) => l.href), "/duel/", "/compte/"];
+const MORE = [
+  "/cartes/",
+  ...MENU_MORE.map((l) => l.href),
+  "/duel/",
+  "/compte/",
+];
 
 const TABS: Tab[] = [
   {
@@ -140,24 +145,6 @@ const TABS: Tab[] = [
     ),
   },
   {
-    key: "tabbar.review",
-    href: "/cartes/",
-    match: (p) => p.startsWith("/cartes/"),
-    icon: (
-      <svg viewBox="0 0 24 24" {...stroke}>
-        <rect
-          className="tabbar-fill"
-          x="3"
-          y="7"
-          width="13"
-          height="14"
-          rx="2"
-        />
-        <path d="M8 3h11a2 2 0 0 1 2 2v12" />
-      </svg>
-    ),
-  },
-  {
     key: "tabbar.more",
     match: (p) => MORE.some((x) => p.startsWith(x)),
     icon: (
@@ -181,8 +168,17 @@ const TABS: Tab[] = [
 ];
 const MORE_TAB = TABS.findIndex((tab) => !tab.href);
 
-/** The "Plus" panel's icons, one per MENU_MORE link. */
-const MORE_ICONS: Record<(typeof MENU_MORE)[number]["href"], React.ReactNode> = {
+/** The "Plus" panel: every link of the site menu without a tab of its own. */
+const PANEL = [...MENU, ...MENU_MORE].filter(
+  (l) => !TABS.some((tab) => tab.href === l.href),
+);
+const PANEL_ICONS: Record<string, React.ReactNode> = {
+  "/cartes/": (
+    <>
+      <rect x="3" y="7" width="13" height="14" rx="2" />
+      <path d="M8 3h11a2 2 0 0 1 2 2v12" />
+    </>
+  ),
   // A chess pawn.
   "/echecs/": (
     <>
@@ -568,6 +564,14 @@ export function MobileTabBar() {
     kick();
   };
 
+  // The cards due: on "Plus", then on its "Réviser" once open.
+  const badge = due && due.n > 0 && (
+    <span className="tabbar-badge">
+      {due.n > 99 ? "99+" : due.n}
+      <span className="sr-only"> {t("tabbar.due", undefined, locale)}</span>
+    </span>
+  );
+
   if (path.startsWith("/admin/") || path.startsWith("/posts/")) return null;
 
   return (
@@ -644,7 +648,6 @@ export function MobileTabBar() {
         )}
         {TABS.map((tab, i) => {
           const on = tab.match(path);
-          const badge = tab.key === "tabbar.review" && due ? due.n : 0;
           if (!tab.href)
             return (
               <li key={tab.key}>
@@ -665,13 +668,14 @@ export function MobileTabBar() {
                   <span className="tabbar-label">
                     {t(tab.key, undefined, locale)}
                   </span>
+                  {!moreOpen && badge}
                 </button>
               </li>
             );
           return (
             <li key={tab.key}>
               <a
-                href={tab.key === "tabbar.review" && due ? due.href : tab.href}
+                href={tab.href}
                 className={`tabbar-tab${i === shown ? " is-lit" : ""}${i === current ? " is-current" : ""}`}
                 draggable={false}
                 aria-current={on ? "page" : undefined}
@@ -682,15 +686,6 @@ export function MobileTabBar() {
                 <span className="tabbar-label">
                   {t(tab.key, undefined, locale)}
                 </span>
-                {badge > 0 && (
-                  <span className="tabbar-badge">
-                    {badge > 99 ? "99+" : badge}
-                    <span className="sr-only">
-                      {" "}
-                      {t("tabbar.due", undefined, locale)}
-                    </span>
-                  </span>
-                )}
               </a>
             </li>
           );
@@ -703,16 +698,17 @@ export function MobileTabBar() {
         hidden={!moreOpen}
       >
         <ul>
-          {MENU_MORE.map((l) => (
+          {PANEL.map((l) => (
             <li key={l.href}>
               <a
-                href={l.href}
+                href={l.href === "/cartes/" && due ? due.href : l.href}
                 aria-current={path.startsWith(l.href) ? "page" : undefined}
               >
                 <svg viewBox="0 0 24 24" aria-hidden="true" {...stroke}>
-                  {MORE_ICONS[l.href]}
+                  {PANEL_ICONS[l.href]}
                 </svg>
                 {t(l.name, undefined, locale)}
+                {l.href === "/cartes/" && badge}
               </a>
             </li>
           ))}

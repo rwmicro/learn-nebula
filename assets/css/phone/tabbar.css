@@ -106,7 +106,7 @@
   .tabbar-bar {
     flex: 1 1 0%;
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(4, 1fr);
     height: 3.85rem;
     margin: 0;
     padding: 0.25rem;
@@ -294,6 +294,10 @@
     outline: 2px solid var(--link);
     outline-offset: -2px;
   }
+  .tabbar-more .tabbar-badge {
+    position: static;
+    margin-inline-start: auto;
+  }
   .tabbar-more svg {
     flex: none;
     width: 1.4rem;
@@ -370,7 +374,7 @@
     bottom: 0;
     left: 0;
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(4, 1fr);
   }
   .tabbar-lens .tabbar-tab {
     z-index: auto;

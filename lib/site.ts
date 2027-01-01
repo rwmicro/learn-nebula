@@ -43,9 +43,10 @@ export const MENU: { name: string; href: string; home?: string }[] = [
 ];
 
 /** The rest of the menu, after MENU: chess, the spoken partner, progress and
- *  challenges. Inline in the two headers above; on phones, what the tab bar's
- *  "Plus" opens (components/layout/MobileTabBar.tsx), so a link added here
- *  shows on every screen. */
+ *  challenges. Inline in the two headers above; on phones, in the panel the
+ *  tab bar's "Plus" opens (components/layout/MobileTabBar.tsx, which lists
+ *  whatever has no tab), so a link added here shows on every screen: give it
+ *  an icon there. */
 export const MENU_MORE = [
   { name: "desk.jouer", href: "/echecs/" },
   { name: "desk.parler", href: "/parler/" },
