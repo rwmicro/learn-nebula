@@ -42,6 +42,17 @@ export const MENU: { name: string; href: string; home?: string }[] = [
   { name: "nav.flashcards", href: "/cartes/" },
 ];
 
+/** The rest of the menu, after MENU: chess, the spoken partner, progress and
+ *  challenges. Inline in the two headers above; on phones, what the tab bar's
+ *  "Plus" opens (components/layout/MobileTabBar.tsx), so a link added here
+ *  shows on every screen. */
+export const MENU_MORE = [
+  { name: "desk.jouer", href: "/echecs/" },
+  { name: "desk.parler", href: "/parler/" },
+  { name: "nav.progression", href: "/progression/" },
+  { name: "defis.title", href: "/defis/" },
+] as const;
+
 /** RSS autodiscovery (app/feed.xml) for `metadata.alternates.types`. Shared
  *  by the root layout and lib/node/seo.ts: Next merges metadata shallowly, so a
  *  page that sets its own `alternates` (the canonical URL) would otherwise

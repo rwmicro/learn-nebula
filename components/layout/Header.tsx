@@ -4,7 +4,7 @@ import { t, i18nAttrProps } from "@/lib/i18n";
 import { LangSwitcher } from "@/components/layout/LangSwitcher";
 import { EditionDate } from "@/components/ui/EditionDate";
 import { paletteButtonHtml, themeToggleHtml } from "@/lib/node/html";
-import { MENU } from "@/lib/site";
+import { MENU, MENU_MORE } from "@/lib/site";
 import { SiteNavLinks } from "@/components/layout/SiteNavLinks";
 import { AccountChip, ReviewPill } from "@/components/account/AccountChip";
 import { MeButton } from "@/components/layout/MeButton";
@@ -119,12 +119,7 @@ export default function Header({ doc }: { doc: Doc }) {
           <SiteNavLinks
             links={[
               ...MENU.map((n) => ({ href: n.home ?? n.href, key: n.name, label: t(n.name) })),
-              // The home's own two: chess and the spoken partner.
-              { href: "/echecs/", key: "desk.jouer", label: t("desk.jouer") },
-              { href: "/parler/", key: "desk.parler", label: t("desk.parler") },
-              // As in the site bar (components/layout/SiteBar.tsx).
-              { href: "/progression/", key: "nav.progression", label: t("nav.progression") },
-              { href: "/defis/", key: "defis.title", label: t("defis.title") },
+              ...MENU_MORE.map((n) => ({ href: n.href, key: n.name, label: t(n.name) })),
             ]}
           />
         </div>
