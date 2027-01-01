@@ -1,4 +1,4 @@
-import { MENU } from "@/lib/site";
+import { MENU, MENU_MORE } from "@/lib/site";
 import { t, i18nAttrs, i18nAttrProps } from "@/lib/i18n";
 import { paletteButtonHtml, themeToggleHtml } from "@/lib/node/html";
 import { SiteNavLinks } from "@/components/layout/SiteNavLinks";
@@ -26,17 +26,7 @@ import { blackletter } from "@/components/layout/Header";
 // face reaches the CSS as --bl, so phones never apply it.
 export function SiteBar() {
   const editionIso = new Date().toISOString();
-  const links = [
-    ...MENU.map((n) => ({ href: n.href, key: n.name, label: t(n.name) })),
-    // Chess and the spoken partner, as on the home's masthead.
-    { href: "/echecs/", key: "desk.jouer", label: t("desk.jouer") },
-    { href: "/parler/", key: "desk.parler", label: t("desk.parler") },
-    // Progress and challenges: before, a computer reached them only through
-    // the account menu or a typed URL (audit UI 2026-11-10); phones have
-    // "Moi" in the bar.
-    { href: "/progression/", key: "nav.progression", label: t("nav.progression") },
-    { href: "/defis/", key: "defis.title", label: t("defis.title") },
-  ];
+  const links = [...MENU, ...MENU_MORE].map((n) => ({ href: n.href, key: n.name, label: t(n.name) }));
   return (
     <header className="site-bar" data-pagefind-ignore>
       <div className="site-bar-inner">

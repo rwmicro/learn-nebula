@@ -235,6 +235,74 @@
     line-height: 1.15rem;
     text-align: center;
   }
+  /* "Plus" is a button among links. */
+  button.tabbar-tab {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-family: inherit;
+    line-height: inherit;
+    cursor: pointer;
+  }
+  /* Its panel, above the bar's end: the rest of the site's menu. Nearly
+     opaque, as the home's language list, so the links stay readable. */
+  .tabbar-more {
+    position: absolute;
+    bottom: calc(100% + 0.6rem);
+    inset-inline-end: 4.45rem;
+    min-width: 13.5rem;
+    padding: 0.375rem;
+    border: 0.5px solid var(--glass-edge);
+    border-radius: var(--radius-lg);
+    background: color-mix(in srgb, var(--paper-raised) 94%, transparent);
+    -webkit-backdrop-filter: var(--glass-filter);
+    backdrop-filter: var(--glass-filter);
+    box-shadow: var(--glass-shadow);
+  }
+  .tabbar-more[hidden] {
+    display: none;
+  }
+  .tabbar-more ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .tabbar-more li {
+    margin: 0;
+  }
+  .tabbar-more a {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 2.875rem;
+    padding: 0 0.75rem;
+    border-radius: var(--radius-md);
+    color: var(--ink);
+    font-size: 1rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .tabbar-more a:hover,
+  .tabbar-more a:active {
+    background: var(--glass-on);
+  }
+  .tabbar-more a[aria-current="page"] {
+    color: var(--garden);
+  }
+  .tabbar-more a:focus-visible {
+    outline: 2px solid var(--link);
+    outline-offset: -2px;
+  }
+  .tabbar-more .tabbar-badge {
+    position: static;
+    margin-inline-start: auto;
+  }
+  .tabbar-more svg {
+    flex: none;
+    width: 1.4rem;
+    height: 1.4rem;
+  }
   .tabbar-search {
     flex: none;
     display: grid;

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { t } from "@/lib/i18n";
+import { MENU, MENU_MORE } from "@/lib/site";
 import { useLocale } from "@/lib/client/use-locale";
 import { useReviewDue } from "@/components/account/AccountChip";
 import { FamilyIcon } from "@/components/ui/FamilyIcon";
@@ -26,8 +27,9 @@ import {
   type Spring,
 } from "@/lib/tab-lens";
 
-// The phone tab bar: a floating "liquid glass" capsule with the four places a
-// reader goes back to (Accueil, Parcours, Notes, Réviser), and a round
+// The phone tab bar: a floating "liquid glass" capsule with the three places
+// a reader goes back to (Accueil, Parcours, Notes), "Plus", which opens the rest
+// of the desktop menu above the bar (Réviser, Jouer… lib/site.ts), and a round
 // glass button beside it that opens the command palette (wired by
 // /js/palette.js through data-palette-open). Phones only (global.css
 // `.tabbar`, under 640px); the site bar keeps the menu on wider screens.
@@ -58,7 +60,8 @@ import {
 
 type Tab = {
   key: string;
-  href: string;
+  /** None: the tab opens the "Plus" panel instead of a page. */
+  href?: string;
   icon: React.ReactNode;
   match: (p: string) => boolean;
 };
@@ -84,6 +87,14 @@ const NOTES = [
   "/disciplines/",
   "/donnees/",
   "/hasard/",
+];
+
+/** Where "Plus" is the current tab: its links, and what opens from them. */
+const MORE = [
+  "/cartes/",
+  ...MENU_MORE.map((l) => l.href),
+  "/duel/",
+  "/compte/",
 ];
 
 const TABS: Tab[] = [
@@ -134,24 +145,55 @@ const TABS: Tab[] = [
     ),
   },
   {
-    key: "tabbar.review",
-    href: "/cartes/",
-    match: (p) => p.startsWith("/cartes/"),
+    key: "tabbar.more",
+    match: (p) => MORE.some((x) => p.startsWith(x)),
     icon: (
       <svg viewBox="0 0 24 24" {...stroke}>
-        <rect
-          className="tabbar-fill"
-          x="3"
-          y="7"
-          width="13"
-          height="14"
-          rx="2"
-        />
-        <path d="M8 3h11a2 2 0 0 1 2 2v12" />
+        {[4, 14].flatMap((x) =>
+          [4, 14].map((y) => (
+            <rect
+              key={`${x}-${y}`}
+              className="tabbar-fill"
+              x={x}
+              y={y}
+              width="6"
+              height="6"
+              rx="1.8"
+            />
+          )),
+        )}
       </svg>
     ),
   },
 ];
+const MORE_TAB = TABS.findIndex((tab) => !tab.href);
+
+/** The "Plus" panel: every link of the site menu without a tab of its own. */
+const PANEL = [...MENU, ...MENU_MORE].filter(
+  (l) => !TABS.some((tab) => tab.href === l.href),
+);
+const PANEL_ICONS: Record<string, React.ReactNode> = {
+  "/cartes/": (
+    <>
+      <rect x="3" y="7" width="13" height="14" rx="2" />
+      <path d="M8 3h11a2 2 0 0 1 2 2v12" />
+    </>
+  ),
+  // A chess pawn.
+  "/echecs/": (
+    <>
+      <circle cx="12" cy="6.5" r="3.2" />
+      <path d="M9 10.5h6M10.4 10.5c0 3.4-.9 5.3-2.9 7h9c-2-1.7-2.9-3.6-2.9-7M6 20.5h12" />
+    </>
+  ),
+  "/parler/": (
+    <path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" />
+  ),
+  "/progression/": <path d="M4 20h16M7 16v-4M12 16V6M17 16V9" />,
+  "/defis/": (
+    <path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8" />
+  ),
+};
 
 /** .tabbar-bar's padding, in px. */
 const PAD = 4;
@@ -229,7 +271,7 @@ export function MobileTabBar() {
     v: number;
   } | null>(null);
   // When the last slide ended: the browser's own click after it is dropped.
-  const slidEnd = useRef(0);
+  const slidEnd = useRef(-Infinity);
   // The lens is drawn by a frame loop (below), not by React: its springs,
   // what it heads for, and whether a finger holds or drags it.
   const pillRef = useRef<HTMLLIElement>(null);
@@ -260,8 +302,12 @@ export function MobileTabBar() {
   );
   const [width, setWidth] = useState(0);
   const [scrolledDown, setCompact] = useCompact(path);
+  // The "Plus" panel.
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreRef = useRef<HTMLDivElement>(null);
+  const moreBtnRef = useRef<HTMLButtonElement>(null);
   // Only a page under one of the tabs shrinks the bar to it.
-  const compact = scrolledDown && current >= 0;
+  const compact = scrolledDown && current >= 0 && !moreOpen;
   const playing = useNowPlaying();
   const searchRef = useRef<HTMLButtonElement>(null);
   const miniRef = useRef<HTMLAnchorElement>(null);
@@ -274,6 +320,30 @@ export function MobileTabBar() {
     ];
     return () => off.forEach((f) => f());
   }, []);
+  // An outside tap or Escape closes "Plus" (focus back on its tab); so does
+  // leaving the page, or Back would bring it back open (bfcache).
+  useEffect(() => {
+    if (!moreOpen) return;
+    const close = () => setMoreOpen(false);
+    const onDown = (e: PointerEvent) => {
+      const at = e.target as Node;
+      if (!moreRef.current?.contains(at) && !moreBtnRef.current?.contains(at))
+        close();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      close();
+      moreBtnRef.current?.focus();
+    };
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    window.addEventListener("pagehide", close);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+      window.removeEventListener("pagehide", close);
+    };
+  }, [moreOpen]);
   const hasMini = !!playing;
   useEffect(() => {
     if (!hasMini || !miniRef.current) return;
@@ -304,7 +374,9 @@ export function MobileTabBar() {
     );
   const localX = (e: React.PointerEvent) =>
     e.clientX - (barRef.current?.getBoundingClientRect().left ?? 0);
-  const shown = hover ?? (picked?.from === path ? picked.i : current);
+  const shown =
+    hover ??
+    (moreOpen ? MORE_TAB : picked?.from === path ? picked.i : current);
   // Where the lens rests when no finger drags it: on its tab's slot.
   const slotX = (i: number) => PAD + slot(i) * cell;
   const restAt = shown >= 0 ? slotX(shown) : PAD;
@@ -457,7 +529,7 @@ export function MobileTabBar() {
       // A tap: its link opens the tab (the click), the lens rests on it meanwhile.
       const i = tabAt(localX(e));
       setHover(null);
-      if (i !== current) setPicked({ i, from: path });
+      if (i !== current && i !== MORE_TAB) setPicked({ i, from: path });
       kick();
       return;
     }
@@ -469,6 +541,10 @@ export function MobileTabBar() {
     setHover(null);
     slidEnd.current = e.timeStamp;
     kick();
+    if (i === MORE_TAB) {
+      setMoreOpen(true);
+      return;
+    }
     if (i === current) {
       setPicked(null);
       return;
@@ -476,7 +552,7 @@ export function MobileTabBar() {
     setPicked({ i, from: path });
     // Follow the tab's own link, so it opens like a tap would.
     barRef.current
-      ?.querySelectorAll<HTMLAnchorElement>("a.tabbar-tab")
+      ?.querySelectorAll<HTMLElement>("li > .tabbar-tab")
       [i]?.click();
   };
   const onCancel = () => {
@@ -487,6 +563,14 @@ export function MobileTabBar() {
     setHover(null);
     kick();
   };
+
+  // The cards due: on "Plus", then on its "Réviser" once open.
+  const badge = due && due.n > 0 && (
+    <span className="tabbar-badge">
+      {due.n > 99 ? "99+" : due.n}
+      <span className="sr-only"> {t("tabbar.due", undefined, locale)}</span>
+    </span>
+  );
 
   if (path.startsWith("/admin/") || path.startsWith("/posts/")) return null;
 
@@ -564,11 +648,34 @@ export function MobileTabBar() {
         )}
         {TABS.map((tab, i) => {
           const on = tab.match(path);
-          const badge = tab.key === "tabbar.review" && due ? due.n : 0;
+          if (!tab.href)
+            return (
+              <li key={tab.key}>
+                <button
+                  ref={moreBtnRef}
+                  type="button"
+                  className={`tabbar-tab${i === shown ? " is-lit" : ""}${i === current ? " is-current" : ""}`}
+                  aria-expanded={moreOpen}
+                  aria-controls="tabbar-more"
+                  onClick={(e) => {
+                    // The end of a slide, or a tap on the shrunk bar (above).
+                    if (!e.defaultPrevented) setMoreOpen((v) => !v);
+                  }}
+                >
+                  <span className="tabbar-icon" aria-hidden="true">
+                    {tab.icon}
+                  </span>
+                  <span className="tabbar-label">
+                    {t(tab.key, undefined, locale)}
+                  </span>
+                  {!moreOpen && badge}
+                </button>
+              </li>
+            );
           return (
             <li key={tab.key}>
               <a
-                href={tab.key === "tabbar.review" && due ? due.href : tab.href}
+                href={tab.href}
                 className={`tabbar-tab${i === shown ? " is-lit" : ""}${i === current ? " is-current" : ""}`}
                 draggable={false}
                 aria-current={on ? "page" : undefined}
@@ -579,20 +686,34 @@ export function MobileTabBar() {
                 <span className="tabbar-label">
                   {t(tab.key, undefined, locale)}
                 </span>
-                {badge > 0 && (
-                  <span className="tabbar-badge">
-                    {badge > 99 ? "99+" : badge}
-                    <span className="sr-only">
-                      {" "}
-                      {t("tabbar.due", undefined, locale)}
-                    </span>
-                  </span>
-                )}
               </a>
             </li>
           );
         })}
       </ul>
+      <div
+        ref={moreRef}
+        id="tabbar-more"
+        className="tabbar-more"
+        hidden={!moreOpen}
+      >
+        <ul>
+          {PANEL.map((l) => (
+            <li key={l.href}>
+              <a
+                href={l.href === "/cartes/" && due ? due.href : l.href}
+                aria-current={path.startsWith(l.href) ? "page" : undefined}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true" {...stroke}>
+                  {PANEL_ICONS[l.href]}
+                </svg>
+                {t(l.name, undefined, locale)}
+                {l.href === "/cartes/" && badge}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
       {playing && (
         <a
           ref={miniRef}
