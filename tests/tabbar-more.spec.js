@@ -36,9 +36,10 @@ test.describe("Tab bar, Plus (phone)", () => {
     await more(page).tap();
     await expect(panel(page)).toBeHidden();
     await more(page).tap();
-    await page.touchscreen.tap(40, 200);
+    // On the title: a tap on a link (the cards below) would leave the page.
+    await page.touchscreen.tap(60, 40);
     await expect(panel(page)).toBeHidden();
-    await open(page);
+    await expect(page).toHaveURL(/\/notes\/$/);
     await more(page).tap();
     await page.keyboard.press("Escape");
     await expect(panel(page)).toBeHidden();
