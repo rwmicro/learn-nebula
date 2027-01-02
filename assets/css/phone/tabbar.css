@@ -660,7 +660,9 @@
     padding: 0;
     border: 0;
   }
-  body:not(:has(.na-chrome)) .site-bar :is(.site-bar-brand, .site-bar-me) {
+  /* Not the pill: unseen, it took the taps of what is under it (a back
+     link); it gets them once scrolled, below. */
+  body:not(:has(.na-chrome)) .site-bar .site-bar-me {
     pointer-events: auto;
   }
   body:not(:has(.na-chrome)) .site-bar .theme-toggle {
