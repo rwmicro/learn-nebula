@@ -32,7 +32,7 @@ beforeAll(async () => {
 beforeEach(() => {
   lines.length = 0;
   vi.stubGlobal("fetch", async (url: unknown, init?: RequestInit) => {
-    if (String(url).startsWith("https://ntfy.example")) {
+    if (String(url) === process.env.COMMENT_WEBHOOK_URL) {
       lines.push(String(init?.body));
       return new Response("ok");
     }
