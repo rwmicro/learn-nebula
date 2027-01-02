@@ -10,8 +10,8 @@ import { t } from "@/lib/i18n";
 // footer[data-ciel] (assets/css/footer.css); SKY_SCRIPT below picks it from
 // the local hour before the footer paints, and holds back the etching
 // (gf-far: ~300 KB of masks) until the footer comes within 1000px of the
-// screen. A low strip on purpose: the wordmark, the licence and the
-// etching's credit, no navigation (the header and the tab bar have it).
+// screen. A low strip on purpose: the wordmark, a line of Candide, the
+// licence and the etching's credit, no navigation (the header and the tab bar have it).
 //
 // Built in the default locale (fr) like every other string, and swapped at
 // runtime by public/js/i18n.js through the data-i18n markers, which only
@@ -45,6 +45,10 @@ export function Footer() {
             <img src="/brand/logo-sombre.png" alt="" width={28} height={28} />
             <span>Garden of Knowledge</span>
           </a>
+          <p className="gf-quote" dir="auto">
+            <q data-i18n="footer.quote">{t("footer.quote")}</q>{" "}
+            <cite data-i18n="footer.quoteBy">{t("footer.quoteBy")}</cite>
+          </p>
           <div className="gf-colo">
             <span>
               © {year} {AUTHOR} ·{" "}
