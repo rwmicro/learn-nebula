@@ -13,6 +13,8 @@ export function DownloadOffer({
   tr,
   phone,
   gb,
+  kept,
+  left,
   error,
   onGo,
   onLater,
@@ -21,6 +23,10 @@ export function DownloadOffer({
   phone: boolean;
   /** The model's size, already formatted for the locale. */
   gb: string;
+  /** A cut download: what is already here ("310 Mo"), "" when none… */
+  kept?: string;
+  /** …and what is left to download. */
+  left?: string;
   /** Why the last try failed, "" the first time. */
   error?: string;
   onGo: () => void;
@@ -39,7 +45,13 @@ export function DownloadOffer({
         <div>
           {Ic.dl}
           <span>
-            <strong>{gb} Go</strong> {tr("chat.dlOnce")}
+            {kept ? (
+              tr("chat.dlKept", { a: kept, b: `${gb} Go` })
+            ) : (
+              <>
+                <strong>{gb} Go</strong> {tr("chat.dlOnce")}
+              </>
+            )}
           </span>
         </div>
         <div>
@@ -58,7 +70,7 @@ export function DownloadOffer({
       )}
       <div className="gc-btns">
         <button type="button" className="gc-btn pri" onClick={onGo}>
-          {tr("chat.dlGo", { n: gb })}
+          {kept ? tr("chat.dlResume", { n: left ?? "" }) : tr("chat.dlGo", { n: gb })}
         </button>
         <button type="button" className="gc-btn lnk" onClick={onLater}>
           {tr("chat.dlLater")}

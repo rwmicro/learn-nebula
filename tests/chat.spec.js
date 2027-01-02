@@ -319,6 +319,33 @@ test.describe("Garden chat, when things don't go straight", () => {
     await expect(page.locator(".gc .gc-dl [role=alert]")).toHaveCount(0);
   });
 
+  test("a download cut by leaving the app is offered from where it was", async ({ page }) => {
+    await downloadable(page);
+    await context(page);
+    await home(page);
+    // Half the weights' parts, as a closed page leaves them (lib/model-parts.ts).
+    await page.evaluate(async () => {
+      localStorage.setItem("gk-local-llm", "1");
+      const c = await caches.open("transformers-cache");
+      const size = 80 * 8 * 1024 * 1024;
+      for (const id of ["Qwen3.5-2B-ONNX", "LFM2-700M-ONNX"])
+        for (let i = 0; i < 20; i++)
+          await c.put(
+            `https://huggingface.co/onnx-community/${id}/resolve/main/onnx/model_q4.onnx_data?gk-part=${i}.80.${size}.v1`,
+            new Response("x"),
+          );
+    });
+    await page.reload();
+    await page.evaluate(() => window.dispatchEvent(new Event("gk:pin-chat")));
+    await expect(page.locator(".gc .gc-dl")).toContainText("168 Mo");
+    const go = page.locator(".gc .gc-dl .gc-btn.pri");
+    await expect(go).toContainText("Reprendre");
+    // Agreed to already: no second confirmation.
+    await go.click();
+    await expect(page.locator(".gc .gc-prog")).toBeVisible();
+    await expect(page.locator(".gc-sheet")).toHaveCount(0);
+  });
+
   test("a download that fails says why, on the offer", async ({ page }) => {
     await downloadable(page, { fail: "503 for model.onnx" });
     await context(page);

@@ -10,11 +10,13 @@
 // Safari on iPhone, Chrome on Android, Firefox. The download never starts by
 // itself: the reader agrees to it (components/chat/GardenChat.tsx), which is
 // remembered in localStorage, and the browser keeps the files in its Cache
-// Storage ("transformers-cache") until the reader deletes them.
+// Storage ("transformers-cache") until the reader deletes them, in parts
+// written as they arrive (lib/model-parts.ts): a cut download goes on.
 //
 // Every function feature-detects and never throws, except promptLocal() on
 // an abort (AbortError, like fetch).
 
+import { storedFiles } from "../model-parts";
 import { onIos, smallDevice } from "./garden-ai-flags";
 
 const OPT_IN_KEY = "gk-local-llm";
@@ -160,9 +162,29 @@ export async function localModelCached(model: LocalModel = localModel()): Promis
     const { id } = model;
     // "model_q4f16.onnx_data" (LFM) or "decoder_model_merged_q4f16.onnx_data" (Qwen).
     const weights = new RegExp(`/onnx/(?:decoder_model_merged|model)_${dtype}\\.onnx_data$`);
-    return keys.some((r) => r.url.includes(`/${id}/`) && weights.test(r.url));
+    const urls = keys.map((r) => r.url).filter((u) => u.includes(`/${id}/`));
+    const parts = storedFiles(urls.filter((u) => u.includes(`_${dtype}.`)));
+    // One of its files is only partly there: still a download.
+    if ([...parts.values()].some((f) => f.have < f.size)) return false;
+    return [...urls, ...parts.keys()].some((u) => weights.test(u));
   } catch {
     return false;
+  }
+}
+
+/** Bytes of a cut download already on the device, 0 when there is none (or
+ *  it is complete): the next one goes on from there. */
+export async function localModelPartial(model: LocalModel = localModel()): Promise<number> {
+  const dtype = await variant();
+  if (!dtype || (await localModelCached(model))) return 0;
+  try {
+    const keys = await (await caches.open(CACHE_NAME)).keys();
+    const urls = keys.map((r) => r.url).filter((u) => u.includes(`/${model.id}/`) && u.includes(`_${dtype}.`));
+    let have = 0;
+    for (const f of storedFiles(urls).values()) have += f.have;
+    return have;
+  } catch {
+    return 0;
   }
 }
 

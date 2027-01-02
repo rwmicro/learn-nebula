@@ -55,6 +55,7 @@ import {
   deleteLocalModel,
   loadLocalModel,
   localModelCached,
+  localModelPartial,
   localModelDownloadedOn,
   localModelEnabled,
   localModelError,
@@ -132,9 +133,11 @@ import { ChatRail } from "@/components/chat/ChatRail";
 import { ChatSettings } from "@/components/chat/ChatSettings";
 import { useConversations } from "@/components/chat/use-conversations";
 import { AttachButton, AttachMenu, Composer, ModeTabs } from "@/components/chat/ChatComposer";
+import { keepAwake } from "@/lib/client/wake-lock";
 import { DownloadOffer, DownloadProgress } from "@/components/chat/ChatDownload";
 import {
   DL_LATER_KEY,
+  DL_GOING_KEY,
   LAYOUT_KEY,
   RAIL_KEY,
   REOPEN_KEY,
@@ -144,6 +147,7 @@ import {
   avColor,
   emptyConv,
   fmtGb,
+  fmtMb,
   katexMath,
   katexReady,
   loadKatex,
@@ -211,7 +215,7 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
   const [fromCache, setFromCache] = useState(false);
   // What is really in Cache Storage (not what a localStorage date says), for
   // the settings page; and what the download sheet was opened for.
-  const [onDisk, setOnDisk] = useState({ main: false, corrector: false });
+  const [onDisk, setOnDisk] = useState({ main: false, corrector: false, partial: 0 });
   const [setupFor, setSetupFor] = useState<"translate" | null>(null);
   const [toast, setToast] = useState("");
   const [storage, setStorage] = useState<{ free: number; used: number } | null>(
@@ -302,18 +306,20 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
     if (!sheet) setSetupFor(null);
   }, [sheet]);
   const refreshOnDisk = useCallback(async () => {
-    const [main, corrector, ok] = await Promise.all([
+    const [main, corrector, partial, ok] = await Promise.all([
       localModelCached(),
       localModelCached(CORRECTOR),
+      localModelPartial(),
       localModelSupported(),
     ]);
-    setOnDisk({ main, corrector });
+    setOnDisk({ main, corrector, partial });
     setLocalOk(ok);
     setLocalOn(ok && localModelEnabled() && (main || localModelLoaded() || localModelLoading()));
   }, []);
   useEffect(() => {
-    if (view === "settings") void refreshOnDisk();
-  }, [view, dl, refreshOnDisk]);
+    // The offer says how much of a cut download is already here.
+    if (view === "settings" || route === "download") void refreshOnDisk();
+  }, [view, dl, route, refreshOnDisk]);
   /** Chrome's error for a Nano set aside, said in the reader's words. */
   function nanoWhy(why: string): string {
     if (why === "echo") return tr("chat.nanoEcho");
@@ -357,16 +363,32 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
     setDl("loading");
     setDlError("");
     setSheet(null);
-    loadLocalModel().then((ok) => {
+    setGoing(true);
+    // A phone that goes dark cuts the download.
+    const release = keepAwake();
+    loadLocalModel().then(async (ok) => {
+      release();
+      setGoing(false);
       if (ok) {
         setDl("ready");
         // A question is waiting: from here on it is being read.
         setWaitingModel(false);
+        // Said only when it is true: the browser may have had no room.
+        const kept = await localModelCached();
         showToast(
-          tr(word === "phone" ? "chat.dlReadyPhone" : "chat.dlReadyDevice"),
+          tr(!kept ? "chat.dlReadyNotKept" : word === "phone" ? "chat.dlReadyPhone" : "chat.dlReadyDevice"),
         );
       } else loadFailed();
     });
+  }
+
+  function setGoing(on: boolean) {
+    try {
+      if (on) sessionStorage.setItem(DL_GOING_KEY, "1");
+      else sessionStorage.removeItem(DL_GOING_KEY);
+    } catch {
+      /* ignore */
+    }
   }
 
   /** The model didn't load: back to the offer, with the reason, unless the
@@ -621,6 +643,11 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
     }
     try {
       setDlLater(sessionStorage.getItem(DL_LATER_KEY) === "1");
+      // The page changed during the download: go on from where it was.
+      if (sessionStorage.getItem(DL_GOING_KEY) === "1") {
+        if (localModelEnabled()) startDownload();
+        else sessionStorage.removeItem(DL_GOING_KEY);
+      }
     } catch {
       /* ignore */
     }
@@ -1575,6 +1602,8 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
     hour >= 18 || hour < 5 ? "chat.greetEvening" : "chat.greetMorning",
   );
   const recent = chats.slice(0, 3);
+  /** Left to download, after a cut one. */
+  const dlLeft = Math.max(0, model.bytes - onDisk.partial);
   const showDlCard = route === "download" && dl === "idle" && !dlLater;
   const lastIdx = msgs.length - 1;
 
@@ -1975,8 +2004,10 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
       tr={tr}
       phone={word === "phone"}
       gb={gb}
+      kept={onDisk.partial ? fmtMb(onDisk.partial, locale) : ""}
+      left={fmtMb(dlLeft, locale)}
       error={dlError}
-      onGo={openConfirm}
+      onGo={onDisk.partial ? startDownload : openConfirm}
       onLater={() => {
         setDlLater(true);
         try {
@@ -2535,7 +2566,7 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
   const freeBytes = storage?.free ?? null;
   const usedBytes = storage?.used ?? 0;
   const totalBytes = freeBytes !== null ? freeBytes + usedBytes : 0;
-  const noSpace = freeBytes !== null && freeBytes < model.bytes * 1.2;
+  const noSpace = freeBytes !== null && freeBytes < dlLeft * 1.2;
   const onWifi =
     (navigatorConnection()?.type ?? "") === "wifi" ||
     (navigatorConnection()?.type ?? "") === "ethernet";
@@ -2623,7 +2654,7 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
                   then?.();
                 }}
               >
-                {tr("chat.dlGo", { n: gb })}
+                {onDisk.partial ? tr("chat.dlResume", { n: fmtMb(dlLeft, locale) }) : tr("chat.dlGo", { n: gb })}
               </button>
             </div>
             <p className="gc-fine">

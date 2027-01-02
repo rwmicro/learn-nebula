@@ -211,4 +211,8 @@ describe("download time left", () => {
     expect(c).toEqual({ t0: 5000, loaded0: 10 });
     expect(tickDownload(c, 10, 20, 6000)).toBe(c);
   });
+  it("doesn't count what a resumed download reads back from the device", () => {
+    const c = tickDownload({ t0: 0, loaded0: 0 }, 8e6, 16e6, 5000);
+    expect(c).toEqual({ t0: 5000, loaded0: 16e6 });
+  });
 });

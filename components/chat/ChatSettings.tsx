@@ -11,7 +11,7 @@ import type { AiRoute } from "@/lib/client/garden-ai";
 import { HoldButton } from "@/components/ui/HoldButton";
 import { ChatProvider } from "@/components/chat/ChatProvider";
 import { Ic } from "@/components/chat/chat-icons";
-import { fmtDay, type Tr } from "@/components/chat/chat-helpers";
+import { fmtDay, fmtGb, type Tr } from "@/components/chat/chat-helpers";
 
 export function ChatSettings({
   tr,
@@ -39,7 +39,7 @@ export function ChatSettings({
   /** Say « téléphone » rather than « appareil ». */
   phone: boolean;
   model: LocalModel;
-  onDisk: { main: boolean; corrector: boolean };
+  onDisk: { main: boolean; corrector: boolean; partial: number };
   downloadedOn: string | null;
   /** The downloaded model is turned on, even when another engine answers
    *  first (the reader's provider, Gemini Nano). */
@@ -139,20 +139,20 @@ export function ChatSettings({
             <em>
               {tr("chat.setGb", {
                 n: (
-                  (onDisk.main ? model.gb : 0) +
+                  (onDisk.main ? model.gb : onDisk.partial / 1e9) +
                   (onDisk.corrector ? CORRECTOR.gb : 0)
-                ).toLocaleString(locale),
+                ).toLocaleString(locale, { maximumFractionDigits: 1 }),
               })}
             </em>
           </div>
-          {onDisk.main && (
+          {(onDisk.main || onDisk.partial > 0) && (
             <HoldButton
               className="gc-li gc-red"
               hint={tr("hold.hint")}
               tooShort={tr("hold.tooShort")}
               onConfirm={onDelete}
             >
-              {tr("chat.setDelete", { n: gb })}
+              {tr("chat.setDelete", { n: onDisk.main ? gb : fmtGb(onDisk.partial, locale) })}
             </HoldButton>
           )}
         </div>
