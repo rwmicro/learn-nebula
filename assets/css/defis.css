@@ -291,6 +291,24 @@
 .entrainer-tiles .is-empty a {
   box-shadow: none;
 }
+/* Dictée: the bird that sings its words. */
+.entrainer .dc-tile a {
+  position: relative;
+  border-color: var(--dc-v2);
+  background: var(--dc-vw);
+}
+.dc-tile .defi-ico {
+  background: color-mix(in srgb, var(--dc-v) 16%, transparent);
+  color: var(--dc-v);
+}
+.dc-tile-bird {
+  position: absolute;
+  inset-inline-end: 1rem;
+  top: 0.75rem;
+}
+.dc-tile-bird .dc-bird {
+  width: 4.75rem;
+}
 .entrainer-tiles b {
   margin-top: auto;
   padding-top: 1rem;
@@ -784,7 +802,7 @@
     flex-basis: 3.75rem;
   }
   .entrainer-tiles {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .entrainer-tiles li:last-child:nth-child(odd) {
     grid-column: auto;

@@ -178,6 +178,7 @@ describe("cacheControlFor", () => {
 
   it("caches the versioned page data only when the version is in the URL", () => {
     expect(cacheControlFor("/home-data.json", true)).toBe(IMMUTABLE);
+    expect(cacheControlFor("/dictee-sons/it.json", true)).toBe(IMMUTABLE);
     expect(cacheControlFor("/graph-data.json", true)).toBe(IMMUTABLE);
     expect(cacheControlFor("/palette-extra.json", true)).toBe(IMMUTABLE);
     expect(cacheControlFor("/home-data.json")).toBe(REVALIDATE);

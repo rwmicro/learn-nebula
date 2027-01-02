@@ -6,7 +6,7 @@
    the next (51 to 505 px at 1440, 18 to 204 px at 820).
    - wide: the site bar's width and place (75rem), for the pages that are
      lists, tools or columns: Notes, Échecs, Carte, Thèmes, Défis, Duel,
-     Progression, Frise, Jardin (Réviser, Parler and a parcours already were);
+     Progression, Frise, Jardin, Dictée (Réviser, Parler and a parcours already were);
    - reading: one centred column (--measure-text), for the pages that are
      read: Compte, Données, a discipline;
    - from 640 to 1023px, every one of them in that same column.
@@ -23,7 +23,8 @@
       .duo:has(> .duo-how),
       .progression,
       .frise-page,
-      .jardin-page
+      .jardin-page,
+      .dictee
     ) {
     max-width: none;
     width: min(75rem, calc(100vw - 4rem));
@@ -55,6 +56,7 @@
       .jardin-page,
       .donnees-page,
       .parler,
+      .dictee,
       .cartes-index,
       .note-review
     ) {

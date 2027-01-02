@@ -14,6 +14,8 @@ import "./photo.css";
 import "./exercises.css";
 import "./series.css";
 import "./partner-invite.css";
+import "../dictee-bird.css";
+import "./dictee-invite.css";
 import "./study.css";
 import "./read-aloud.css";
 import "./site-bar.css";

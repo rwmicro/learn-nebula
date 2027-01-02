@@ -41,6 +41,29 @@ export function isMatch(typed: string, expected: string): boolean {
 
 export type Seg = { text: string; ok: boolean };
 
+/** Longest common subsequence of two folded sequences: the indexes of `a` and
+ *  of `b` that pair off. Empty entries (ignored characters) never count. */
+export function lcsMarks(a: readonly string[], b: readonly string[]): [Set<number>, Set<number>] {
+  const ia = a.map((c, i) => (c ? i : -1)).filter((i) => i >= 0);
+  const ib = b.map((c, i) => (c ? i : -1)).filter((i) => i >= 0);
+  const n = ia.length;
+  const m = ib.length;
+  const L: number[][] = Array.from({ length: n + 1 }, () => Array.from({ length: m + 1 }, () => 0));
+  for (let i = n - 1; i >= 0; i--)
+    for (let j = m - 1; j >= 0; j--)
+      L[i][j] = a[ia[i]] === b[ib[j]] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const okA = new Set<number>();
+  const okB = new Set<number>();
+  for (let i = 0, j = 0; i < n && j < m; ) {
+    if (a[ia[i]] === b[ib[j]]) {
+      okA.add(ia[i++]);
+      okB.add(ib[j++]);
+    } else if (L[i + 1][j] >= L[i][j + 1]) i++;
+    else j++;
+  }
+  return [okA, okB];
+}
+
 /**
  * Character diff (longest common subsequence on folded characters) between
  * the typed answer and the closest accepted form: `typed` marks the typed
@@ -60,24 +83,7 @@ export function diff(typed: string, expected: string): { typed: Seg[]; expected:
   const b = Array.from(target.normalize("NFC"));
   const fa = a.map(foldChar);
   const fb = b.map(foldChar);
-  // LCS table over the folded characters that count.
-  const ia = fa.map((c, i) => (c ? i : -1)).filter((i) => i >= 0);
-  const ib = fb.map((c, i) => (c ? i : -1)).filter((i) => i >= 0);
-  const n = ia.length;
-  const m = ib.length;
-  const L: number[][] = Array.from({ length: n + 1 }, () => Array.from({ length: m + 1 }, () => 0));
-  for (let i = n - 1; i >= 0; i--)
-    for (let j = m - 1; j >= 0; j--)
-      L[i][j] = fa[ia[i]] === fb[ib[j]] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
-  const okA = new Set<number>();
-  const okB = new Set<number>();
-  for (let i = 0, j = 0; i < n && j < m; ) {
-    if (fa[ia[i]] === fb[ib[j]]) {
-      okA.add(ia[i++]);
-      okB.add(ib[j++]);
-    } else if (L[i + 1][j] >= L[i][j + 1]) i++;
-    else j++;
-  }
+  const [okA, okB] = lcsMarks(fa, fb);
   const segs = (chars: string[], folded: string[], ok: Set<number>): Seg[] => {
     const out: Seg[] = [];
     chars.forEach((ch, i) => {
