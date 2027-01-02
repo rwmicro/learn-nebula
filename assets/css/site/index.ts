@@ -14,6 +14,7 @@ import "./pronounce-coach.css";
 import "./native.css";
 import "./pronounce-device.css";
 import "./scenes.css";
+import "./skeleton.css";
 import "./site-bar-wide.css";
 import "./page-widths.css";
 import "./tulip.css";

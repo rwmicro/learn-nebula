@@ -394,6 +394,26 @@ test.describe("Parler on a phone", () => {
   });
 });
 
+test("nothing shows between the start bar and the phone's tab bar", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "the bar only sticks on a phone");
+  await page.goto("/parler/");
+  await expect(startButton(page)).toBeVisible();
+  const gap = await page.evaluate(() => {
+    const bar = document.querySelector(".pt-start-sticky");
+    const tabs = document.querySelector(".tabbar-bar");
+    const cover = parseFloat(getComputedStyle(bar, "::after").height) * 0.7;
+    return (
+      tabs.getBoundingClientRect().top -
+      bar.getBoundingClientRect().bottom -
+      cover
+    );
+  });
+  expect(gap).toBeLessThanOrEqual(0);
+});
+
 test.describe("Parler in Arabic", () => {
   test.beforeEach(async ({ page }) => {
     await page.addInitScript(() => {
@@ -412,9 +432,10 @@ test.describe("Parler in Arabic", () => {
 
   test("says which Arabic it is", async ({ page }) => {
     await page.goto("/parler/");
-    const list = page.locator("#pt-lang");
-    await expect(list).toHaveValue("ar");
-    await expect(list.locator("option:checked")).toHaveText("Arabe libanais");
+    const picked = page.locator(
+      ":is(.pt-hello, .pt-langs) [aria-checked=true]:visible",
+    );
+    await expect(picked).toHaveAccessibleName(/Arabe libanais/);
     await expect(page.locator(".pt-variety")).toContainText("Beyrouth");
     await expect(page.locator(".pt-variety")).toContainText("levantin");
   });
@@ -455,21 +476,24 @@ test.describe("Parler in Arabic", () => {
   });
 });
 
-test("the language is picked from a list, the coming ones greyed", async ({
+test("the language is picked by touching its bubble (a tile from 1024px)", async ({
   page,
+  isMobile,
 }) => {
   await page.goto("/parler/");
-  const list = page.locator("#pt-lang");
-  await expect(list.locator("option:not([disabled])")).toHaveCount(9);
-  await expect(
-    list.locator("optgroup option[disabled]").first(),
-  ).toBeAttached();
-  // From 1024px the list gives way to tiles (the select stays, hidden).
-  const tile = page.locator(".pt-langs [role=radio]", { hasText: "Allemand" });
-  if (await tile.isVisible()) {
-    await tile.click();
-    await expect(tile).toHaveAttribute("aria-checked", "true");
-  } else await list.selectOption("de");
+  const picks = page.locator(
+    ":is(.pt-hello, .pt-langs) [role=radio]:visible",
+  );
+  await expect(picks).toHaveCount(9);
+  // Each says hello over its language's name.
+  const german = picks.filter({ hasText: "Hallo!" });
+  await expect(german).toContainText("Allemand");
+  await german.click();
+  await expect(german).toHaveAttribute("aria-checked", "true");
+  if (isMobile) {
+    await expect(page.getByText("Choisis ta langue")).toBeVisible();
+    await expect(page.locator(".pt-soon")).toContainText("Roumain");
+  }
   await expect(page.locator(".pt-summary")).toContainText("Allemand");
   const saved = await page.evaluate(() =>
     JSON.parse(localStorage.getItem("gk-partner-prefs") || "{}"),
@@ -530,6 +554,12 @@ test.describe("Parler: TinyASR, the recognition on the device", () => {
     await page.goto("/parler/");
     await expect(option(page)).not.toBeChecked();
     await option(page).check();
+    // Kept for the next visit, which says where the voice goes.
+    await page.reload();
+    await expect(option(page)).toBeChecked();
+    await expect(page.locator(".pt-device-setup")).toContainText(
+      "Rien ne quitte ton appareil",
+    );
     await enterTalk(page);
     await expect(option(page)).toHaveCount(0);
 
@@ -553,8 +583,7 @@ test.describe("Parler: TinyASR, the recognition on the device", () => {
     isMobile,
   }) => {
     await firefoxLike(page, { fail: true });
-    await page.goto("/parler/");
-    await option(page).check();
+    await page.addInitScript(() => localStorage.setItem("gk-device-ears", "1"));
     await enterTalk(page);
     await tapMic(page, isMobile);
     await page.waitForTimeout(600);
@@ -566,13 +595,39 @@ test.describe("Parler: TinyASR, the recognition on the device", () => {
     await expect(page.locator(".pt-mic")).toBeEnabled();
   });
 
-  test("off by default: the keyboard only, without recognition", async ({
+  test("off by default: the conversation offers it, and the microphone works there", async ({
     page,
+    isMobile,
   }) => {
     await firefoxLike(page);
     await page.goto("/parler/");
     await startButton(page).click();
     await page.getByRole("button", { name: "Aller dans la rue" }).click();
-    await expect(page.locator(".pt-nomic")).toBeVisible();
+    await expect(page.locator(".pt-mic")).toHaveCount(0);
+    await page.getByRole("button", { name: /Activer le micro/ }).click();
+    await expect(page.locator(".pt-mic")).toBeEnabled();
+    await tapMic(page, isMobile);
+    // The ring follows the sound of the microphone.
+    await expect(page.locator(".pt-mic")).toHaveClass(/has-level/);
+    await expect
+      .poll(() =>
+        page
+          .locator(".pt-mic")
+          .evaluate((e) => Number(e.style.getPropertyValue("--lvl"))),
+      )
+      .toBeGreaterThan(0.3);
+    await page.waitForTimeout(400);
+    await tapMic(page, isMobile);
+    await expect(page.locator(".pt-turn.is-me")).toHaveCount(1);
+  });
+
+  test("a download that fails leaves the box unticked, with the reason", async ({
+    page,
+  }) => {
+    await firefoxLike(page, { fail: true });
+    await page.goto("/parler/");
+    await option(page).click();
+    await expect(page.getByText("n'a pas pu se charger")).toBeVisible();
+    await expect(option(page)).not.toBeChecked();
   });
 });

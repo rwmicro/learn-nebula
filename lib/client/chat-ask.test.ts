@@ -17,11 +17,30 @@ describe("chatHistory / lastPassage", () => {
     ...Array.from({ length: 7 }, (_, i) => ({ role: "assistant" as const, text: `a${i}`.padEnd(2000, ".") })),
     { role: "user", text: "q2" },
   ];
-  it("keeps the last six non-empty turns, trimmed", () => {
-    const h = chatHistory(msgs);
+  it("keeps the last three exchanges, trimmed", () => {
+    const long = Array.from({ length: 5 }, (_, i) => [
+      { role: "user" as const, text: `q${i}` },
+      { role: "assistant" as const, text: `a${i}`.padEnd(2000, ".") },
+    ]).flat();
+    const h = chatHistory(long);
     expect(h).toHaveLength(6);
-    expect(h.at(-1)).toEqual({ role: "user", content: "q2" });
-    expect(h[0].content).toHaveLength(1500);
+    expect(h[0]).toEqual({ role: "user", content: "q2" });
+    expect(h[1].content).toHaveLength(1500);
+  });
+  it("leaves out questions without an answer and the chat's error lines: roles always alternate", () => {
+    const h = chatHistory([
+      { role: "user", text: "stopped" },
+      { role: "assistant", text: "" },
+      { role: "user", text: "refused" },
+      { role: "assistant", text: "Le modèle n'a pas pu répondre.", failed: true },
+      { role: "user", text: "q" },
+      { role: "assistant", text: "a" },
+      { role: "user", text: "asked again" },
+    ]);
+    expect(h).toEqual([
+      { role: "user", content: "q" },
+      { role: "assistant", content: "a" },
+    ]);
   });
   it("finds the latest passage", () => {
     expect(lastPassage(msgs)).toBe("p1");

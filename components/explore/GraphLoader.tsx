@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { CircularGraph } from "@/components/explore/CircularGraph";
+import { GraphSketch } from "@/components/explore/GraphSketch";
 import { t } from "@/lib/i18n";
 import { useLocale } from "@/lib/client/use-locale";
 import type { GraphData } from "@/lib/node/graph-data";
@@ -48,17 +49,16 @@ export function GraphLoader({ version }: { version: string }) {
     );
   }
   // A title for screen readers and outlines (the graph itself has none), and
-  // a line while /graph-data.json loads: the page was blank until then, and
-  // its first contentful paint was the footer, ~10 s in on the full vault.
+  // a sketch that grows while /graph-data.json loads: the page was blank until
+  // then, and its first contentful paint was the footer, ~10 s in on the full
+  // vault.
   return (
     <>
       <h1 className="sr-only">{t("graph.title", undefined, locale)}</h1>
       {data ? (
         <CircularGraph data={data} />
       ) : (
-        <div className="graph-page graph-loading" aria-busy="true">
-          <p>{t("graph.loading", undefined, locale)}</p>
-        </div>
+        <GraphSketch locale={locale} />
       )}
     </>
   );

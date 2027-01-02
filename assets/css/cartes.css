@@ -342,3 +342,59 @@ body:has(.flashcards-main) {
 .fc-size .fc-size-value:disabled {
   opacity: 1;
 }
+
+/* The session page before its deck is in (Flashcards.tsx DeckWait). */
+.fc-count-wait {
+  width: 5rem;
+  height: 0.625rem;
+  margin: 0.21875rem 0;
+}
+.fc-wait .fc-seg {
+  gap: 3px;
+}
+.fc-wait .fc-seg .sk {
+  height: 2.125rem;
+  border-radius: var(--radius-sm);
+}
+.fc-wait .fc-seg .sk + .sk {
+  opacity: 0.5;
+  animation: none;
+}
+.fc-wait .fc-stat {
+  flex-direction: column;
+  gap: 0.5625rem;
+  min-width: 4.5rem;
+  padding-block: 0.75rem;
+}
+.fc-wait .fc-stat .sk {
+  width: 2.25rem;
+  height: 1.25rem;
+}
+.fc-wait .fc-stat .sk + .sk {
+  width: 3.5rem;
+  height: 0.5625rem;
+}
+.fc-wait .fc-sum .sk {
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-sm);
+}
+.fc-wait .fc-sum .sk + .sk {
+  width: 10rem;
+  height: 0.75rem;
+  border-radius: var(--radius-xs);
+}
+@media (max-width: 639.98px) {
+  .fc-wait .grow-loader {
+    flex-direction: row;
+    justify-content: center;
+    gap: 0.75rem;
+    /* The session's button and the card size, and their margins. */
+    min-height: 6.875rem;
+    padding: 0;
+  }
+  .fc-wait .grow-loader-art {
+    width: 3rem;
+  }
+}

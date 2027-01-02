@@ -1,0 +1,39 @@
+/* Site-wide (assets/css/site/index.ts): what stands in for content that is
+   still on its way. A grey shape of the size of what comes, breathing. */
+:root {
+  --sk: rgb(28 42 30 / 0.11);
+}
+:root[data-theme="dark"] {
+  --sk: rgb(255 255 255 / 0.13);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --sk: rgb(255 255 255 / 0.13);
+  }
+}
+.sk {
+  display: block;
+  height: 0.75rem;
+  border-radius: var(--radius-xs);
+  background: var(--sk);
+  animation: sk-breathe 1.9s ease-in-out infinite;
+}
+.sk + .sk {
+  animation-delay: 0.14s;
+}
+.sk + .sk + .sk {
+  animation-delay: 0.28s;
+}
+.sk + .sk + .sk + .sk {
+  animation-delay: 0.42s;
+}
+@keyframes sk-breathe {
+  50% {
+    opacity: 0.42;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sk {
+    animation: none;
+  }
+}

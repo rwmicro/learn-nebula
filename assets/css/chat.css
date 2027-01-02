@@ -853,6 +853,9 @@ button.gc-badge {
     color: #e8c25a;
   }
 }
+.gc-fb > .gc-fb-q {
+  padding: 0 2px;
+}
 .gc-fb-go {
   display: inline-flex;
   align-items: center;
@@ -2590,4 +2593,9 @@ html.gc-docked .gc-frame {
   .gc-comp.gc-comp-pill.glass::after {
     display: none;
   }
+}
+
+/* The reason a download failed, above the offer card's buttons. */
+.gc-red + .gc-btns {
+  margin-top: 0.6rem;
 }

@@ -89,6 +89,11 @@ main.acct-page:has(.acct-card--off, .acct-loading) {
     align-self: stretch;
   }
 }
+@media (min-width: 640px) {
+  .ap-wait {
+    display: none;
+  }
+}
 .acct-loading,
 .acct-muted {
   color: var(--muted);
@@ -1522,7 +1527,10 @@ body:has(> main.acct-page .acct-login) .account-login {
     display: flex;
     flex-direction: column;
     align-items: center;
-    margin-top: -2.625rem;
+    /* The page's back button is hidden here, and the top padding went with it
+       (phone/index-pages.css): only the strip above it keeps clear of
+       the status bar. */
+    margin-top: 1rem;
   }
   .ap-hero-av {
     position: relative;
@@ -1558,6 +1566,86 @@ body:has(> main.acct-page .acct-login) .account-login {
     margin-top: 0.25rem !important;
     font: 400 0.9375rem var(--font-ui);
     color: var(--muted);
+  }
+  /* The profile's silhouette (AccountWait.tsx), for a browser that was signed
+     in; the others keep "Chargement…". */
+  .ap-wait {
+    display: none;
+  }
+  :root[data-account] .ap-wait {
+    display: block;
+  }
+  :root[data-account] .ap-wait + .acct-loading {
+    display: none;
+  }
+  .ap-wait + .acct-loading {
+    padding-top: 6rem;
+    text-align: center;
+  }
+  .ap-wait-av {
+    display: grid;
+    place-items: center;
+    width: 8rem;
+    height: 8rem;
+    border-radius: 50%;
+    background: var(--wash-2);
+    box-shadow:
+      0 0 0 5px var(--paper),
+      0 0 0 7px var(--garden-wash);
+  }
+  .ap-wait-h1 {
+    width: 11rem;
+    height: 1.25rem;
+    margin: 1.3125rem 0 0.4375rem;
+  }
+  .ap-wait-who {
+    width: 15rem;
+    height: 0.625rem;
+    margin-top: 0.75rem;
+  }
+  .ap-wait .ap-st .sk {
+    width: 40%;
+    height: 1.25rem;
+    margin: 0.15625rem auto 0;
+  }
+  .ap-wait .ap-st .sk + .sk {
+    width: 65%;
+    height: 0.5rem;
+    margin-top: 0.625rem;
+  }
+  .ap-wait .ap-st .sk + .sk + .sk {
+    width: 45%;
+    margin: 0.5625rem auto 0.3125rem;
+  }
+  .ap-wait-week {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.875rem 1rem 3.0625rem;
+  }
+  .ap-wait-week .sk {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+  }
+  .ap-wait-bar {
+    height: 0.5rem;
+    margin: 0 1rem 1.25rem;
+  }
+  .ap-wait-sect {
+    width: 7rem;
+    height: 0.625rem;
+    margin: 1.4375rem 0.375rem 0.6875rem;
+  }
+  .ap-wait .ap-row {
+    min-height: 3.9375rem;
+  }
+  .ap-wait .ap-tx .sk {
+    width: 55%;
+  }
+  .ap-wait .ap-tx .sk + .sk {
+    width: 75%;
+    height: 0.5rem;
+    margin-top: 0.5rem;
   }
   .ap-stat3 {
     display: grid;

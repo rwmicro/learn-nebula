@@ -55,9 +55,13 @@ import {
   deleteLocalModel,
   loadLocalModel,
   localModelCached,
+  localModelPartial,
   localModelDownloadedOn,
+  localModelEnabled,
   localModelError,
   localModelLoaded,
+  localModelSupported,
+  localModelLoading,
   localModel,
   onLoadProgress,
   setLocalModelEnabled,
@@ -129,9 +133,11 @@ import { ChatRail } from "@/components/chat/ChatRail";
 import { ChatSettings } from "@/components/chat/ChatSettings";
 import { useConversations } from "@/components/chat/use-conversations";
 import { AttachButton, AttachMenu, Composer, ModeTabs } from "@/components/chat/ChatComposer";
+import { keepAwake } from "@/lib/client/wake-lock";
 import { DownloadOffer, DownloadProgress } from "@/components/chat/ChatDownload";
 import {
   DL_LATER_KEY,
+  DL_GOING_KEY,
   LAYOUT_KEY,
   RAIL_KEY,
   REOPEN_KEY,
@@ -141,6 +147,7 @@ import {
   avColor,
   emptyConv,
   fmtGb,
+  fmtMb,
   katexMath,
   katexReady,
   loadKatex,
@@ -196,6 +203,11 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
     title: string;
   } | null>(null);
   const [dl, setDl] = useState<DlState>("idle");
+  /** Why the last download or load failed, said on the offer's card. */
+  const [dlError, setDlError] = useState("");
+  /** The settings' switch: agreed to, whatever engine answers first. */
+  const [localOn, setLocalOn] = useState(false);
+  const [localOk, setLocalOk] = useState(true);
   const [progress, setProgress] = useState<LoadProgress | null>(null);
   const [waitingModel, setWaitingModel] = useState(false);
   // The weights are already on the device: a load reads them, it doesn't
@@ -203,7 +215,7 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
   const [fromCache, setFromCache] = useState(false);
   // What is really in Cache Storage (not what a localStorage date says), for
   // the settings page; and what the download sheet was opened for.
-  const [onDisk, setOnDisk] = useState({ main: false, corrector: false });
+  const [onDisk, setOnDisk] = useState({ main: false, corrector: false, partial: 0 });
   const [setupFor, setSetupFor] = useState<"translate" | null>(null);
   const [toast, setToast] = useState("");
   const [storage, setStorage] = useState<{ free: number; used: number } | null>(
@@ -294,12 +306,20 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
     if (!sheet) setSetupFor(null);
   }, [sheet]);
   const refreshOnDisk = useCallback(async () => {
-    const [main, corrector] = await Promise.all([localModelCached(), localModelCached(CORRECTOR)]);
-    setOnDisk({ main, corrector });
+    const [main, corrector, partial, ok] = await Promise.all([
+      localModelCached(),
+      localModelCached(CORRECTOR),
+      localModelPartial(),
+      localModelSupported(),
+    ]);
+    setOnDisk({ main, corrector, partial });
+    setLocalOk(ok);
+    setLocalOn(ok && localModelEnabled() && (main || localModelLoaded() || localModelLoading()));
   }, []);
   useEffect(() => {
-    if (view === "settings") void refreshOnDisk();
-  }, [view, dl, refreshOnDisk]);
+    // The offer says how much of a cut download is already here.
+    if (view === "settings" || route === "download") void refreshOnDisk();
+  }, [view, dl, route, refreshOnDisk]);
   /** Chrome's error for a Nano set aside, said in the reader's words. */
   function nanoWhy(why: string): string {
     if (why === "echo") return tr("chat.nanoEcho");
@@ -337,20 +357,50 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
     return why ? `${tr("chat.errNoAnswer")}\n\n${tr("chat.errDevice", { why })}` : tr("chat.errNoAnswer");
   }
 
-  function startDownload(then?: () => void) {
+  function startDownload() {
     setLocalModelEnabled(true);
     setRoute((r) => (r === "download" ? "local" : r));
     setDl("loading");
+    setDlError("");
     setSheet(null);
-    loadLocalModel().then((ok) => {
-      setDl(ok ? "ready" : "failed");
+    setGoing(true);
+    // A phone that goes dark cuts the download.
+    const release = keepAwake();
+    loadLocalModel().then(async (ok) => {
+      release();
+      setGoing(false);
       if (ok) {
+        setDl("ready");
+        // A question is waiting: from here on it is being read.
+        setWaitingModel(false);
+        // Said only when it is true: the browser may have had no room.
+        const kept = await localModelCached();
         showToast(
-          tr(word === "phone" ? "chat.dlReadyPhone" : "chat.dlReadyDevice"),
+          tr(!kept ? "chat.dlReadyNotKept" : word === "phone" ? "chat.dlReadyPhone" : "chat.dlReadyDevice"),
         );
-        then?.();
-      }
+      } else loadFailed();
     });
+  }
+
+  function setGoing(on: boolean) {
+    try {
+      if (on) sessionStorage.setItem(DL_GOING_KEY, "1");
+      else sessionStorage.removeItem(DL_GOING_KEY);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  /** The model didn't load: back to the offer, with the reason, unless the
+   *  reader stopped it. */
+  function loadFailed() {
+    setDl("idle");
+    setWaitingModel(false);
+    if (localModelEnabled()) {
+      setDlError(tr("chat.dlFailed", { why: localModelError() || "?" }));
+      setDlLater(false);
+    }
+    void refreshRoute();
   }
 
   async function openConfirm() {
@@ -496,8 +546,20 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
     requestAnimationFrame(() => inputRef.current?.focus());
   }
 
+  /** Leave the conversation while an answer is being written: the writing
+   *  stops, and what was asked and written so far is kept. */
+  function leaveTurn() {
+    const ctrl = abortRef.current;
+    if (!ctrl) return;
+    abortRef.current = null;
+    ctrl.abort();
+    const c = convRef.current;
+    const last = c.messages.at(-1);
+    persist(last?.role === "assistant" && !last.text ? { ...c, messages: c.messages.slice(0, -1) } : c);
+  }
+
   function newConversation(mode: ChatMode = "answer", note = readPage()) {
-    abortRef.current?.abort();
+    leaveTurn();
     let scope = "";
     try {
       scope = localStorage.getItem(SCOPE_KEY) ?? "";
@@ -581,6 +643,11 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
     }
     try {
       setDlLater(sessionStorage.getItem(DL_LATER_KEY) === "1");
+      // The page changed during the download: go on from where it was.
+      if (sessionStorage.getItem(DL_GOING_KEY) === "1") {
+        if (localModelEnabled()) startDownload();
+        else sessionStorage.removeItem(DL_GOING_KEY);
+      }
     } catch {
       /* ignore */
     }
@@ -761,29 +828,43 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
     const mode = opts.mode ?? c0.mode;
     const pass = opts.passage ?? passage;
     const from = opts.passageFrom ?? (opts.passage === undefined ? passageFrom : "");
-    if (busy || (!text.trim() && !pass)) return;
+    // One answer at a time. The ref, not `busy`: a second Entrée while the
+    // language is detected, or « Expliquer » pressed during an answer (which
+    // opens a new conversation), see a state React hasn't rendered yet.
+    if (abortRef.current || (!text.trim() && !pass)) return;
+    const ctrl = new AbortController();
+    abortRef.current = ctrl;
+    const mine = () => abortRef.current === ctrl;
+    const letGo = () => {
+      if (mine()) abortRef.current = null;
+    };
     // Still inside the click: Chrome only starts Gemini Nano's first
     // download from a user activation, which detection and retrieval below
     // can outlast.
     if (route === "nano") warmNano(preferredLang());
+    // A hint only: Chrome may have to fetch its detector first, and the
+    // question doesn't wait for that.
     const lang = replyLangHint(
-      (await detectLanguage(text || pass, { allowDownload: true })) ?? "",
+      (await Promise.race([
+        detectLanguage(text || pass, { allowDownload: true }),
+        new Promise<null>((res) => window.setTimeout(() => res(null), 1500)),
+      ])) ?? "",
     );
     const r = await refreshRoute(lang);
+    if (!mine()) return;
     if (r === "none") {
+      letGo();
       setSheet("unsupported");
       return;
     }
     if (r === "download") {
       // Asked before agreeing to the download: ask for it, then send.
+      letGo();
       pendingRef.current = () => send(text, opts);
       openConfirm();
       return;
     }
 
-    abortRef.current?.abort();
-    const ctrl = new AbortController();
-    abortRef.current = ctrl;
     const question = text.trim();
     const title =
       c0.title ||
@@ -792,7 +873,8 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
         : question
           ? chatTitle(question, tr("chat.explainTitle"))
           : tr("chat.explainTitle"));
-    const prior = chatHistory(c0.messages);
+    // Asked again: the question is the prompt, not also the last turn.
+    const prior = chatHistory(opts.regenerate ? c0.messages.slice(0, -1) : c0.messages);
     if (!opts.regenerate) {
       updateConv((c) => ({
         ...c,
@@ -830,12 +912,31 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
         },
       ],
     }));
-    const setLast = (patch: Partial<ChatMessage>) =>
+    const setLast = (patch: Partial<ChatMessage>) => {
+      // The reader went to another conversation: its last message is not ours.
+      if (!mine()) return;
       updateConv((c) => {
         const msgs = [...c.messages];
         msgs[msgs.length - 1] = { ...msgs[msgs.length - 1], ...patch };
         return { ...c, messages: msgs };
       });
+    };
+    /** « Arrêter »: what is written stays. Stopped before the first word, the
+     *  question goes back to the field instead of staying without an answer. */
+    const stopped = () => {
+      if (!mine()) return;
+      if (!convRef.current.messages.at(-1)?.text) {
+        updateConv((c) => {
+          const messages = c.messages.slice(0, -2);
+          return { ...c, messages, title: messages.length ? c.title : "" };
+        });
+        setInput((cur) => cur || question);
+        setPassage(pass);
+        setPassageFrom(from);
+      }
+      setWaitingModel(false);
+      finish(ctrl, true);
+    };
 
     let system = "";
     let prompt = "";
@@ -863,6 +964,7 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
         if (!ctx.ok) {
           setLast({
             text: tr(ctx.status === 429 ? "chat.errRate" : "chat.errContext"),
+            failed: true,
           });
           return finish(ctrl, false);
         }
@@ -884,8 +986,8 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
               : tr("chat.writing"),
         );
       } catch (e) {
-        if ((e as Error)?.name === "AbortError") return;
-        setLast({ text: tr("chat.errContext") });
+        if ((e as Error)?.name === "AbortError") return stopped();
+        setLast({ text: tr("chat.errContext"), failed: true });
         return finish(ctrl, false);
       }
     }
@@ -909,7 +1011,7 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
             setStatus("");
             setLast({ text: t2 });
           },
-          error: () => setLast({ text: tr("chat.errNoAnswer") }),
+          error: () => setLast({ text: tr("chat.errNoAnswer"), failed: true }),
           partialError: tr("chat.errNoAnswer"),
         },
       );
@@ -918,6 +1020,9 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
     if (r === "local" && !localModelLoaded()) {
       setWaitingModel(true);
       setDl("loading");
+      // Loaded: it reads the passages now, which takes a while on a phone.
+      // The card would still say « Chargement » until the first word.
+      void loadLocalModel().then((ok) => ok && mine() && setWaitingModel(false));
     }
     try {
       const out = await generateOnDevice({
@@ -945,27 +1050,31 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
           setLast({ text: t2 });
         },
       });
+      if (!mine()) return;
       setWaitingModel(false);
-      if (r === "local") setDl(localModelLoaded() ? "ready" : "failed");
-      setLast(out ? { text: out } : { text: noAnswer(r) });
+      if (r === "local") {
+        setDl(localModelLoaded() ? "ready" : "idle");
+        // Not loaded: the next question offers the download again.
+        if (!localModelLoaded()) void refreshRoute();
+      }
+      setLast(out ? { text: out } : { text: noAnswer(r), failed: true });
       finish(ctrl, !!out);
       // Nano may have just been set aside (it echoed its prompt): the
       // next question takes the next route, or offers the download.
       if (r === "nano") void refreshRoute();
     } catch (e) {
-      if ((e as Error)?.name === "AbortError") {
-        setWaitingModel(false);
-        return finish(ctrl, true);
-      }
-      setLast({ text: noAnswer(r) });
+      if ((e as Error)?.name === "AbortError") return stopped();
+      setLast({ text: noAnswer(r), failed: true });
       finish(ctrl, false);
     }
   }
 
   function finish(ctrl: AbortController, save: boolean) {
+    // Left for another conversation (leaveTurn): nothing here is its own.
+    if (abortRef.current !== ctrl) return;
+    abortRef.current = null;
     setBusy(false);
     setStatus("");
-    if (abortRef.current === ctrl) abortRef.current = null;
     updateConv((c) => ({ ...c, updated: Date.now() }), save);
   }
 
@@ -1006,10 +1115,17 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
     }, true);
   }
 
-  function speak(text: string) {
+  /** Read an answer aloud; the same button again stops it. */
+  const speakingAt = useRef(-1);
+  function speak(i: number, text: string) {
     try {
+      const stop = speechSynthesis.speaking && speakingAt.current === i;
       speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text.replace(/[*_`#>]/g, ""));
+      speakingAt.current = -1;
+      if (stop) return;
+      // Without the Markdown and the « [1] » of the sources.
+      const u = new SpeechSynthesisUtterance(text.replace(/\s*\[\d+\]/g, "").replace(/[*_`#>]/g, ""));
+      speakingAt.current = i;
       u.lang = locale === "fr" ? "fr-FR" : locale;
       speechSynthesis.speak(u);
     } catch {
@@ -1017,6 +1133,8 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
     }
   }
 
+  /** The card being written: one asked for meanwhile replaces it. */
+  const cardTurn = useRef(0);
   async function makeCard(i: number) {
     const c = convRef.current;
     const answer = c.messages[i]?.text ?? "";
@@ -1035,6 +1153,7 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
     if (!answer || !target) return;
     const r = await refreshRoute();
     if (!isEngine(r)) return;
+    const turn = ++cardTurn.current;
     setCard({
       front: "",
       back: "",
@@ -1051,6 +1170,7 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
         lang: preferredLang(),
         maxTokens: 300,
       });
+      if (turn !== cardTurn.current) return;
       const parsed = out ? parseCard(out) : null;
       setCard(
         (cd) =>
@@ -1062,6 +1182,7 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
           },
       );
     } catch {
+      if (turn !== cardTurn.current) return;
       setCard(
         (cd) =>
           cd && {
@@ -1136,11 +1257,13 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
   }
 
   function resume(c: Conversation) {
-    abortRef.current?.abort();
+    if (c.id === convRef.current.id && abortRef.current) return setView("chat");
+    leaveTurn();
     convRef.current = c;
     setConv(c);
     setBusy(false);
     setStatus("");
+    setWaitingModel(false);
     setEditing(-1);
     setRenaming(false);
     setCite(null);
@@ -1205,8 +1328,10 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
 
   function deleteCurrent() {
     setMenu(null);
-    removeChat(convRef.current.id);
+    // Before deleting: leaving an unfinished answer keeps its conversation.
+    const { id } = convRef.current;
     newConversation();
+    removeChat(id);
     showToast(tr("chat.convDeleted"));
   }
 
@@ -1477,6 +1602,8 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
     hour >= 18 || hour < 5 ? "chat.greetEvening" : "chat.greetMorning",
   );
   const recent = chats.slice(0, 3);
+  /** Left to download, after a cut one. */
+  const dlLeft = Math.max(0, model.bytes - onDisk.partial);
   const showDlCard = route === "download" && dl === "idle" && !dlLater;
   const lastIdx = msgs.length - 1;
 
@@ -1500,7 +1627,7 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
         setLocalModelEnabled(false);
         setDl("idle");
         setWaitingModel(false);
-        setRoute("download");
+        void refreshRoute();
       }}
     />
   );
@@ -1531,6 +1658,7 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
 
   /** A real answer, not one of the chat's own error lines. */
   const answered = (m: ChatMessage) =>
+    !m.failed &&
     !m.text.startsWith(tr("chat.errNoAnswer")) &&
     m.text !== tr("chat.errContext") &&
     m.text !== tr("chat.errRate");
@@ -1562,7 +1690,7 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
             <p className="gc-fine gc-fine-left">{tr("chat.dlTab")}</p>
           </>
         )}
-        {(m.text || !writing) && m.text && deviceBadge(m)}
+        {m.text && !m.failed && deviceBadge(m)}
         {fb ? (
           <div className="gc-fb">
             {fb.ok && (
@@ -1588,6 +1716,12 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
                   }}
                 />
               </div>
+            )}
+            {fb.question && (
+              <div
+                className="gc-fb-q"
+                dangerouslySetInnerHTML={{ __html: markdownToHtml(fb.question) }}
+              />
             )}
             {section && last && (
               <a
@@ -1651,39 +1785,45 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
         )}
         {!writing && m.text && !fb && (
           <div className="gc-acts">
-            <button
-              type="button"
-              onClick={() => copy(i, m.text)}
-              aria-label={tr("chat.copy")}
-              title={copied === i ? tr("chat.copied") : tr("chat.copy")}
-            >
-              {copied === i ? Ic.check : Ic.copy}
-            </button>
-            <button
-              type="button"
-              className={m.rating === 1 ? "on" : ""}
-              onClick={() => rate(i, 1)}
-              aria-label={tr("chat.like")}
-              aria-pressed={m.rating === 1}
-            >
-              {Ic.thumb}
-            </button>
-            <button
-              type="button"
-              className={`gc-down${m.rating === -1 ? " on" : ""}`}
-              onClick={() => rate(i, -1)}
-              aria-label={tr("chat.dislike")}
-              aria-pressed={m.rating === -1}
-            >
-              {Ic.thumb}
-            </button>
-            <button
-              type="button"
-              onClick={() => speak(m.text)}
-              aria-label={tr("chat.listen")}
-            >
-              {Ic.speak}
-            </button>
+            {/* Nothing to copy, rate or read on a line that says why there is
+                no answer: only « Réessayer ». */}
+            {!m.failed && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => copy(i, m.text)}
+                  aria-label={tr("chat.copy")}
+                  title={copied === i ? tr("chat.copied") : tr("chat.copy")}
+                >
+                  {copied === i ? Ic.check : Ic.copy}
+                </button>
+                <button
+                  type="button"
+                  className={m.rating === 1 ? "on" : ""}
+                  onClick={() => rate(i, 1)}
+                  aria-label={tr("chat.like")}
+                  aria-pressed={m.rating === 1}
+                >
+                  {Ic.thumb}
+                </button>
+                <button
+                  type="button"
+                  className={`gc-down${m.rating === -1 ? " on" : ""}`}
+                  onClick={() => rate(i, -1)}
+                  aria-label={tr("chat.dislike")}
+                  aria-pressed={m.rating === -1}
+                >
+                  {Ic.thumb}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => speak(i, m.text)}
+                  aria-label={tr("chat.listen")}
+                >
+                  {Ic.speak}
+                </button>
+              </>
+            )}
             {last && (
               <button
                 type="button"
@@ -1693,7 +1833,7 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
                 {Ic.redo}
               </button>
             )}
-            {(conv.note || sources.length > 0) && (
+            {!m.failed && (conv.note || sources.length > 0) && (
               <button
                 type="button"
                 onClick={() => makeCard(i)}
@@ -1864,7 +2004,10 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
       tr={tr}
       phone={word === "phone"}
       gb={gb}
-      onGo={openConfirm}
+      kept={onDisk.partial ? fmtMb(onDisk.partial, locale) : ""}
+      left={fmtMb(dlLeft, locale)}
+      error={dlError}
+      onGo={onDisk.partial ? startDownload : openConfirm}
       onLater={() => {
         setDlLater(true);
         try {
@@ -2308,8 +2451,8 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
 
   const railChats = searchChats(chats, railQuery);
   const deleteChatOf = (c: Conversation, fromRail: boolean) => {
-    removeChat(c.id);
     if (fromRail && c.id === conv.id) newConversation();
+    removeChat(c.id);
   };
   const openSettings = () => {
     setView("settings");
@@ -2399,17 +2542,21 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
         await refreshNano();
         await refreshRoute();
       }}
+      localOn={localOn || dl === "loading"}
+      localOk={localOk}
       onToggleLocal={() => {
-        if (route === "local") {
+        if (localOn || dl === "loading") {
           setLocalModelEnabled(false);
-          setRoute("download");
           setDl("idle");
-        } else if (route === "download") openConfirm();
+        } else if (onDisk.main) setLocalModelEnabled(true);
+        else return void openConfirm();
+        void refreshOnDisk();
+        void refreshRoute();
       }}
       onDelete={async () => {
         await deleteLocalModel();
         void refreshOnDisk();
-        setRoute("download");
+        void refreshRoute();
         setDl("idle");
         showToast(tr("chat.deleted"));
       }}
@@ -2419,7 +2566,7 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
   const freeBytes = storage?.free ?? null;
   const usedBytes = storage?.used ?? 0;
   const totalBytes = freeBytes !== null ? freeBytes + usedBytes : 0;
-  const noSpace = freeBytes !== null && freeBytes < model.bytes * 1.2;
+  const noSpace = freeBytes !== null && freeBytes < dlLeft * 1.2;
   const onWifi =
     (navigatorConnection()?.type ?? "") === "wifi" ||
     (navigatorConnection()?.type ?? "") === "ethernet";
@@ -2507,7 +2654,7 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
                   then?.();
                 }}
               >
-                {tr("chat.dlGo", { n: gb })}
+                {onDisk.partial ? tr("chat.dlResume", { n: fmtMb(dlLeft, locale) }) : tr("chat.dlGo", { n: gb })}
               </button>
             </div>
             <p className="gc-fine">
@@ -2624,7 +2771,11 @@ export function GardenChat({ scopes = [] }: { scopes?: ScopeOption[] }) {
           <>
             <h2 className="gc-sheet-h">
               {tr("chat.sourcesTitle")}
-              <span>{tr("chat.sourcesCount", { n: sheetSources.length })}</span>
+              <span>
+                {sheetSources.length === 1
+                  ? tr("chat.sources1")
+                  : tr("chat.sourcesCount", { n: sheetSources.length })}
+              </span>
             </h2>
             {sheetSources.map((s, k) => (
               <a

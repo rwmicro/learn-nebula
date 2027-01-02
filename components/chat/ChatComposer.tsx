@@ -294,7 +294,9 @@ export function Composer({
           }
           if (e.key === "Enter" && !e.shiftKey) {
             e.preventDefault();
-            e.currentTarget.form?.requestSubmit();
+            // While an answer is written, the button is « Arrêter »: Entrée
+            // on the next question must not cut the answer short.
+            if (!busy) e.currentTarget.form?.requestSubmit();
           }
         }}
         placeholder={tr(

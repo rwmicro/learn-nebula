@@ -1,6 +1,7 @@
 "use client";
 
-import { GrowLoader } from "@/components/ui/GrowLoader";
+import { GrowLoader, Sprout } from "@/components/ui/GrowLoader";
+import { openDeck } from "@/lib/deck-parts";
 import { HoldButton } from "@/components/ui/HoldButton";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { t } from "@/lib/i18n";
@@ -32,11 +33,13 @@ import {
   canReverse,
   faces,
   firstLine,
+  hasAudio as deckHasAudio,
   migrateDeck,
   studyCards,
   tagCounts,
   tagLabel,
   type DeckData,
+  type StudyCard,
 } from "@/lib/deck-cards";
 import {
   deckReviewItem,
@@ -70,15 +73,19 @@ type Mode = "review" | "browse";
  * the deck's settings (new cards per day, sub-deck, tag, direction, typed
  * answer, audio, pause; lib/client/srs-settings.ts) and its leeches. Progress is
  * per deck in localStorage (`srs:<slug>`); without storage the page falls
- * back to the plain flip-through.
+ * back to the plain flip-through. A big deck opens on today's cards and
+ * fetches the others behind (lib/deck-parts.ts): `partial` until they are in.
  */
 export function Flashcards({
   slug,
   name,
   family = null,
   subject = null,
+  parts,
 }: {
   slug: string;
+  /** The deck is also served in parts, under this hash (lib/deck-parts.ts). */
+  parts?: string;
   name: string;
   family?: string | null;
   /** The subject the deck is filed under on /cartes/ ("Géographie" through
@@ -90,6 +97,9 @@ export function Flashcards({
     t(`flashcards.${k}`, vars, locale);
   const [deck, setDeck] = useState<DeckData | null>(null);
   const [error, setError] = useState(false);
+  // Some cards have no text yet; `later`: a session waiting for them.
+  const [partial, setPartial] = useState(false);
+  const [later, setLater] = useState(false);
   const [order, setOrder] = useState<number[]>([]);
   const [pos, setPos] = useState(0);
   const [flipped, setFlipped] = useState(false);
@@ -142,25 +152,41 @@ export function Flashcards({
   const makeQueue = useCallback(
     (d: DeckData, p: Progress, c: DeckSettings, day: string) => {
       const sc = studyCards(d, c);
-      return buildQueue(
-        sc.map((x) => x.key),
-        p,
-        day,
-        c.newPerDay,
-      ).map((i) => deckReviewItem(slug, d, sc[i], c, p.cards[sc[i].key]));
+      const due = dueCards(sc, p, c, day);
+      // A card whose text is still on its way: the session waits for it.
+      if (due.some((x) => d.cards[x.idx].todo)) return null;
+      return due.map((x) => deckReviewItem(slug, d, x, c, p.cards[x.key]));
     },
     [slug],
   );
 
   useEffect(() => {
     let cancel = false;
-    fetch(`/anki/${slug}.json`)
-      .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((d: DeckData) => {
+    const ok = storageOk();
+    openDeck(slug, parts, ok ? loadDeckProgress(slug) : emptyProgress(), (d) => {
+      // Today's cards; with none, the first one, for the flip-through.
+      const c = deckSettings(ok ? loadSettings() : { retention: 0.9, decks: {} }, slug);
+      const due = ok ? dueCards(studyCards(d, c), loadDeckProgress(slug), c, dayKey()) : [];
+      return due.length ? due.map((x) => x.idx) : studyCards(d, c).slice(0, 1).map((x) => x.idx);
+    })
+      .then(({ deck: d, rest }) => {
         if (cancel) return;
         setDeck(d);
+        if (rest) {
+          setPartial(true);
+          // The others, once today's are on screen. Should they fail for
+          // good, the session stays usable: only the flip-through waits.
+          void rest().then(
+            (all) => {
+              if (cancel) return;
+              setDeck(all);
+              setPartial(false);
+            },
+            () => {},
+          );
+        }
         setOrder(d.cards.map((_, i) => i));
-        if (!storageOk()) return;
+        if (!ok) return;
         const s = loadSettings();
         setSettings(s);
         const stored = loadDeckProgress(slug);
@@ -168,7 +194,7 @@ export function Flashcards({
         if (p !== stored) saveDeckProgress(slug, p);
         setProgress(p);
         const day = dayKey();
-        const q = makeQueue(d, p, deckSettings(s, slug), day);
+        const q = makeQueue(d, p, deckSettings(s, slug), day) ?? [];
         setToday(day);
         setQueue(q);
         if (q.length) setMode("review");
@@ -177,7 +203,7 @@ export function Flashcards({
     return () => {
       cancel = true;
     };
-  }, [slug, makeQueue, setProgress]);
+  }, [slug, parts, makeQueue, setProgress]);
 
   const reviewing = mode === "review" && progress !== null;
   const summary = useMemo(
@@ -192,11 +218,21 @@ export function Flashcards({
       if (m === "review" && p && deck) {
         const day = dayKey();
         setToday(day);
-        setQueue(makeQueue(deck, p, c, day));
-      } else setPos(0);
+        const q = makeQueue(deck, p, c, day);
+        setLater(!q);
+        setQueue(q ?? []);
+      } else {
+        setLater(false);
+        setPos(0);
+      }
     },
     [cfg, deck, makeQueue],
   );
+  // The whole deck is in: start the session that was waiting for it.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the fetch's outcome
+    if (later && !partial) startMode("review");
+  }, [later, partial, startMode]);
 
   const onGrade = useCallback(
     (head: ReviewItem, g: Grade): Graded | undefined => {
@@ -323,15 +359,13 @@ export function Flashcards({
   const troubled = useMemo(() => {
     if (!deck || !progress) return [];
     return study.filter((c) => {
+      if (deck.cards[c.idx].todo) return false;
       const st = progress.cards[c.key];
       return st && (isLeech(st) || st.sus);
     });
   }, [deck, progress, study]);
 
-  const hasAudio = useMemo(
-    () => !!deck?.cards.slice(0, 200).some((c) => /pron-btn/.test(c.front + c.back)),
-    [deck],
-  );
+  const hasAudio = useMemo(() => !!deck && deckHasAudio(deck), [deck]);
   const tags = useMemo(() => (deck ? tagCounts(deck) : []), [deck]);
   const zoom = SIZES[sizeIdx];
   const cardCount = study.length;
@@ -370,6 +404,7 @@ export function Flashcards({
             {reviewing ? `${queue.length} ${tr("left")}` : `${pos + 1} / ${browse.length}`}
           </span>
         )}
+        {!deck && !error && <i className="sk fc-count-wait" aria-hidden="true" />}
       </header>
 
       {deck && progress && summary && (
@@ -410,6 +445,8 @@ export function Flashcards({
       {error ? (
         <p className="italic text-muted-warm">{tr("err")}</p>
       ) : !deck ? (
+        <DeckWait label={tr("loading")} />
+      ) : later ? (
         <GrowLoader>{tr("loading")}</GrowLoader>
       ) : !cardCount ? (
         <p className="italic text-muted-warm">{tr("empty")}</p>
@@ -435,13 +472,17 @@ export function Flashcards({
               className="fc-card flex w-full cursor-pointer items-center justify-center rounded-md border border-rule bg-paper p-6 text-center transition-[min-height] duration-200 hover:bg-paper sm:p-8"
               style={{ minHeight: `${22 * zoom}rem` }}
             >
-              <DeckFace
-                slug={slug}
-                css={deck.css}
-                html={flipped ? browseFaces.back : browseFaces.front}
-                zoom={zoom}
-                faceRef={browseFaceRef}
-              />
+              {browseCard && deck.cards[browseCard.idx].todo ? (
+                <Sprout />
+              ) : (
+                <DeckFace
+                  slug={slug}
+                  css={deck.css}
+                  html={flipped ? browseFaces.back : browseFaces.front}
+                  zoom={zoom}
+                  faceRef={browseFaceRef}
+                />
+              )}
             </button>
             <CardAudio audio={browseAudio} tr={(k, v) => t(k, v, locale)} locale={locale} keys />
 
@@ -609,6 +650,45 @@ export function Flashcards({
         </p>
       )}
     </main>
+  );
+}
+
+/** The cards to review today, in the order of the session. */
+const dueCards = (sc: StudyCard[], p: Progress, c: DeckSettings, day: string) =>
+  buildQueue(
+    sc.map((x) => x.key),
+    p,
+    day,
+    c.newPerDay,
+  ).map((i) => sc[i]);
+
+/** The session page before the deck is in: its tabs, its three counts, its
+ *  button and its settings row, empty, a seed coming up in the middle. */
+function DeckWait({ label }: { label: string }) {
+  return (
+    <div className="fc-wait">
+      <div className="fc-bar" aria-hidden="true">
+        <div className="fc-seg">
+          <i className="sk" />
+          <i className="sk" />
+        </div>
+        <div className="fc-stats">
+          {[0, 1, 2].map((i) => (
+            <span key={i} className="fc-stat">
+              <i className="sk" />
+              <i className="sk" />
+            </span>
+          ))}
+        </div>
+      </div>
+      <GrowLoader>{label}</GrowLoader>
+      <div className="fc-panel" aria-hidden="true">
+        <span className="fc-sum">
+          <i className="sk" />
+          <i className="sk" />
+        </span>
+      </div>
+    </div>
   );
 }
 

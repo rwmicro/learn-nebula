@@ -18,6 +18,8 @@ export function ThemesFilter({ total }: { total: number }) {
     const root = document.querySelector("[data-themes-groups]");
     if (!root) return total;
     const needle = fold(value.trim());
+    // Phones: a search looks through the whole list, not its first rows.
+    root.toggleAttribute("data-filtering", !!needle);
     let count = 0;
     root.querySelectorAll<HTMLElement>("[data-themes-group]").forEach((group) => {
       let inGroup = 0;

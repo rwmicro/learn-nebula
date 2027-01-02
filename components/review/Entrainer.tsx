@@ -105,7 +105,7 @@ export function Entrainer({ decks }: { decks: { slug: string; langues: boolean }
       <a className="old-back entrainer-back" href="/cartes/">
         ← {tr("tabbar.review")}
       </a>
-      <h1 className="defis-title">{tr("practice.title")}</h1>
+      <h1 className="page-title defis-title">{tr("practice.title")}</h1>
       <p className="entrainer-lede">{tr("practice.lede")}</p>
       <ul className="entrainer-tiles">
         {TILES.map(({ mode, tone, icon }) => (

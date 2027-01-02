@@ -4,7 +4,7 @@
 // where the browser has no recognition of its own (Firefox). Opt-in: about
 // 35 MB per language, kept in Cache Storage. Feature-detects, never throws.
 
-import { EARS_RATE, earsModel, padded } from "@/lib/tiny-asr";
+import { EARS_RATE, earsModel, earsModelUrl, loudness, padded } from "@/lib/tiny-asr";
 
 const KEY = "gk-device-ears";
 const CACHE_NAME = "device-ears";
@@ -32,7 +32,7 @@ export function earsOn(): boolean {
   }
 }
 
-/** Turn it on, or off: off also deletes the downloaded models. */
+/** Turn it on, or off: the downloaded models stay (deleteEars). */
 export function setEars(on: boolean): void {
   try {
     if (on) localStorage.setItem(KEY, "1");
@@ -40,9 +40,37 @@ export function setEars(on: boolean): void {
   } catch {
     /* localStorage unavailable */
   }
-  if (!on) {
-    releaseEars();
-    void globalThis.caches?.delete(CACHE_NAME).catch(() => false);
+  if (!on) releaseEars();
+}
+
+/** Delete the models of every language. */
+export async function deleteEars(): Promise<void> {
+  releaseEars();
+  await globalThis.caches?.delete(CACHE_NAME).catch(() => false);
+}
+
+/** The model of `tag` is on the device. */
+export async function earsStored(tag: string): Promise<boolean> {
+  const model = earsModel(tag);
+  try {
+    if (!model || !(await caches.has(CACHE_NAME))) return false;
+    const cache = await caches.open(CACHE_NAME);
+    return !!(await cache.match(earsModelUrl(model.file)));
+  } catch {
+    return false;
+  }
+}
+
+/** What the models take on the device, in bytes. */
+export async function earsSize(): Promise<number> {
+  try {
+    if (!(await caches.has(CACHE_NAME))) return 0;
+    const cache = await caches.open(CACHE_NAME);
+    let n = 0;
+    for (const k of await cache.keys()) n += (await (await cache.match(k))?.blob())?.size ?? 0;
+    return n;
+  } catch {
+    return 0;
   }
 }
 
@@ -127,12 +155,42 @@ async function samples(blob: Blob): Promise<Float32Array<ArrayBuffer>> {
   return out;
 }
 
+/** Follow how loud `stream` is, until the returned function is called. */
+function meter(stream: MediaStream, onLevel: (level: number) => void): () => void {
+  let ctx: AudioContext;
+  try {
+    ctx = new AudioContext();
+  } catch {
+    return () => {};
+  }
+  const an = ctx.createAnalyser();
+  an.fftSize = 1024;
+  ctx.createMediaStreamSource(stream).connect(an);
+  const buf = new Float32Array(an.fftSize);
+  let raf = 0;
+  let shown = 0;
+  const tick = () => {
+    an.getFloatTimeDomainData(buf);
+    // Up at once, down slowly: a voice, not a flicker.
+    shown = Math.max(loudness(buf), shown * 0.88);
+    onLevel(shown);
+    raf = requestAnimationFrame(tick);
+  };
+  tick();
+  return () => {
+    cancelAnimationFrame(raf);
+    onLevel(0);
+    void ctx.close().catch(() => {});
+  };
+}
+
 /** Record until stop(), then read it. Same contract as `listen` in
  *  partner-voice.ts; `onEnd` also gets "model" when the line was recorded but
  *  couldn't be read. */
 export function listenOnDevice(
   tag: string,
   onEnd?: (error: string | null) => void,
+  onLevel?: (level: number) => void,
 ): { stop(): Promise<string[]>; cancel(): void; started: Promise<void> } | null {
   const model = earsModel(tag);
   if (!model || !earsSupported()) return null;
@@ -140,10 +198,12 @@ export function listenOnDevice(
   let rec: MediaRecorder | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let over = false;
+  let unmeter = () => {};
   const parts: Blob[] = [];
   const close = () => {
     over = true;
     clearTimeout(timer);
+    unmeter();
     stream?.getTracks().forEach((t) => t.stop());
   };
   const started = (async () => {
@@ -157,6 +217,7 @@ export function listenOnDevice(
       rec = new MediaRecorder(s);
       rec.ondataavailable = (e) => void parts.push(e.data);
       rec.start();
+      if (onLevel) unmeter = meter(s, onLevel);
       timer = setTimeout(() => onEnd?.(null), MAX_MS);
     } catch (e) {
       if (over) return;
@@ -172,6 +233,7 @@ export function listenOnDevice(
       await started;
       const r = rec;
       if (!r || over) return [];
+      unmeter();
       if (r.state !== "inactive")
         await new Promise<void>((res) => {
           r.onstop = () => res();

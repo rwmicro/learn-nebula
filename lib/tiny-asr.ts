@@ -73,3 +73,12 @@ export function padded(pcm: Float32Array, rate = EARS_RATE): Float32Array<ArrayB
   out.set(pcm, pad);
   return out;
 }
+
+/** How loud a slice of sound is, 0 (a quiet room) to 1 (a voice close to the
+ *  microphone), on the ear's scale: -50 to -15 dB. */
+export function loudness(pcm: Float32Array): number {
+  let sum = 0;
+  for (const v of pcm) sum += v * v;
+  const db = 10 * Math.log10(sum / Math.max(1, pcm.length) + 1e-10);
+  return Math.min(1, Math.max(0, (db + 50) / 35));
+}

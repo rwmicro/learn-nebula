@@ -5,7 +5,7 @@
 // with their key. Saved in this browser only (lib/client/ai/provider.ts);
 // once saved it answers first, Gemini Nano and the downloaded model behind it.
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   PRESETS,
   listModels,
@@ -41,17 +41,34 @@ export function ChatProvider({ tr, phone }: { tr: Tr; phone: boolean }) {
   const urlOk = urlAllowed(baseUrl);
   const canSave = urlOk && !!model.trim() && (!p.needsKey || !!key.trim());
 
+  /** The provider on screen, to drop a test's answer that comes after the
+   *  reader picked another one. */
+  const testing = useRef(0);
+
+  /** Each provider has its own key: one typed for another is never kept in
+   *  the field, or « Tester » would send it to the wrong company. */
   function pick(id: string) {
     const np = presetOf(id);
+    const mine = saved?.preset === id ? saved : null;
+    testing.current++;
     setPresetId(id);
-    setBaseUrl(np?.baseUrl ?? "");
-    setModel("");
+    setBaseUrl(mine?.baseUrl ?? np?.baseUrl ?? "");
+    setKey(mine?.key ?? "");
+    setModel(mine?.model ?? "");
     setTest({ state: "idle" });
   }
 
+  function cancel() {
+    pick(saved?.preset ?? (phone ? "openai" : "ollama"));
+    setRemember(providerRemembered());
+    setEditing(false);
+  }
+
   async function runTest() {
+    const mine = ++testing.current;
     setTest({ state: "testing" });
     const out = await listModels({ preset: p.id, baseUrl, key });
+    if (mine !== testing.current) return;
     if (out.error) setTest({ state: "error", why: out.error });
     else {
       setTest({ state: "ok", models: out.models });
@@ -221,7 +238,7 @@ export function ChatProvider({ tr, phone }: { tr: Tr; phone: boolean }) {
                 {tr("chat.provForget")}
               </button>
             )}
-            <button type="button" className="gc-btn sec" onClick={() => setEditing(false)}>
+            <button type="button" className="gc-btn sec" onClick={cancel}>
               {tr("chat.cancel")}
             </button>
             <button type="button" className="gc-btn pri" disabled={!canSave} onClick={save}>

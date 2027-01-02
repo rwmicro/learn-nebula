@@ -30,6 +30,9 @@ export const SRC_COLORS = [
 
 export const SCOPE_KEY = "gkChatScope";
 export const DL_LATER_KEY = "gkLocalLlmLater";
+/** A download is going on in this tab (sessionStorage): changing page cuts
+ *  it, and the next page takes it up again. */
+export const DL_GOING_KEY = "gkLocalLlmGoing";
 /** Desktop layout: over the page, beside it, or wide (localStorage). Unset =
  *  beside the page where there is room (from 1100px), else over it. */
 export const LAYOUT_KEY = "gkChatLayout";
@@ -177,7 +180,7 @@ export const fmtMb = (bytes: number, locale: string) =>
 export type Sheet =
   null | "confirm" | "sources" | "unsupported" | "card" | "keys";
 export type NoteRef = { title: string; href: string; folder?: string };
-export type DlState = "idle" | "loading" | "ready" | "failed";
+export type DlState = "idle" | "loading" | "ready";
 
 export interface SpeechRec {
   lang: string;

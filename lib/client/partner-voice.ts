@@ -126,10 +126,12 @@ export function listen(
   mode: ListenMode,
   onInterim?: (text: string) => void,
   onEnd?: (error: string | null) => void,
+  /** How loud the reader is, 0 to 1 ("tiny" only). */
+  onLevel?: (level: number) => void,
 ): Listening | null {
   if (mode === "tiny") {
     audioSession("play-and-record");
-    return listenOnDevice(tag, onEnd);
+    return listenOnDevice(tag, onEnd, onLevel);
   }
   const R = recogniser();
   if (!R || mode === "none") return null;

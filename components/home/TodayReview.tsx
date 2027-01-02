@@ -4,9 +4,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { t } from "@/lib/i18n";
 import { useLocale } from "@/lib/client/use-locale";
 import { addDays, buildQueue, dayKey, grade as gradeCard, type Grade, type Progress } from "@/lib/srs";
-import { fetchJsonPool } from "@/lib/fetch-pool";
+import { openDeck } from "@/lib/deck-parts";
+import { mapPool } from "@/lib/fetch-pool";
 import { deckSettings, loadSettings } from "@/lib/client/srs-settings";
-import { migrateDeck, studyCards, type DeckData } from "@/lib/deck-cards";
+import { migrateDeck, studyCards } from "@/lib/deck-cards";
 import {
   dueQuestions,
   gradeQuestion,
@@ -96,9 +97,27 @@ export function TodayReview({ decks, mode }: { decks: AnkiDeck[]; mode?: Practic
       return c.due + c.fresh > 0;
     });
     if (wanted.length) setLoading([0, wanted.length]);
-    fetchJsonPool<DeckData>(
-      wanted.map((d) => `/anki/${d.slug}.json`),
-      { onEach: (n) => !cancel && setLoading([n, wanted.length]) },
+    // A big deck comes in parts: only those that hold this session's cards
+    // (lib/deck-parts.ts).
+    mapPool(
+      wanted,
+      (d) => {
+        const cfg = deckSettings(settings, d.slug);
+        const p = loadDeckProgress(d.slug);
+        return openDeck(d.slug, d.parts, p, (data) => {
+          const sc = studyCards(data, cfg);
+          const pick = mode
+            ? sc.filter((x) => practicePick(mode, p.cards[x.key], today))
+            : buildQueue(
+                sc.map((x) => x.key),
+                p,
+                today,
+                cfg.newPerDay,
+              ).map((i) => sc[i]);
+          return pick.map((x) => x.idx);
+        }).then((o) => o.deck);
+      },
+      (n) => !cancel && setLoading([n, wanted.length]),
     ).then((datas) => {
       const loaded = wanted.map((d, i) => ({ d, data: datas[i] }));
       if (cancel) return;

@@ -95,24 +95,129 @@
 .dash-hello:not([data-ready]) {
   visibility: hidden;
 }
+/* Until then the slot above it, filled before the first paint from the
+   clock and this browser's history (lib/home-kept.ts, `hello`). */
+.dash-hello-slot {
+  display: none;
+}
+:root[data-hello] .dash-hello-slot {
+  display: block;
+}
+:root[data-hello] .dash-hello-slot .dash-hello {
+  visibility: visible;
+}
+:root[data-hello] .dash-hello-slot ~ * {
+  display: none;
+}
 
 /* A returning reader (data-returning, set in <head> by lib/returning.ts)
    never sees the welcome card while the home is still reading their
    progress: the band and an empty card hold the place of the next step. */
-.dash-wait {
+.dash-wait,
+.dash-band--wait,
+.dash-kept,
+.dash-sil {
   display: none;
 }
-:root[data-returning="regular"] .dash:not([data-settled]) .dash-wait {
+:root[data-returning="regular"] .dash:not([data-settled]) > :is(.dash-wait, .dash-band--wait, .dash-kept) {
   display: block;
 }
-:root[data-returning="regular"] .dash:not([data-settled]) .dash-welcome {
+:root[data-returning="regular"] .dash:not([data-settled]) > :is(.dash-welcome, .dash-held) {
   display: none;
 }
-:root[data-returning="regular"] .dash:not([data-settled]) .dash-held {
-  visibility: hidden;
+/* Last time there was no path to resume: the welcome card stays. */
+:root[data-kept="welcome"][data-returning="regular"] .dash:not([data-settled]) > :is(.dash-wait, .dash-band--wait) {
+  display: none;
+}
+:root[data-kept="welcome"][data-returning="regular"] .dash:not([data-settled]) > .dash-welcome {
+  display: block;
+}
+/* Nothing kept from last time (lib/home-kept.ts): two paths and the row to
+   discover, as silhouettes. */
+:root:not([data-kept]) .dash-sil {
+  display: block;
+}
+.sk-h {
+  width: 8.5rem;
+  height: 0.8125rem;
+  margin: 1.5rem 1.375rem 0.5rem;
+}
+.dash-sil-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  height: 4.625rem;
+  padding: 0 0.875rem;
+  border: 0.5px solid var(--dash-edge);
+  border-radius: var(--radius-lg);
+  background: var(--dash-card);
+  box-shadow: var(--dash-shadow);
+}
+.dash-sil-row > .sk {
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--radius-md);
+}
+.dash-sil-row > span {
+  flex: 1;
+}
+.dash-sil-row > span .sk {
+  width: 55%;
+}
+.dash-sil-row > span .sk + .sk {
+  width: 80%;
+  height: 0.5rem;
+  margin-top: 0.5rem;
+}
+.dash-sil-disc {
+  display: flex;
+  gap: 0.625rem;
+  padding: 0.125rem 1rem 0.25rem;
+  overflow: hidden;
+}
+.dash-sil-disc .sk {
+  flex: none;
+  width: 8.875rem;
+  height: 7.5rem;
+  border-radius: var(--radius-lg);
+}
+/* The note of the day before the date is known. */
+.dash-sil-note {
+  display: block;
+  margin: 0 1rem;
+  padding: 1.25rem 1.125rem;
+  border: 0.5px solid var(--dash-edge);
+  border-radius: var(--radius-lg);
+  background: var(--dash-card);
+  box-shadow: var(--dash-shadow);
+}
+.dash-sil-note .sk + .sk {
+  margin-top: 0.8125rem;
+}
+.dash-sil-note .sk:nth-child(1) {
+  width: 45%;
+  height: 0.5rem;
+}
+.dash-sil-note .sk:nth-child(2) {
+  width: 80%;
+  height: 1.25rem;
+  margin-bottom: 1.1rem;
+}
+.dash-sil-note .sk:nth-child(6) {
+  width: 60%;
+}
+.dash-sil-note .sk:nth-child(7) {
+  width: 20%;
+  height: 0.625rem;
+  margin-top: 1.25rem;
+  margin-inline-start: auto;
 }
 .dash-wait .dash-next-tx {
   flex: 1;
+}
+.dash-wait .dash-next-art {
+  background: var(--wash-2);
 }
 .dash-wait .dash-next-tx i {
   display: block;
@@ -142,6 +247,9 @@
 }
 .dash-wait .dash-quiet {
   height: 1.25rem;
+}
+:root[data-kept] .dash-wait .dash-quiet {
+  height: auto;
 }
 
 /* The card kept from last time (lib/home-resume.ts): <html> carries what it
@@ -186,6 +294,38 @@
 }
 :root[data-resume] .dash-wait-cta::before {
   content: var(--gk-r-cta);
+}
+
+/* The painting (components/home/HomePainting.tsx): its 16-pixel copy, blurred,
+   from the first paint; the picture comes into focus over it. */
+.dash-paint {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.dash-paint::before {
+  content: "";
+  position: absolute;
+  inset: -1.25rem;
+  background: url("data:image/webp;base64,UklGRm4AAABXRUJQVlA4IGIAAAAQAgCdASoQAA0AAgA0JYgC7AYv1jDKnAAAAP7wTVBYaNEnYO2oazXpzJTfS+U2kCNIYeYY42ixJUSnsadBvDozcsp9Yfwc/TsPnf5TXV86pqFGoT6KhBsnF0C5lmucuAAAAA==") 50% 53% / cover;
+  filter: blur(0.625rem);
+}
+.dash-paint img {
+  position: relative;
+}
+.dash-paint img[data-in] {
+  animation: dash-focus 0.9s ease-out;
+}
+@keyframes dash-focus {
+  from {
+    opacity: 0.05;
+    filter: blur(0.625rem);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dash-paint img[data-in] {
+    animation: none;
+  }
 }
 
 /* The welcome card (first and second visits): the painting, the quote,

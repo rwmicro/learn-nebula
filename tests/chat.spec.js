@@ -213,3 +213,161 @@ test.describe("Garden chat, the reader's own provider", () => {
     expect(saved).toEqual({ preset: "ollama", baseUrl: "http://localhost:11434/v1", model: "llama3.2" });
   });
 });
+
+test.describe("Garden chat, when things don't go straight", () => {
+  // The service worker would fetch the model's worker itself, past page.route().
+  test.use({ serviceWorkers: "block" });
+  test.skip(({ isMobile }) => isMobile, "desktop panel; the phone layout shares the same code");
+
+  /** A Nano slow enough to be interrupted. */
+  function slowNano() {
+    const session = () => ({
+      clone: async () => session(),
+      destroy() {},
+      async *promptStreaming(_text, { signal } = {}) {
+        for (let i = 0; i < 60; i++) {
+          await new Promise((r) => setTimeout(r, 50));
+          if (signal?.aborted) throw new DOMException("stopped", "AbortError");
+          yield `morceau ${i}, `;
+        }
+      },
+    });
+    self.LanguageModel = { availability: async () => "available", create: async () => session() };
+  }
+  /** No Nano, a GPU for the downloadable model, and its worker played by a
+   *  script: `loadMs` to load, `fail` to refuse. */
+  const downloadable = async (page, { loadMs = 300, fail = "" } = {}) => {
+    await page.addInitScript(() => {
+      delete self.LanguageModel;
+      Object.defineProperty(navigator, "gpu", {
+        configurable: true,
+        value: { requestAdapter: async () => ({ features: new Set(), limits: {} }) },
+      });
+    });
+    await page.route("**/js/local-llm.worker.js", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "text/javascript",
+        body: `self.onmessage = async ({ data: m }) => {
+          if (m.type !== "load") return;
+          for (let i = 1; i <= 10; i++) {
+            await new Promise((r) => setTimeout(r, ${loadMs / 10}));
+            postMessage({ type: "progress", model: m.model, loaded: i * 1e8, total: 1e9 });
+          }
+          postMessage(${fail ? `{ type: "load-error", model: m.model, message: ${JSON.stringify(fail)} }` : `{ type: "ready", model: m.model }`});
+        };`,
+      }),
+    );
+  };
+  const context = (page, delay = 0) =>
+    page.route("**/api/ask/context", async (route) => {
+      if (delay) await new Promise((r) => setTimeout(r, delay));
+      await route
+        .fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(CONTEXT) })
+        .catch(() => {});
+    });
+  const field = (page) => page.locator(".gc .gc-comp textarea");
+  const kept = (page) =>
+    page.evaluate(() => JSON.parse(localStorage.getItem("gkChats") || "[]").map((c) => c.title));
+
+  test("« Arrêter » during the search gives the question back", async ({ page }) => {
+    await page.addInitScript(slowNano);
+    await context(page, 5000);
+    await home(page);
+    await ask(page, "Une question");
+    await expect(page.locator(".gc .gc-status")).toBeVisible();
+    await page.locator(".gc .gc-stop").click();
+    await expect(page.locator(".gc .gc-stop")).toHaveCount(0);
+    await expect(field(page)).toHaveValue("Une question");
+  });
+
+  test("« Expliquer » during an answer is asked, and the first conversation kept", async ({ page }) => {
+    await page.addInitScript(slowNano);
+    await context(page);
+    await home(page);
+    await ask(page, "Première question");
+    await expect(page.locator(".gc .gc-ai-live")).toContainText("morceau", { timeout: 15000 });
+    await page.evaluate(() =>
+      window.dispatchEvent(new CustomEvent("gk:explain", { detail: { text: "Le passage choisi." } })),
+    );
+    await expect(page.locator(".gc .gc-pq")).toContainText("Le passage choisi.");
+    await expect(page.locator(".gc .gc-ai-live")).toContainText("morceau", { timeout: 15000 });
+    expect(await kept(page)).toEqual(["Première question"]);
+  });
+
+  test("Entrée while an answer is written doesn't stop it", async ({ page }) => {
+    await page.addInitScript(slowNano);
+    await context(page);
+    await home(page);
+    await ask(page, "Première question");
+    await expect(page.locator(".gc .gc-ai-live")).toContainText("morceau", { timeout: 15000 });
+    await field(page).fill("La suivante");
+    await field(page).press("Enter");
+    await expect(page.locator(".gc div.gc-ai")).toContainText("morceau 59", { timeout: 15000 });
+    await expect(field(page)).toHaveValue("La suivante");
+  });
+
+  test("a cancelled download comes back to the offer", async ({ page }) => {
+    await downloadable(page, { loadMs: 20000 });
+    await context(page);
+    await home(page);
+    await page.evaluate(() => window.dispatchEvent(new Event("gk:pin-chat")));
+    await page.locator(".gc .gc-dl .gc-btn.pri").click();
+    await page.locator(".gc-sheet .gc-btn.pri").click();
+    await page.locator(".gc .gc-prog button").click();
+    await expect(page.locator(".gc .gc-dl")).toBeVisible();
+    await expect(page.locator(".gc .gc-dl [role=alert]")).toHaveCount(0);
+  });
+
+  test("a download cut by leaving the app is offered from where it was", async ({ page }) => {
+    await downloadable(page);
+    await context(page);
+    await home(page);
+    // Half the weights' parts, as a closed page leaves them (lib/model-parts.ts).
+    await page.evaluate(async () => {
+      localStorage.setItem("gk-local-llm", "1");
+      const c = await caches.open("transformers-cache");
+      const size = 80 * 8 * 1024 * 1024;
+      for (const id of ["Qwen3.5-2B-ONNX", "LFM2-700M-ONNX"])
+        for (let i = 0; i < 20; i++)
+          await c.put(
+            `https://huggingface.co/onnx-community/${id}/resolve/main/onnx/model_q4.onnx_data?gk-part=${i}.80.${size}.v1`,
+            new Response("x"),
+          );
+    });
+    await page.reload();
+    // As in home(): the event is lost before the page is hydrated.
+    await page.waitForFunction(() => window.chatListens, null, { timeout: 15000 });
+    await page.evaluate(() => window.dispatchEvent(new Event("gk:pin-chat")));
+    await expect(page.locator(".gc .gc-dl")).toContainText("168 Mo");
+    const go = page.locator(".gc .gc-dl .gc-btn.pri");
+    await expect(go).toContainText("Reprendre");
+    // Agreed to already: no second confirmation.
+    await go.click();
+    await expect(page.locator(".gc .gc-prog")).toBeVisible();
+    await expect(page.locator(".gc-sheet")).toHaveCount(0);
+  });
+
+  test("a download that fails says why, on the offer", async ({ page }) => {
+    await downloadable(page, { fail: "503 for model.onnx" });
+    await context(page);
+    await home(page);
+    await page.evaluate(() => window.dispatchEvent(new Event("gk:pin-chat")));
+    await page.locator(".gc .gc-dl .gc-btn.pri").click();
+    await page.locator(".gc-sheet .gc-btn.pri").click();
+    await expect(page.locator(".gc .gc-dl [role=alert]")).toContainText("503 for model.onnx");
+  });
+
+  test("a key typed for one provider never follows to another", async ({ page }) => {
+    await downloadable(page);
+    await home(page);
+    await page.evaluate(() => window.dispatchEvent(new Event("gk:pin-chat")));
+    await page.locator(".gc .gc-top .gc-menu-btn").click();
+    await page.locator(".gc .gc-more [role=menuitem]").filter({ hasText: "glages" }).click();
+    await page.locator(".gc .gc-set .gc-btn-fit").first().click();
+    await page.locator(".gc .gc-prov select").selectOption("openai");
+    await page.locator(".gc .gc-prov input[type=password]").fill("sk-openai");
+    await page.locator(".gc .gc-prov select").selectOption("anthropic");
+    await expect(page.locator(".gc .gc-prov input[type=password]")).toHaveValue("");
+  });
+});

@@ -531,7 +531,7 @@ export function Duel() {
           {err === "create" && <p className="duo-err">{tr("duo.err.create")}</p>}
         </section>
         <p className="duo-note">{tr("duo.nothingStored")}</p>
-        {/* Beside the card from 1100px (duel.css): what happens next. */}
+        {/* Beside the card from 1024px (duel.css): what happens next. */}
         <aside className="duo-how" aria-labelledby="duo-how-h">
           <div className="duo-how-scene deco" dangerouslySetInnerHTML={{ __html: SCENES.duel }} />
           <h2 id="duo-how-h">{tr("duo.howTitle")}</h2>

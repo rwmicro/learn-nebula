@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { PARTNER_DATA, PARTNER_LANGS } from "./partner-scenes";
-import { EARS_WASM, earsModel, joinWords, padded } from "./tiny-asr";
+import { EARS_WASM, earsModel, joinWords, loudness, padded } from "./tiny-asr";
 
 describe("TinyASR", () => {
   it("has a model for every language of /parler/, from its recognition tag", () => {
@@ -25,5 +25,14 @@ describe("TinyASR", () => {
     expect(out.length).toBe(12);
     expect([...out.slice(5, 7)]).toEqual([0.5, -0.5]);
     expect(Math.max(...out.slice(0, 5).map(Math.abs))).toBeLessThan(0.001);
+  });
+
+  it("measures a voice between silence and full", () => {
+    expect(loudness(new Float32Array(100))).toBe(0);
+    expect(loudness(new Float32Array(0))).toBe(0);
+    const voice = loudness(new Float32Array(100).fill(0.05));
+    expect(voice).toBeGreaterThan(0.4);
+    expect(voice).toBeLessThan(0.9);
+    expect(loudness(new Float32Array(100).fill(0.9))).toBe(1);
   });
 });
