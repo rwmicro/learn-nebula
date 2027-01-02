@@ -46,6 +46,7 @@ import {
   type Train,
 } from "./chess-records";
 import { HANZI_KEY } from "./hanzi-key";
+import { EXAM_KEY, mergeExams, parseExams, type ExamRecords } from "./path-exam";
 import { SHELL_KEY, mergeShell, parseShell, type ShellDone } from "./shell-progress";
 import { LOG_KEY, mergeLogs, parseLog, type ReviewLog } from "./srs-log";
 
@@ -57,6 +58,7 @@ export type KindId =
   | "reading"
   | "known"
   | "targets"
+  | "pathExams"
   | "questions"
   | "decks"
   | "reviewLog"
@@ -93,6 +95,8 @@ export const PROGRESS_KEYS: KeySpec[] = [
   { kind: "known", key: "gkKnown" },
   // The note each reading path is aimed at, {pathSlug: noteSlug} (/parcours/).
   { kind: "targets", key: "gkPathTarget" },
+  // Best score and badge of each path's final test (lib/path-exam.ts).
+  { kind: "pathExams", key: EXAM_KEY },
   // "À lire plus tard", highlights and the per-day activity log (lib/personal.ts).
   { kind: "bookmarks", key: "gkBookmarks" },
   { kind: "highlights", key: "gkHighlights" },
@@ -167,6 +171,10 @@ function sanitize(kind: KindId, value: unknown): unknown {
         if (path && typeof note === "string" && note) out[path] = note;
       }
       return Object.keys(out).length ? out : null;
+    }
+    case "pathExams": {
+      const e = parseExams(json);
+      return Object.keys(e).length ? e : null;
     }
     case "questions": {
       const d: NoteDeckLike = parseNoteDeck(json);
@@ -525,6 +533,8 @@ export function mergeValue(
         local as Record<string, KnownEntry>,
         incoming as Record<string, KnownEntry>,
       );
+    case "pathExams":
+      return mergeExams(local as ExamRecords, incoming as ExamRecords);
     case "reviewLog":
       return mergeLogs(local as ReviewLog, incoming as ReviewLog);
     case "bookmarks":
@@ -566,6 +576,7 @@ function unitsOf(key: string, v: unknown): Record<string, string> {
     kind === "reading" ||
     kind === "known" ||
     kind === "targets" ||
+    kind === "pathExams" ||
     kind === "reviewLog" ||
     kind === "bookmarks" ||
     kind === "activity" ||
@@ -647,6 +658,7 @@ export function planImport(
     reading: zero(),
     known: zero(),
     targets: zero(),
+    pathExams: zero(),
     questions: zero(),
     decks: zero(),
     reviewLog: zero(),

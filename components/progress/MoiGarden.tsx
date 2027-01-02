@@ -1,6 +1,9 @@
 "use client";
 
-import type { CSSProperties, ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { pathName } from "@/lib/i18n";
+import { useLocale } from "@/lib/client/use-locale";
+import { EXAM_ICON, examBadges, loadExams } from "@/lib/path-exam";
 import { MILESTONE_ICON } from "@/components/progress/Milestones";
 import { progressToNext, type MilestoneRow } from "@/lib/milestones";
 
@@ -100,6 +103,7 @@ type Tr = (k: string, v?: Record<string, string | number>) => string;
 /** Milestones as badges, closest first: a ring for the one under way, a
  *  gold medal once every threshold of its kind is reached. */
 export function MilestoneBadges({ rows, tr }: { rows: MilestoneRow[]; tr: Tr }) {
+  const locale = useLocale();
   const label = (r: MilestoneRow) => {
     const n = r.next ?? r.reached[r.reached.length - 1];
     return tr(n === 1 && r.kind === "read" ? "jalons.read1" : `jalons.${r.kind}`, { n });
@@ -107,6 +111,8 @@ export function MilestoneBadges({ rows, tr }: { rows: MilestoneRow[]; tr: Tr }) 
   // A step already reached stays on show, first, beside the next ones: the
   // row only told what was still ahead.
   const earned = rows.filter((r) => r.next !== null && r.reached.length > 0);
+  const [exams, setExams] = useState<ReturnType<typeof examBadges>>([]);
+  useEffect(() => setExams(examBadges(loadExams())), [rows]);
   const soon = rows.find((r) => r.next !== null && (r.value > r.from || r.reached.length > 0));
   return (
     <ul className="moi-badges">
@@ -124,6 +130,20 @@ export function MilestoneBadges({ rows, tr }: { rows: MilestoneRow[]; tr: Tr }) 
           </li>
         );
       })}
+      {/* The final tests passed (lib/path-exam.ts), in the path's colour. */}
+      {exams.map((e) => (
+        <li key={`exam-${e.slug}`} className="got moi-badge-earned" data-family={e.family}>
+          <span className="moi-badge moi-badge--exam" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d={EXAM_ICON} />
+            </svg>
+          </span>
+          <b>
+            <a href={`/parcours/${e.slug}/`}>{pathName(e, "title", locale)}</a>
+          </b>
+          <small>{tr("pathExam.badge", { n: e.best, total: e.of })}</small>
+        </li>
+      ))}
       {rows.map((r) => {
         const done = r.next === null;
         const started = r.value > r.from || r.reached.length > 0;
