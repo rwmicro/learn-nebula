@@ -9,6 +9,8 @@ import {
   savedProgress,
   type ReadingStore,
 } from "@/lib/reading-progress";
+import { isChanged } from "@/lib/note-changes";
+import { useChangeIndex } from "@/lib/client/note-changes";
 import type { FolderRow, NoteRow } from "@/lib/node/notes-browse";
 import { splitRank } from "@/lib/folder-label";
 import { DisciplineIcon } from "@/components/ui/DisciplineIcon";
@@ -120,12 +122,12 @@ export function FolderRows({ rows }: { rows: FolderRow[] }) {
   );
 }
 
-type Filter = "all" | "unread" | "started" | "read";
+type Filter = "all" | "unread" | "started" | "read" | "changed";
 
 function stateOf(
   store: ReadingStore,
   n: NoteRow,
-): Exclude<Filter, "all"> | null {
+): Exclude<Filter, "all" | "changed"> | null {
   if (!n.slug) return null;
   if (isRead(store, n.slug)) return "read";
   return savedProgress(store, n.slug) != null ? "started" : "unread";
@@ -135,20 +137,29 @@ function stateOf(
  *  that keep only what is left to read. */
 export function NoteRows({ notes }: { notes: NoteRow[] }) {
   const store = useReadingStore();
+  const index = useChangeIndex(store);
   const tr = useT();
   const [filter, setFilter] = useState<Filter>("all");
   const states = useMemo(
     () => notes.map((n) => stateOf(store, n)),
     [notes, store],
   );
+  // Read, but changed since (lib/note-changes.ts).
+  const changed = useMemo(
+    () => notes.map((n) => isChanged(store, n.slug, index)),
+    [notes, store, index],
+  );
   const counts = useMemo(() => {
-    const c = { all: notes.length, unread: 0, started: 0, read: 0 };
+    const c = { all: notes.length, unread: 0, started: 0, read: 0, changed: 0 };
     for (const s of states) if (s) c[s]++;
+    c.changed = changed.filter(Boolean).length;
     return c;
-  }, [notes, states]);
+  }, [notes, states, changed]);
   const anyState = counts.read + counts.started > 0;
   const shown = notes.filter(
-    (_, i) => filter === "all" || states[i] === filter,
+    (_, i) =>
+      filter === "all" ||
+      (filter === "changed" ? changed[i] : states[i] === filter),
   );
 
   return (
@@ -159,7 +170,7 @@ export function NoteRows({ notes }: { notes: NoteRow[] }) {
           role="group"
           aria-label={tr("notesTab.filterAria")}
         >
-          {(["all", "unread", "started", "read"] as const).map((f) =>
+          {(["all", "unread", "started", "read", "changed"] as const).map((f) =>
             f !== "all" && counts[f] === 0 ? null : (
               <button
                 key={f}
@@ -207,7 +218,14 @@ export function NoteRows({ notes }: { notes: NoteRow[] }) {
                   )}
                 </span>
                 <span className="nb-tx">
-                  <b>{n.title}</b>
+                  <b>
+                    {n.title}
+                    {isChanged(store, n.slug, index) && (
+                      <small className="changed-mark" title={tr("noteChanged.title")}>
+                        {tr("noteChanged.changed")}
+                      </small>
+                    )}
+                  </b>
                   {s && s !== "unread" && (
                     <span className="sr-only">
                       {" "}

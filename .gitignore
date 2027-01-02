@@ -81,6 +81,9 @@ test-results/
 
 content/vault-images.json
 
+# what changed in each note (scripts/build-note-changes.ts)
+/content/note-changes.json
+
 # compiled server (pnpm build:server / the Dockerfile `server` stage)
 /build/
 

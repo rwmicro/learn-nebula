@@ -1787,7 +1787,8 @@
       "all": "Toutes",
       "unread": "Non lues",
       "started": "En cours",
-      "read": "Lues"
+      "read": "Lues",
+      "changed": "Modifiées"
     },
     "state": {
       "started": "en cours",
@@ -4120,5 +4121,15 @@
     "resigned": "Abandon",
     "flag": "Au temps",
     "left": "Partie interrompue"
+  },
+  "noteChanged": {
+    "title": "Modifiée depuis ta lecture",
+    "sections": "Ce qui a changé",
+    "whole": "Le texte de la note a changé.",
+    "intro": "Introduction",
+    "changed": "modifiée",
+    "new": "nouvelle",
+    "seen": "C’est vu",
+    "seenDone": "Modifications vues"
   }
 }

@@ -876,6 +876,8 @@ export function readStateHtml(
   minutes: number,
   folder?: { name: string; slugs: string[] },
   now?: { title: string; family?: string | null },
+  /** Date of the vault in this page, kept with the read (lib/note-changes.ts). */
+  vault = 0,
 ): string {
   // The folder's notes, for the phone card's "1 sur 2 dans Un graphique".
   const f =
@@ -888,7 +890,7 @@ export function readStateHtml(
     : "";
   return (
     `<div class="read-state" data-pagefind-ignore hidden` +
-    ` data-slug="${escapeHtml(slug)}" data-minutes="${minutes}"${f}${n}></div>`
+    ` data-slug="${escapeHtml(slug)}" data-minutes="${minutes}"${vault ? ` data-vault="${vault}"` : ""}${f}${n}></div>`
   );
 }
 

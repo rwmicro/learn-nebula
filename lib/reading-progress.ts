@@ -27,6 +27,10 @@ export interface ReadingEntry {
   t: number;
   /** When the note was marked read, seconds since the epoch; absent = unread. */
   r?: number;
+  /** Date of the vault in the page that was read, seconds since the epoch:
+   *  what lib/note-changes.ts compares with the note's later edits. Absent on
+   *  older reads, which go by `r`. */
+  v?: number;
 }
 
 export type ReadingStore = Record<string, ReadingEntry>;
@@ -75,6 +79,7 @@ export function parseStore(raw: string | null | undefined): ReadingStore {
     if (!Number.isFinite(p) || !Number.isFinite(t)) continue;
     const entry: ReadingEntry = { p: clamp(Math.round(p), 0, 1000), t: Math.round(t) };
     if (e.r != null && Number.isFinite(Number(e.r))) entry.r = Math.round(Number(e.r));
+    if (entry.r != null && Number(e.v) > 0 && Number.isFinite(Number(e.v))) entry.v = Math.round(Number(e.v));
     out[slug] = entry;
   }
   return out;
@@ -111,12 +116,31 @@ export function recordProgress(
 ): ReadingStore {
   const prev = store[slug];
   const p = Math.round(clamp(progress, 0, 1) * 1000);
-  const entry: ReadingEntry = prev?.r != null ? { p: 0, t: sec(now), r: prev.r } : { p, t: sec(now) };
+  const entry: ReadingEntry = prev?.r != null ? { ...prev, p: 0, t: sec(now) } : { p, t: sec(now) };
   return { ...store, [slug]: entry };
 }
 
-export function markRead(store: ReadingStore, slug: string, now = Date.now()): ReadingStore {
-  return { ...store, [slug]: { p: 0, t: sec(now), r: sec(now) } };
+export function markRead(
+  store: ReadingStore,
+  slug: string,
+  now = Date.now(),
+  /** Date of the vault in the page (`data-vault`), when it is known. */
+  vault = 0,
+): ReadingStore {
+  return { ...store, [slug]: { p: 0, t: sec(now), r: sec(now), ...(vault > 0 ? { v: vault } : {}) } };
+}
+
+/** The reader has seen what changed in a note already read: the day it was
+ *  first read stays. */
+export function markChangesSeen(
+  store: ReadingStore,
+  slug: string,
+  vault: number,
+  now = Date.now(),
+): ReadingStore {
+  const prev = store[slug];
+  if (prev?.r == null || !(vault > 0)) return store;
+  return { ...store, [slug]: { ...prev, t: sec(now), v: Math.max(vault, prev.v ?? 0) } };
 }
 
 /** Back to unread: the entry goes entirely (no position worth resuming). */

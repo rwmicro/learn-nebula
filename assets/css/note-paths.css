@@ -160,6 +160,136 @@ main .further li::before {
   color: var(--garden);
 }
 
+/* --- "Modifiée depuis ta lecture" ------------------------------------------
+   Under the line of the title, for a note read before its last edits
+   (lib/node/note-changes.ts): a pill that opens the sections concerned. */
+.note-changed {
+  margin: -0.6rem 0 1.5rem;
+  font-family: var(--font-ui);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.note-changed > summary {
+  display: inline-block;
+  list-style: none;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+.note-changed > summary::-webkit-details-marker {
+  display: none;
+}
+.note-changed > summary:focus-visible,
+.nc-seen:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+.nc-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2rem;
+  padding: 0 0.7rem;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--callout-amber) 13%, transparent);
+  color: color-mix(in srgb, var(--callout-amber) 70%, var(--ink));
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.note-changed > summary:hover .nc-pill {
+  background: color-mix(in srgb, var(--callout-amber) 20%, transparent);
+}
+.nc-n {
+  min-width: 1.25rem;
+  padding: 0 0.3rem;
+  box-sizing: border-box;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--callout-amber) 20%, transparent);
+  font-size: 0.8rem;
+  line-height: 1.25rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.nc-n:empty {
+  display: none;
+}
+.note-changed[open] .nc-pill svg {
+  transform: rotate(180deg);
+}
+.nc-card {
+  margin-top: 0.6rem;
+  padding: 0.8rem 1rem 0.9rem;
+  border-radius: var(--radius-md);
+  background: var(--wash);
+}
+main .nc-card .nc-h {
+  margin: 0 0 0.35rem;
+  font: 600 0.9rem/1.5 var(--font-ui);
+  color: var(--muted);
+  text-align: start;
+}
+main .nc-card ul {
+  margin: 0 0 0.7rem;
+  padding: 0;
+  list-style: none;
+}
+main .nc-card li {
+  margin: 0;
+  padding: 0.2rem 0;
+  font: 1rem/1.45 var(--font-ui);
+}
+main .nc-card li::before {
+  content: none;
+}
+.nc-card li:not([data-kind="n"]) .nc-new {
+  display: none;
+}
+.nc-new {
+  margin-inline-start: 0.25rem;
+  color: color-mix(in srgb, var(--callout-amber) 70%, var(--ink));
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.nc-seen {
+  appearance: none;
+  min-height: 2.25rem;
+  padding: 0 0.9rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-pill);
+  background: var(--paper);
+  color: var(--ink);
+  font: 500 0.95rem var(--font-ui);
+  cursor: pointer;
+}
+.nc-seen:hover {
+  border-color: var(--ink);
+}
+/* The same word beside each section concerned (set by reading-state.js). */
+.article-body > h2[data-changed]::after {
+  content: attr(data-changed);
+  display: inline-block;
+  /* The heading's own "#" link already leaves a gap. */
+  margin-inline-start: 0.1rem;
+  padding: 0 0.5rem;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--callout-amber) 13%, transparent);
+  color: color-mix(in srgb, var(--callout-amber) 70%, var(--ink));
+  font: 600 0.8rem/1.6 var(--font-ui);
+  letter-spacing: 0;
+  text-transform: none;
+  vertical-align: 0.25em;
+}
+@media (max-width: 639.98px) {
+  .note-changed {
+    margin: 0 0 1rem;
+  }
+  main .nc-card li {
+    padding: 0.4rem 0;
+  }
+  .nc-seen {
+    min-height: 2.75rem;
+  }
+}
+
 /* Cross-document view transition target (see palette.css): a note title
    clicked in a list morphs into this H1. One per page, so the name is static. */
 .title-note {
@@ -167,9 +297,13 @@ main .further li::before {
 }
 
 @media print {
+  .article-body > h2[data-changed]::after {
+    content: none;
+  }
   .prereq-path,
   .read-badge,
   .read-state,
+  .note-changed,
   .read-check {
     display: none !important;
   }

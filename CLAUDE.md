@@ -132,6 +132,17 @@ image tag in `ci.yml` together with `@playwright/test`.
   the right-hand column, narrower a small picture beside the title (round on
   phones); both open one native `popover` with the full credit, no script. The
   sepia is CSS only: the vault keeps the original colours.
+- **"Modifiée depuis ta lecture"**: `scripts/build-note-changes.ts` (after
+  `fetch-notes`) reads pensine's whole git history (a throwaway blobless bare
+  clone, no LFS) and compares every version of a note with today's, section by
+  section (`lib/node/note-diff.ts`: words only; layout, clips and typos don't
+  count, a figure does) → `content/note-changes.json` (git-ignored; no file or
+  the fixture vault: no mark). A read keeps the vault's date of the page it was
+  read on (`v` in `gkReading`, else `r` is used). The note shows a line under
+  its title (`lib/node/note-changes.ts`, shown before the first paint by the
+  inlined `showNoteChanges`, which must stay self-contained), the lists a
+  "modifiée" mark from `/note-changes.json` (`lib/client/note-changes.ts`).
+  "C'est vu", or reading to the end again, clears it.
 - **Components** are sorted by area: `components/layout/` (site chrome: `Header`,
   `SiteBar`, `MobileTabBar`, `Footer`, `LangSwitcher`…), `home/`, `note/`,
   `review/` (cards, SRS), `paths/` (parcours), `explore/` (notes browser, graph,
