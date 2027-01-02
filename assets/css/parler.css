@@ -1235,8 +1235,8 @@
 }
 
 /* Phones: the setup was a long column of full-width cards (four partners,
-   seven scenes), with the start button at its very end. The cards go two by
-   two, and the start button stays at hand above the tab bar. */
+   seven scenes). The cards go two by two; the start button closes the page,
+   once the choices are made, and doesn't follow the screen. */
 @media (max-width: 639.98px) {
   .parler {
     padding-bottom: 1rem;
@@ -1292,33 +1292,9 @@
     font-size: 0.76rem;
     line-height: 1.3;
   }
-  .pt-start-sticky {
-    position: sticky;
-    bottom: calc(var(--gk-tabbar-h, 0px) + 0.5rem);
-    z-index: 5;
-    gap: 0.4rem;
-    margin: 0.75rem -1rem 1.5rem;
-    padding: 0.6rem 1rem 0.25rem;
-    background: var(--paper);
-  }
-  /* The cards fade out above the bar, and nothing shows between it and the
-     tab bar: they used to slide in full under the summary line. */
-  .pt-start-sticky::before,
-  .pt-start-sticky::after {
-    content: "";
-    position: absolute;
-    inset-inline: 0;
-    pointer-events: none;
-  }
-  .pt-start-sticky::before {
-    bottom: 100%;
-    height: 1rem;
-    background: linear-gradient(transparent, var(--paper));
-  }
-  .pt-start-sticky::after {
-    top: 100%;
-    height: 1.75rem;
-    background: linear-gradient(var(--paper) 70%, transparent);
+  .pt-start-setup {
+    gap: 0.6rem;
+    margin: 1.25rem 0 1.5rem;
   }
   /* The conversation is a full screen of its own: its top row ends with the
      subtitles button, where the round "Moi" button sat over it, and the
@@ -1715,7 +1691,7 @@
   }
 
   /* The start bar under the left column's width */
-  .pt-setup .pt-start-sticky {
+  .pt-setup .pt-start-setup {
     max-width: calc(100% - 23.75rem);
   }
 }
@@ -1744,7 +1720,7 @@
   .pt-hero-title {
     font-size: 4rem;
   }
-  .pt-setup .pt-start-sticky {
+  .pt-setup .pt-start-setup {
     max-width: calc(100% - 18.75rem);
   }
 }

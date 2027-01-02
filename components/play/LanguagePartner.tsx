@@ -1254,7 +1254,7 @@ export function LanguagePartner({ notes }: { notes: Partial<Record<PartnerLang, 
                     )
                   : tr("parler.onDevice")}
         </p>
-        <div className="pt-start pt-start-sticky">
+        <div className="pt-start pt-start-setup">
           <button
             type="button"
             className="pt-go"
