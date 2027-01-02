@@ -661,7 +661,7 @@ export class Shell {
   /** Tab: the line completed as far as it can be, and the choices when there
    *  are several. */
   complete(line: string): { line: string; choices: string[] } {
-    const m = line.match(/(?:\\.|[^\s|;&<>()])*$/)!;
+    const m = line.match(/(?:\\.|[^\s|;&<>()\\])*\\?$/)!;
     const head = line.slice(0, m.index);
     const word = m[0].replace(/\\(.)/g, "$1");
     const first = /(^|[|;&(]|\bsudo|\b-exec)\s*$/.test(head) && !word.includes("/");

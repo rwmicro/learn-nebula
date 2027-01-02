@@ -233,6 +233,12 @@ describe("commands", () => {
     expect(sh.complete("sudo chm").line).toBe("sudo chmod ");
     $("touch 'un deux'");
     expect(sh.complete("rm un").line).toBe("rm un\\ deux ");
+    expect(sh.complete("rm un\\ d").line).toBe("rm un\\ deux ");
+    // A run of escapes is read in one way only: no exponential backtracking.
+    const long = `echo ${"\\!".repeat(200)} `;
+    const t = performance.now();
+    sh.complete(long);
+    expect(performance.now() - t).toBeLessThan(500);
   });
 });
 
