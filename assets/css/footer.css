@@ -6,8 +6,8 @@
    - The etching is two masks (public/images/pied/): terre.webp, the land and
      the trees cut from the plate's sky, filled with the plate's paper;
      traits.webp, its lines, printed in the sky's ink.
-   - The wordmark sits in the sky, the credits on the dark ground. Under the
-     land, .gf-soil carries that ground on behind the bars that float there
+   - The wordmark and the quote sit in the sky, the credits on the dark
+     ground. Under the land, .gf-soil carries that ground on behind the bars that float there
      (phone tab bar, note toolbar, reading bar).
    - Dark theme: a veil lowers the sky and the land, not the text. */
 
@@ -159,7 +159,6 @@ footer.gf::after {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  justify-content: space-between;
 }
 /* Arabic: the trees stay on the right, so the wordmark stays on the left. */
 html[dir="rtl"] .gf-in {
@@ -177,7 +176,28 @@ html[dir="rtl"] .gf-in {
   width: 28px;
   height: 28px;
 }
+.gf-quote {
+  margin: 0.55rem 0 0;
+  font: italic 400 1.15rem/1.4 var(--font-text);
+  color: var(--gf-ink);
+}
+.gf-quote q {
+  quotes: "« " " »";
+}
+.gf-quote cite {
+  margin-inline-start: 0.35rem;
+  font: 400 0.9rem/1 var(--font-ui);
+  opacity: 0.85;
+}
+/* The desktop /parcours/ closes on its own quote and figures (.pcd-colo):
+   one is enough. */
+@media (min-width: 1024px) {
+  body:has(.pcd-colo) .gf-quote {
+    display: none;
+  }
+}
 .gf-colo {
+  margin-top: auto;
   align-self: stretch;
   display: flex;
   flex-wrap: wrap;
@@ -274,7 +294,7 @@ body:has(.note-dock) > footer.gf {
 @media (max-width: 639.98px) {
   footer.gf,
   body:has(.note-dock) > footer.gf {
-    --gf-h: 12rem;
+    --gf-h: 13.5rem;
     --gf-land-h: 8.75rem;
     --gf-sink: 0rem;
     /* clear of the tab bar */
