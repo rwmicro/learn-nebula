@@ -96,8 +96,7 @@ type Phase = "setup" | "warmup" | "talk" | "review";
 type Subs = "show" | "blur" | "hide";
 type Note = { href: string; title: string; slug: string };
 
-/** "Hello" in each partner's language: the setup page's decoration, the
- *  chosen one lit. */
+/** "Hello" in each partner's language: what the setup's language picker shows. */
 const HELLO: Record<PartnerLang, string> = {
   es: "¡Hola!",
   en: "Hello!",
@@ -129,13 +128,26 @@ function SceneIcon({ s }: { s: SceneChoice }) {
   );
 }
 
-function HelloBubbles({ lang }: { lang: PartnerLang }) {
+/** Below 1024px: the languages as bubbles, each saying hello in its own over
+ *  the language's name; a touch picks one. */
+function HelloBubbles({ lang, label, name, onPick }: { lang: PartnerLang; label: string; name: (l: PartnerLang) => string; onPick: (l: PartnerLang) => void }) {
   return (
-    <div className="pt-hello" aria-hidden="true">
+    <div className="pt-hello" role="radiogroup" aria-label={label}>
       {PARTNER_LANGS.map((l, i) => (
-        <span key={l} lang={l} dir={l === "ar" ? "rtl" : undefined} className={l === lang ? "is-on" : undefined} style={{ "--i": i } as React.CSSProperties}>
-          {HELLO[l]}
-        </span>
+        <button
+          key={l}
+          type="button"
+          role="radio"
+          aria-checked={l === lang}
+          className={l === lang ? "is-on" : undefined}
+          style={{ "--i": i } as React.CSSProperties}
+          onClick={() => onPick(l)}
+        >
+          <span className="pt-hello-b" lang={l} dir={l === "ar" ? "rtl" : undefined}>
+            {HELLO[l]}
+          </span>
+          <span className="pt-hello-n">{name(l)}</span>
+        </button>
       ))}
     </div>
   );
@@ -399,6 +411,12 @@ export function LanguagePartner({ notes }: { notes: Partial<Record<PartnerLang, 
       write(PREFS_KEY, next);
       return next;
     });
+  };
+
+  /** A language, at the level the reader reached in it. */
+  const pickLang = (l: PartnerLang) => {
+    const lv = progress[l]?.level;
+    update({ lang: l, ...(lv ? { level: lv } : {}) });
   };
 
   /** Say a line aloud, showing the natural voice's download when it has to
@@ -860,37 +878,17 @@ export function LanguagePartner({ notes }: { notes: Partial<Record<PartnerLang, 
 
         <div className="pt-cols">
         <div className="pt-main">
-        <p className="pt-intro">{tr("parler.intro")}</p>
-        <HelloBubbles lang={lang} />
+        <p className="pt-intro">
+          <span className="pt-intro-long">{tr("parler.intro")}</span>
+          <span className="pt-intro-short">{tr("parler.introShort")}</span>
+        </p>
 
-        <label className="pt-h" htmlFor="pt-lang">
-          {tr("parler.language")}
-        </label>
-        <div className="pt-select">
-          <select
-            id="pt-lang"
-            value={lang}
-            onChange={(e) => {
-              const l = e.target.value as PartnerLang;
-              const lv = progress[l]?.level;
-              update({ lang: l, ...(lv ? { level: lv } : {}) });
-            }}
-          >
-            {PARTNER_LANGS.map((l) => (
-              <option key={l} value={l}>
-                {tr(`parler.lang_${l}`)}
-              </option>
-            ))}
-            <optgroup label={tr("parler.soon")}>
-              {SOON_LANGS.map((name) => (
-                <option key={name} value={`soon-${name}`} disabled>
-                  {keyedText(knownKey(`parler.soonLang.${textSlug(name)}`), name, locale)}
-                </option>
-              ))}
-            </optgroup>
-          </select>
-        </div>
-        {/* From 1024px the select gives way to tiles, the greeting in its script. */}
+        <h2 className="pt-h">
+          <span className="pt-h-wide">{tr("parler.language")}</span>
+          <span className="pt-h-pick">{tr("parler.pickLanguage")}</span>
+        </h2>
+        <HelloBubbles lang={lang} label={tr("parler.language")} name={(l) => tr(`parler.lang_${l}`)} onPick={pickLang} />
+        {/* From 1024px the bubbles give way to tiles, the greeting in its script. */}
         <div className="pt-langs" role="radiogroup" aria-label={tr("parler.language")}>
           {PARTNER_LANGS.map((l) => (
             <button
@@ -899,10 +897,7 @@ export function LanguagePartner({ notes }: { notes: Partial<Record<PartnerLang, 
               role="radio"
               aria-checked={l === lang}
               className={l === lang ? "pt-lang is-on" : "pt-lang"}
-              onClick={() => {
-                const lv = progress[l]?.level;
-                update({ lang: l, ...(lv ? { level: lv } : {}) });
-              }}
+              onClick={() => pickLang(l)}
             >
               <span className="pt-lang-g" lang={l} dir={l === "ar" ? "rtl" : undefined}>
                 {HELLO[l]}
@@ -1092,6 +1087,11 @@ export function LanguagePartner({ notes }: { notes: Partial<Record<PartnerLang, 
         </aside>
         </div>
 
+        <p className="pt-device pt-soon">
+          {tr("parler.soonList", {
+            l: SOON_LANGS.map((name) => keyedText(knownKey(`parler.soonLang.${textSlug(name)}`), name, locale)).join(", "),
+          })}
+        </p>
         <p className="pt-device pt-device-setup">
             {unavailable
               ? tr("parler.noModel")

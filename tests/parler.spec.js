@@ -394,6 +394,26 @@ test.describe("Parler on a phone", () => {
   });
 });
 
+test("nothing shows between the start bar and the phone's tab bar", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "the bar only sticks on a phone");
+  await page.goto("/parler/");
+  await expect(startButton(page)).toBeVisible();
+  const gap = await page.evaluate(() => {
+    const bar = document.querySelector(".pt-start-sticky");
+    const tabs = document.querySelector(".tabbar-bar");
+    const cover = parseFloat(getComputedStyle(bar, "::after").height) * 0.7;
+    return (
+      tabs.getBoundingClientRect().top -
+      bar.getBoundingClientRect().bottom -
+      cover
+    );
+  });
+  expect(gap).toBeLessThanOrEqual(0);
+});
+
 test.describe("Parler in Arabic", () => {
   test.beforeEach(async ({ page }) => {
     await page.addInitScript(() => {
@@ -412,9 +432,10 @@ test.describe("Parler in Arabic", () => {
 
   test("says which Arabic it is", async ({ page }) => {
     await page.goto("/parler/");
-    const list = page.locator("#pt-lang");
-    await expect(list).toHaveValue("ar");
-    await expect(list.locator("option:checked")).toHaveText("Arabe libanais");
+    const picked = page.locator(
+      ":is(.pt-hello, .pt-langs) [aria-checked=true]:visible",
+    );
+    await expect(picked).toHaveAccessibleName(/Arabe libanais/);
     await expect(page.locator(".pt-variety")).toContainText("Beyrouth");
     await expect(page.locator(".pt-variety")).toContainText("levantin");
   });
@@ -455,21 +476,24 @@ test.describe("Parler in Arabic", () => {
   });
 });
 
-test("the language is picked from a list, the coming ones greyed", async ({
+test("the language is picked by touching its bubble (a tile from 1024px)", async ({
   page,
+  isMobile,
 }) => {
   await page.goto("/parler/");
-  const list = page.locator("#pt-lang");
-  await expect(list.locator("option:not([disabled])")).toHaveCount(9);
-  await expect(
-    list.locator("optgroup option[disabled]").first(),
-  ).toBeAttached();
-  // From 1024px the list gives way to tiles (the select stays, hidden).
-  const tile = page.locator(".pt-langs [role=radio]", { hasText: "Allemand" });
-  if (await tile.isVisible()) {
-    await tile.click();
-    await expect(tile).toHaveAttribute("aria-checked", "true");
-  } else await list.selectOption("de");
+  const picks = page.locator(
+    ":is(.pt-hello, .pt-langs) [role=radio]:visible",
+  );
+  await expect(picks).toHaveCount(9);
+  // Each says hello over its language's name.
+  const german = picks.filter({ hasText: "Hallo!" });
+  await expect(german).toContainText("Allemand");
+  await german.click();
+  await expect(german).toHaveAttribute("aria-checked", "true");
+  if (isMobile) {
+    await expect(page.getByText("Choisis ta langue")).toBeVisible();
+    await expect(page.locator(".pt-soon")).toContainText("Roumain");
+  }
   await expect(page.locator(".pt-summary")).toContainText("Allemand");
   const saved = await page.evaluate(() =>
     JSON.parse(localStorage.getItem("gk-partner-prefs") || "{}"),

@@ -3006,7 +3006,9 @@
   "parler": {
     "title": "Parler",
     "intro": "Une conversation à voix haute avec un partenaire, dans une scène de la vie courante. Tout se passe sur ton appareil : le modèle, la voix et l'écoute.",
+    "introShort": "Une scène à voix haute, sur ton appareil.",
     "language": "Langue",
+    "pickLanguage": "Choisis ta langue",
     "lang_es": "Espagnol",
     "lang_en": "Anglais",
     "lang_de": "Allemand",
@@ -3016,7 +3018,7 @@
     "lang_hi": "Hindi",
     "lang_id": "Indonésien",
     "lang_tr": "Turc",
-    "soon": "bientôt",
+    "soonList": "Bientôt : {l}.",
     "partner": "Partenaire",
     "lv_a1": "A1",
     "lv_a2": "A2",

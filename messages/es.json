@@ -3006,7 +3006,9 @@
   "parler": {
     "title": "Hablar",
     "intro": "Una conversación en voz alta con un compañero, en una escena de la vida diaria. Todo ocurre en tu dispositivo: el modelo, la voz y la escucha.",
+    "introShort": "Una escena en voz alta, en tu dispositivo.",
     "language": "Idioma",
+    "pickLanguage": "Elige tu idioma",
     "lang_es": "Español",
     "lang_en": "Inglés",
     "lang_de": "Alemán",
@@ -3016,7 +3018,7 @@
     "lang_hi": "Hindi",
     "lang_id": "Indonesio",
     "lang_tr": "Turco",
-    "soon": "pronto",
+    "soonList": "Próximamente: {l}.",
     "partner": "Compañero",
     "lv_a1": "A1",
     "lv_a2": "A2",
