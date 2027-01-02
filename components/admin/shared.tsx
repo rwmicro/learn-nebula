@@ -113,16 +113,20 @@ export function RefreshButton({
 export function CardHeader({
   title,
   count,
+  level = 2,
   children,
 }: {
   title: string;
+  /** 3 for a part of a card. */
+  level?: 2 | 3;
   count?: ReactNode;
   children?: ReactNode;
 }) {
+  const Heading = level === 3 ? "h3" : "h2";
   return (
-    <div className="mb-2 flex items-center justify-between gap-2">
+    <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
       <div className="flex items-center gap-2">
-        <h2 className="admin-eyebrow m-0 text-small font-semibold text-muted-warm">{title}</h2>
+        <Heading className="admin-eyebrow m-0 text-small font-semibold text-muted-warm">{title}</Heading>
         {count !== undefined && count !== null && <CountBadge>{count}</CountBadge>}
       </div>
       {children}

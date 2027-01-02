@@ -8,18 +8,21 @@
 
 import { useState } from "react";
 import {
+  BUTTON_CLASS,
   CardHeader,
   ErrorLine,
   FOCUS_RING,
   INPUT_CLASS,
   Muted,
   RefreshButton,
+  Unauthorized,
+  adminFetch,
   fmtDateTime,
   fmtShort,
   plural,
   type AdminCardProps,
 } from "./shared";
-import { URLS, useAdminResource } from "./store";
+import { URLS, setResource, useAdminResource } from "./store";
 import { SortTable, type Column } from "./SortTable";
 
 interface LogEntry {
@@ -45,6 +48,8 @@ export interface QuestionsData {
   questions: LogEntry[];
   frequent: Group[];
   weak: Group[];
+  /** Weak questions the owner dismissed ("test", "salut"…). */
+  weakIgnored?: Group[];
   weakScore: number;
   window: number;
 }
@@ -76,12 +81,37 @@ function scoreLabel(score: number | null, hits: number | null): string {
 /** Id of the "mal couvertes" view button — the dashboard tile clicks it. */
 export const QUESTIONS_WEAK_ID = "admin-questions-weak";
 
-export function QuestionsCard({ token, onUnauthorized }: AdminCardProps) {
+export function QuestionsCard({ token, onUnauthorized, onToast }: AdminCardProps) {
   const res = useAdminResource<QuestionsData>(URLS.questions, token, onUnauthorized, { pollMs: POLL_MS });
   const data = res.data;
   const error = res.failed ? "Impossible de charger le journal des questions." : null;
   const [view, setView] = useState<View>("recent");
   const [query, setQuery] = useState("");
+  const [showIgnored, setShowIgnored] = useState(false);
+
+  /** Move a question between "mal couvertes" and the ignored ones. */
+  async function setIgnored(g: Group, ignored: boolean) {
+    try {
+      await adminFetch(URLS.questions, token, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ key: g.key, ignored }),
+      });
+      setResource<QuestionsData | null>(URLS.questions, (d) => {
+        if (!d) return d;
+        const weak = d.weak.filter((x) => x.key !== g.key);
+        const gone = (d.weakIgnored ?? []).filter((x) => x.key !== g.key);
+        return ignored ? { ...d, weak, weakIgnored: [g, ...gone] } : { ...d, weak: [g, ...weak], weakIgnored: gone };
+      });
+      onToast(
+        ignored ? "Question ignorée." : "Question rétablie.",
+        ignored ? { label: "Annuler", run: () => setIgnored(g, false) } : undefined,
+      );
+    } catch (e) {
+      if (e instanceof Unauthorized) onUnauthorized();
+      else onToast("Mise à jour impossible.");
+    }
+  }
 
   const q = query.trim().toLowerCase();
   const matches = (text: string, scopes: (string | null)[]) =>
@@ -90,6 +120,7 @@ export function QuestionsCard({ token, onUnauthorized }: AdminCardProps) {
   const recent = data?.questions.filter((r) => matches(r.question, [r.scope]));
   const frequent = data?.frequent.filter((g) => matches(g.question, g.scopes));
   const weak = data?.weak.filter((g) => matches(g.question, g.scopes));
+  const ignored = data?.weakIgnored ?? [];
   const counts: Record<View, number | undefined> = {
     recent: data?.questions.length,
     frequent: data?.frequent.length,
@@ -191,7 +222,25 @@ export function QuestionsCard({ token, onUnauthorized }: AdminCardProps) {
             }
             weakScore={data.weakScore}
             showScore
+            action={{ label: "Ignorer", run: (g) => setIgnored(g, true) }}
           />
+          {ignored.length > 0 && (
+            <label className="admin-check mt-3 text-small text-muted-warm">
+              <input type="checkbox" checked={showIgnored} onChange={(e) => setShowIgnored(e.target.checked)} />
+              afficher les ignorées ({ignored.length})
+            </label>
+          )}
+          {ignored.length > 0 && showIgnored && (
+            <div className="mt-2">
+              <GroupList
+                groups={ignored}
+                empty=""
+                weakScore={data.weakScore}
+                showScore
+                action={{ label: "Rétablir", run: (g) => setIgnored(g, false) }}
+              />
+            </div>
+          )}
         </>
       )}
 
@@ -209,11 +258,13 @@ function GroupList({
   empty,
   weakScore,
   showScore = false,
+  action,
 }: {
   groups: Group[];
   empty: string;
   weakScore: number;
   showScore?: boolean;
+  action?: { label: string; run: (g: Group) => void };
 }) {
   if (!groups.length) return <Muted>{empty}</Muted>;
   const columns: Column<Group>[] = [
@@ -255,6 +306,22 @@ function GroupList({
       numeric: true,
       sortValue: (g) => g.top_score ?? -1,
       cell: (g) => (g.top_score === null ? "aucun extrait" : fr2(g.top_score)),
+    });
+  }
+  if (action) {
+    columns.push({
+      id: "act",
+      label: "",
+      cell: (g) => (
+        <button
+          type="button"
+          className={`${BUTTON_CLASS} admin-btn-sm`}
+          onClick={() => action.run(g)}
+          aria-label={`${action.label} la question « ${g.question} »`}
+        >
+          {action.label}
+        </button>
+      ),
     });
   }
   return (

@@ -3,8 +3,8 @@
 // Owner-only console: a sidebar of sections — Lecteurs (comment moderation,
 // questions, failed searches), Contenu (vault health, prerequisites, facts),
 // Comptes, Activité (30-day charts, LLM spend) and Site (assistant, version,
-// rebuild, notifications, journal) — with a dashboard of what needs doing above
-// them, and keyboard shortcuts for all of it ("?" lists them). This page has no secrets of its own: it calls the protected
+// rebuild, notifications, journal) — with "À traiter", what needs doing, in
+// front, and keyboard shortcuts for all of it ("?" lists them). This page has no secrets of its own: it calls the protected
 // endpoints either through the owner's reader session (an account listed in
 // ADMIN_EMAILS — an HttpOnly cookie, nothing kept in JS) or, failing that,
 // with the COMMENTS_ADMIN_TOKEN pasted in (server/auth.ts).
@@ -43,7 +43,7 @@ function isTab(v: string): v is TabId {
 }
 
 /** Bring `target` into view inside the (now visible) tab: open a <details>,
- *  press a view button, then scroll its card to the top and move focus. */
+ *  press a view button or tick a filter, then scroll its card to the top and move focus. */
 function reveal(target: string) {
   const el = document.getElementById(target);
   if (!el) return;
@@ -52,6 +52,8 @@ function reveal(target: string) {
     el.open = true;
     focusEl = el.querySelector("summary") ?? el;
   } else if (el instanceof HTMLButtonElement) {
+    el.click();
+  } else if (el instanceof HTMLInputElement && el.type === "checkbox" && !el.checked) {
     el.click();
   }
   const scrollEl = el instanceof HTMLDetailsElement ? el : (el.closest<HTMLElement>(".admin-card") ?? el);
@@ -265,8 +267,9 @@ export function AdminPanel() {
     if (connected) syncIgnored(token);
   }, [connected, token]);
 
-  // "(3) Administration": the pending queue, visible from another tab.
-  const pendingCount = useTileCounts().pending ?? 0;
+  // "(3) Administration": comments pending or not seen yet, visible from another tab.
+  const tileCounts = useTileCounts();
+  const pendingCount = (tileCounts.pending ?? 0) + (tileCounts["new-comments"] ?? 0);
   const baseTitle = useRef<string | null>(null);
   useEffect(() => {
     if (baseTitle.current === null) baseTitle.current = document.title.replace(/^\(\d+\) /, "");
@@ -279,7 +282,7 @@ export function AdminPanel() {
     [],
   );
 
-  // --- global shortcuts: g + section key (or 1–5), "/" to filter, "r" to
+  // --- global shortcuts: g + section key (or 1–6), "/" to filter, "r" to
   // refresh, "?" for the list. Per-card keys (a/d/j/k/x on a pending comment)
   // handle their own event first and mark it.
   const chord = useRef(0);
@@ -341,7 +344,7 @@ export function AdminPanel() {
   const tileCtx = useMemo(() => ({ token, onUnauthorized: expired }), [token, expired]);
 
   return (
-    <div className={`admin-panel mx-auto px-4 py-8 sm:px-6 ${connected ? "is-console" : ""}`}>
+    <div className={`admin-panel mx-auto px-4 py-5 sm:px-6 ${connected ? "is-console" : ""}`}>
       <header className="admin-head">
         <h1 className="admin-title m-0 flex items-center gap-2 text-2xl font-bold text-ink">
           <svg
@@ -399,7 +402,8 @@ export function AdminPanel() {
             <button type="button" onClick={loginWithAccount} className={`admin-btn-primary ${FOCUS_RING}`}>
               Recevoir un lien de connexion
             </button>
-            <p className="m-0 mt-4 mb-2 text-small text-muted-warm">Ou avec le jeton admin :</p>
+            <details className="admin-details mt-3" open={!!authError || undefined}>
+            <summary className="text-small text-muted-warm">Avec le jeton admin</summary>
             <form
               className="flex gap-2"
               onSubmit={(e) => {
@@ -420,6 +424,7 @@ export function AdminPanel() {
                 Se connecter
               </button>
             </form>
+            </details>
             {authError && <p className="m-0 mt-2 text-small text-danger">{authError}</p>}
           </section>
         </>

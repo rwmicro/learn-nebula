@@ -100,9 +100,15 @@ export function frequentQuestions(rows: QuestionLike[], limit = 30): QuestionGro
 }
 
 /** Groups where most measured asks were weak — the vault's gaps. Sorted by how
- *  often they were asked, so a recurring gap outranks a one-off. */
-export function weakQuestions(rows: QuestionLike[], limit = 50): QuestionGroup[] {
+ *  often they were asked, so a recurring gap outranks a one-off. `keep` leaves
+ *  out (or picks) the ones the owner ignored, before the cut to `limit`. */
+export function weakQuestions(
+  rows: QuestionLike[],
+  limit = 50,
+  keep: (key: string) => boolean = () => true,
+): QuestionGroup[] {
   return groupQuestions(rows)
+    .filter((g) => keep(g.key))
     .filter((g) => g.measured > 0 && g.weak * 2 >= g.measured)
     .sort(byCountThenRecent)
     .slice(0, limit);

@@ -175,6 +175,12 @@ image tag in `ci.yml` together with `@playwright/test`.
   `audit()`, owner replies with an author badge, ignored prerequisites,
   webhook test). Its UI deliberately doesn't follow the site's typography
   (compact sans, dense sortable tables); "?" lists the keyboard shortcuts.
+  "À traiter" (the first section) holds the tiles; a tile marked `later` is
+  one line under them and never counts in the sidebar. Published comments are
+  `seen = 0` until the owner replies or marks them seen (with Turnstile on they
+  skip the queue); `server/notify.ts` pings `COMMENT_WEBHOOK_URL` for every new
+  comment and report. An account's gains open under its row (`coin_checks`
+  remembers when its flag was last cleared).
 - **Retrieval scope**: `/api/ask` takes an optional `scope` — a slugified folder
   path validated by `scopePrefix()` (`server/rag.ts`), which filters the cosine
   search to chunks whose URL starts with `/posts/<scope>/`. It feeds the

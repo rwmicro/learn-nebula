@@ -2,10 +2,12 @@
 
 // "Is the live site up to date with the vault?" — GET /api/admin/version
 // (server/version.ts): what the running image was built from vs. pensine's
-// latest commit on GitHub.
+// latest commit on GitHub. The rebuild button sits in the same card: it is
+// what one does about the answer.
 
 import { CardHeader, Dot, ErrorLine, FOCUS_RING, Muted, RefreshButton, fmtDateTime, type AdminCardProps } from "./shared";
 import { URLS, useAdminResource } from "./store";
+import { RebuildSection } from "./RebuildCard";
 
 export interface VersionStatus {
   build: {
@@ -33,7 +35,7 @@ function Sha({ repo, sha }: { repo: string; sha: string | null | undefined }) {
   );
 }
 
-export function VersionCard({ token, onUnauthorized }: AdminCardProps) {
+export function VersionCard({ token, onUnauthorized, onToast }: AdminCardProps) {
   const res = useAdminResource<VersionStatus>(URLS.version, token, onUnauthorized);
   const data = res.data;
   const error = res.failed ? "Impossible de lire la version en ligne." : null;
@@ -85,6 +87,7 @@ export function VersionCard({ token, onUnauthorized }: AdminCardProps) {
           </dl>
         </>
       )}
+      <RebuildSection token={token} onUnauthorized={onUnauthorized} onToast={onToast} />
     </section>
   );
 }

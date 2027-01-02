@@ -4,7 +4,7 @@
 // workflow (.github/workflows/docker.yml, on main) through the GitHub API;
 // GET /api/admin/builds lists its last five runs. The workflow only pushes a
 // new image to GHCR: the server still has to pull it and restart (the
-// "version en ligne" card tells when that has happened). Disabled, naming the
+// card above tells when that has happened). Disabled, naming the
 // variable, when GITHUB_TOKEN is unset.
 
 import { useState } from "react";
@@ -71,7 +71,8 @@ function runState(r: Run): { label: string; color: string } {
   }
 }
 
-export function RebuildCard({ token, onUnauthorized, onToast }: AdminCardProps) {
+/** The lower half of the "version en ligne" card (VersionCard). */
+export function RebuildSection({ token, onUnauthorized, onToast }: AdminCardProps) {
   const [active, setActive] = useState(false);
   // While a run is queued or running, keep its status fresh (silent re-poll).
   const res = useAdminResource<Builds>(URLS.builds, token, onUnauthorized, {
@@ -110,8 +111,8 @@ export function RebuildCard({ token, onUnauthorized, onToast }: AdminCardProps) 
   const disabled = data !== null && !data.enabled;
 
   return (
-    <section id="admin-rebuild" className="admin-card">
-      <CardHeader title="reconstruire le site">
+    <div id="admin-rebuild" className="admin-subsection">
+      <CardHeader title="reconstruire le site" level={3}>
         <RefreshButton busy={res.busy} onClick={() => { setDispatchError(null); load(); }} label="Actualiser la liste des builds" />
       </CardHeader>
       <p className="m-0 mb-3 text-small text-muted-warm">
@@ -179,8 +180,6 @@ export function RebuildCard({ token, onUnauthorized, onToast }: AdminCardProps) 
           })}
         </ul>
       )}
-    </section>
+    </div>
   );
 }
-
-export default RebuildCard;

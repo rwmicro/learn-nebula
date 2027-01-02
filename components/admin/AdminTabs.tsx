@@ -1,8 +1,8 @@
 "use client";
 
 // The console layout for ADMIN_TABS (config.tsx): a sidebar of sections on the
-// left (a strip on top on a phone), the dashboard and the active section's
-// cards on the right, in a two-column grid. WAI-ARIA tabs pattern: one tab
+// left (a strip on top on a phone), the active section's cards on the right
+// (the dashboard is the first section), in a two-column grid. WAI-ARIA tabs pattern: one tab
 // stop, arrows/Home/End move between sections (automatic activation); the
 // global "g <key>" shortcuts live in AdminPanel. Every panel stays mounted
 // (just `hidden`), so a card keeps its state — and its data, which the
@@ -24,7 +24,7 @@ export function AdminTabs({
   active: TabId;
   onSelect: (id: TabId) => void;
   card: AdminCardProps;
-  /** Shown above every section (the dashboard). */
+  /** The first section's content (the dashboard). */
   top?: ReactNode;
   /** Bottom of the sidebar (shortcuts hint). */
   footer?: ReactNode;
@@ -88,7 +88,6 @@ export function AdminTabs({
         {footer}
       </aside>
       <div className="admin-main">
-        {top}
         {ADMIN_TABS.map((t) => (
           <div
             key={t.id}
@@ -99,6 +98,7 @@ export function AdminTabs({
             hidden={t.id !== active}
             className="admin-tabpanel"
           >
+            {t.id === "accueil" && top}
             {t.cards.map((Card, i) => (
               <CardBoundary key={i}>
                 <Card {...card} />

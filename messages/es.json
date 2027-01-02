@@ -1083,7 +1083,8 @@
       "review": "Repaso",
       "active": "Día activo",
       "streak": "Hito de racha",
-      "purchase": "Compra"
+      "purchase": "Compra",
+      "correction": "Corrección"
     },
     "howTitle": "Cómo ganar monedas",
     "ruleRead": "Nota leída hasta el final: 5 monedas (10 notas al día como máximo)",

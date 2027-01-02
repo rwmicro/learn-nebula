@@ -37,6 +37,7 @@ import {
 } from "../db.ts";
 import { matchBlocked } from "../blocked-words.ts";
 import { verifyTurnstile } from "../turnstile.ts";
+import { notifyOwner, preview } from "../notify.ts";
 
 const MAX_BULK = 100;
 
@@ -58,21 +59,6 @@ function clean(s: string, max: number): string {
       .trim()
       .slice(0, max)
   );
-}
-
-/** Best-effort ping so moderation doesn't rely on remembering to check /admin.
- *  Fire-and-forget: a broken/unreachable webhook must never affect the comment
- *  submission itself. */
-function notifyWebhook(slug: string, name: string | null, body: string): void {
-  if (!env.commentWebhookUrl) return;
-  const preview = body.length > 200 ? `${body.slice(0, 200)}…` : body;
-  fetch(env.commentWebhookUrl, {
-    method: "POST",
-    headers: { "content-type": "text/plain; charset=utf-8" },
-    body: `Nouveau commentaire en attente sur ${slug} — ${name || "anonyme"} : « ${preview} »`,
-  }).catch((e) => {
-    console.warn("comments: webhook notify failed", e instanceof Error ? e.message : e);
-  });
 }
 
 const cooldown = new Cooldown(5);
@@ -157,7 +143,10 @@ commentsRoute.post("/", async (c) => {
     console.error("comments: insert failed", e);
     return c.json({ error: "Base de commentaires indisponible." }, 503);
   }
-  if (status === "pending") notifyWebhook(slug, name || null, body);
+  // Published ones too: with Turnstile on they skip the queue, and nobody would
+  // otherwise know they exist.
+  const state = status === "pending" ? "en attente" : "publié";
+  notifyOwner(`Nouveau commentaire ${state} sur ${slug} — ${name || "anonyme"} : « ${preview(body)} »`);
   return c.json({ ok: true, status }, 201);
 });
 

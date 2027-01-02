@@ -9,7 +9,6 @@
 import { useState, type FormEvent } from "react";
 import {
   BUTTON_CLASS,
-  CardHeader,
   Dot,
   ErrorLine,
   FOCUS_RING,
@@ -108,9 +107,13 @@ export function RagDebugCard({ token, onUnauthorized }: AdminCardProps) {
 
   return (
     <section id="admin-rag-debug" className="admin-card admin-card--wide">
-      <CardHeader title="banc d'essai de l'assistant">
+      <details className="admin-details">
+      <summary>
+        <h2 className="admin-eyebrow m-0 text-small font-semibold text-muted-warm">banc d&apos;essai de l&apos;assistant</h2>
+      </summary>
+      <div className="mt-2 flex justify-end">
         <RefreshButton busy={res.busy} onClick={() => res.reload()} label="Revérifier l'état de l'index" />
-      </CardHeader>
+      </div>
       <p className="m-0 mb-3 text-small text-muted-warm">
         La recherche de l&apos;assistant, sans génération : quels extraits une question ramène, et
         avec quels scores (cosinus, BM25, fusion RRF, reranker).
@@ -226,6 +229,7 @@ export function RagDebugCard({ token, onUnauthorized }: AdminCardProps) {
           )}
         </>
       )}
+      </details>
     </section>
   );
 }

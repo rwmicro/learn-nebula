@@ -1083,7 +1083,8 @@
       "review": "Review",
       "active": "Active day",
       "streak": "Streak milestone",
-      "purchase": "Purchase"
+      "purchase": "Purchase",
+      "correction": "Correction"
     },
     "howTitle": "How to earn coins",
     "ruleRead": "Note read to the end: 5 coins (at most 10 notes a day)",

@@ -1,12 +1,15 @@
 "use client";
 
-// LLM spend at a glance — GET /api/admin/usage: assistant questions and
+// The assistant's traffic against its caps — GET /api/admin/usage: assistant questions and
 // translations over the last 24 h against ASK_DAILY_LIMIT /
 // TRANSLATE_DAILY_LIMIT (the server-wide caps in server/routes/ask.ts and
-// translate.ts). Counted in memory, so a restart starts from zero.
+// translate.ts). While SERVER_LLM_OFFERED is off the answers are written on the
+// reader's own device: the server only looks up excerpts, so this is a count of
+// searches and costs nothing. Counted in memory, so a restart starts from zero.
 
 import { CardHeader, ErrorLine, Muted, RefreshButton, type AdminCardProps } from "./shared";
 import { URLS, useAdminResource } from "./store";
+import { SERVER_LLM_OFFERED } from "@/lib/client/garden-ai-flags";
 
 export interface Meter {
   used: number | null;
@@ -32,16 +35,22 @@ export function UsageCard({ token, onUnauthorized }: AdminCardProps) {
   const d = res.data;
   return (
     <section id="admin-usage" className="admin-card">
-      <CardHeader title="assistant · coût">
+      <CardHeader title={SERVER_LLM_OFFERED ? "assistant · coût" : "assistant · recherches"}>
         <RefreshButton busy={res.busy} onClick={() => res.reload()} label="Actualiser la consommation" />
       </CardHeader>
       {res.failed && <ErrorLine>Impossible de lire la consommation.</ErrorLine>}
       {!d && !res.failed && <Muted>Chargement…</Muted>}
       {d && (
         <>
-          <MeterRow label="Questions à l'assistant" env="ASK_DAILY_LIMIT" m={d.ask} />
-          <MeterRow label="Traductions" env="TRANSLATE_DAILY_LIMIT" m={d.translate} />
+          <MeterRow
+            label={SERVER_LLM_OFFERED ? "Questions à l'assistant" : "Recherches d'extraits"}
+            env="ASK_DAILY_LIMIT" m={d.ask} />
+          {(SERVER_LLM_OFFERED || !!d.translate.used) && (
+            <MeterRow label="Traductions" env="TRANSLATE_DAILY_LIMIT" m={d.translate} />
+          )}
           <p className="m-0 mt-2 text-micro text-muted-warm">
+            {!SERVER_LLM_OFFERED &&
+              "Le serveur cherche les extraits, la réponse s'écrit sur l'appareil du lecteur : rien n'est facturé. "}
             Appels des dernières 24 h, comptés en mémoire depuis le dernier démarrage du serveur.
           </p>
         </>

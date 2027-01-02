@@ -193,6 +193,7 @@ export const URLS = {
   health: "/healthz",
   version: "/api/admin/version",
   pending: "/api/comments?status=pending",
+  newComments: "/api/admin/new-comments",
   questions: "/api/questions",
   vaultHealth: "/api/admin/vault-health",
   prereqs: "/api/admin/prereq-suggestions",

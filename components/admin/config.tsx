@@ -1,18 +1,19 @@
 "use client";
 
 // What the /admin page shows, in one place: the tabs (each an ordered list of
-// card components) and the dashboard tiles above them (one per actionable
-// count, each pointing at the card that resolves it). To add a card, append
+// card components) and the dashboard tiles of the first one (one per actionable
+// count, each pointing at the card that resolves it; `later` for the ones
+// nobody is waiting on). To add a card, append
 // its component to a tab's `cards`; to add a tile, append to DASHBOARD_TILES
 // with a `useCount` hook (read the card's endpoint through useAdminResource so
 // the tile and the card share one request). A tab gets its attention dot from
-// its tiles: any tile of that tab with a count above zero.
+// its urgent tiles: any one of that tab with a count above zero.
 
 import type { ComponentType } from "react";
 import type { AdminCardProps } from "./shared";
 import { URLS, useAdminResource, useIgnoredPrereqs } from "./store";
 import { PendingComments, type PendingData } from "./PendingComments";
-import { PublishedComments } from "./PublishedComments";
+import { PublishedComments, type NewCommentsData } from "./PublishedComments";
 import { QuestionsCard, QUESTIONS_WEAK_ID, type QuestionsData } from "./QuestionsCard";
 import { VaultHealthCard, HEALTH_SECTION_IDS, type VaultReport } from "./VaultHealthCard";
 import { PrereqSuggestionsCard, livePrereqCount, type PrereqReport } from "./PrereqSuggestionsCard";
@@ -20,7 +21,6 @@ import { AssistantCard } from "./AssistantCard";
 import { VersionCard, type VersionStatus } from "./VersionCard";
 import { SearchMissesCard, type MissesData } from "./SearchMissesCard";
 import { FactsToCheckCard, type FactsReport } from "./FactsToCheckCard";
-import { RebuildCard } from "./RebuildCard";
 import { RagDebugCard } from "./RagDebugCard";
 import { AccountsCard, ACCOUNTS_FLAGGED_ID, flaggedAccounts, type AccountsData } from "./AccountsCard";
 import { UsageCard, nearCap, type UsageData } from "./UsageCard";
@@ -30,7 +30,7 @@ import { NotificationsCard } from "./NotificationsCard";
 import { ReportsCard, REPORTS_ID, type ReportsData } from "./ReportsCard";
 import { ClientErrorsCard, CLIENT_ERRORS_ID, type ClientErrorsData } from "./ClientErrorsCard";
 
-export type TabId = "lecteurs" | "contenu" | "comptes" | "activite" | "site";
+export type TabId = "accueil" | "lecteurs" | "contenu" | "comptes" | "activite" | "site";
 
 export interface AdminTab {
   /** Also the URL hash (#lecteurs). */
@@ -44,6 +44,8 @@ export interface AdminTab {
 }
 
 export const ADMIN_TABS: AdminTab[] = [
+  // The dashboard itself (AdminTabs draws it there): what needs doing.
+  { id: "accueil", label: "À traiter", key: "t", cards: [] },
   {
     id: "lecteurs",
     label: "Lecteurs",
@@ -72,7 +74,7 @@ export const ADMIN_TABS: AdminTab[] = [
     id: "site",
     label: "Site",
     key: "s",
-    cards: [AssistantCard, VersionCard, RebuildCard, ClientErrorsCard, NotificationsCard, EventsCard, RagDebugCard],
+    cards: [AssistantCard, VersionCard, ClientErrorsCard, NotificationsCard, EventsCard, RagDebugCard],
   },
 ];
 
@@ -92,6 +94,9 @@ export interface DashboardTile {
   /** Element id to jump to inside the tab: a card's <section id>, a
    *  <details> (opened on arrival) or a <button> (clicked on arrival). */
   target: string;
+  /** Worth doing, but nobody is waiting: one line under the tiles, and no
+   *  count in the sidebar. */
+  later?: boolean;
   /** null = not known (loading, unavailable). A React hook: called once per
    *  render of its tile, unconditionally. */
   useCount: (ctx: TileContext) => number | null;
@@ -108,11 +113,21 @@ export const DASHBOARD_TILES: DashboardTile[] = [
       useAdminResource<PendingData>(URLS.pending, token, onUnauthorized).data?.comments.length ?? null,
   },
   {
+    id: "new-comments",
+    label: "nouveaux commentaires publiés",
+    labelOne: "nouveau commentaire publié",
+    tab: "lecteurs",
+    target: "admin-published",
+    useCount: ({ token, onUnauthorized }) =>
+      useAdminResource<NewCommentsData>(URLS.newComments, token, onUnauthorized).data?.count ?? null,
+  },
+  {
     id: "weak-questions",
     label: "questions mal couvertes",
     labelOne: "question mal couverte",
     tab: "lecteurs",
     target: QUESTIONS_WEAK_ID,
+    later: true,
     useCount: ({ token, onUnauthorized }) =>
       useAdminResource<QuestionsData>(URLS.questions, token, onUnauthorized).data?.weak.length ?? null,
   },
@@ -122,6 +137,7 @@ export const DASHBOARD_TILES: DashboardTile[] = [
     labelOne: "recherche sans résultat",
     tab: "lecteurs",
     target: "admin-search-misses",
+    later: true,
     useCount: ({ token, onUnauthorized }) =>
       useAdminResource<MissesData>(URLS.searchMisses, token, onUnauthorized).data?.total ?? null,
   },
@@ -140,6 +156,7 @@ export const DASHBOARD_TILES: DashboardTile[] = [
     labelOne: "note aux liens cassés",
     tab: "contenu",
     target: HEALTH_SECTION_IDS.brokenLinks,
+    later: true,
     useCount: ({ token, onUnauthorized }) =>
       useAdminResource<VaultReport>(URLS.vaultHealth, token, onUnauthorized).data?.brokenLinks.length ?? null,
   },
@@ -149,6 +166,7 @@ export const DASHBOARD_TILES: DashboardTile[] = [
     labelOne: "note à l'audio manquant ou vide",
     tab: "contenu",
     target: HEALTH_SECTION_IDS.audio,
+    later: true,
     useCount: ({ token, onUnauthorized }) =>
       useAdminResource<VaultReport>(URLS.vaultHealth, token, onUnauthorized).data?.audio.length ?? null,
   },
@@ -158,6 +176,7 @@ export const DASHBOARD_TILES: DashboardTile[] = [
     labelOne: "prérequis suggéré",
     tab: "contenu",
     target: "admin-prereqs",
+    later: true,
     useCount: function usePrereqCount({ token, onUnauthorized }) {
       const report = useAdminResource<PrereqReport>(URLS.prereqs, token, onUnauthorized).data;
       const ignored = useIgnoredPrereqs();
@@ -170,6 +189,7 @@ export const DASHBOARD_TILES: DashboardTile[] = [
     labelOne: "fait à vérifier",
     tab: "contenu",
     target: "admin-facts",
+    later: true,
     useCount: function useFactsCount({ token, onUnauthorized }) {
       const r = useAdminResource<FactsReport>(URLS.facts, token, onUnauthorized).data;
       return r?.source.found ? r.open : null;
@@ -212,6 +232,7 @@ export const DASHBOARD_TILES: DashboardTile[] = [
     labelOne: "commit de retard sur pensine",
     tab: "site",
     target: "admin-version",
+    later: true,
     useCount: function useBehindCount({ token, onUnauthorized }) {
       const v = useAdminResource<VersionStatus>(URLS.version, token, onUnauthorized).data;
       if (!v || v.status === "unknown") return null;

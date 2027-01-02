@@ -4,7 +4,7 @@
 // Click a header to sort by it, again to flip the order. Columns say how to
 // read a sortable value; everything else is plain rendering.
 
-import { useMemo, useState, type ReactNode } from "react";
+import { Fragment, useMemo, useState, type ReactNode } from "react";
 
 export interface Column<T> {
   id: string;
@@ -25,6 +25,7 @@ export function SortTable<T>({
   rowKey,
   initialSort,
   rowClass,
+  rowDetail,
   caption,
 }: {
   rows: T[];
@@ -32,6 +33,8 @@ export function SortTable<T>({
   rowKey: (row: T) => string | number;
   initialSort: { id: string; dir: "asc" | "desc" };
   rowClass?: (row: T) => string;
+  /** Shown under the row, across every column; null = closed. */
+  rowDetail?: (row: T) => ReactNode;
   caption: string;
 }) {
   const [sort, setSort] = useState(initialSort);
@@ -93,13 +96,20 @@ export function SortTable<T>({
         </thead>
         <tbody>
           {sorted.map((row) => (
-            <tr key={rowKey(row)} className={rowClass?.(row)}>
-              {columns.map((c) => (
-                <td key={c.id} className={`${c.numeric ? "is-num" : ""}${c.wideOnly ? " is-wide" : ""}`}>
-                  {c.cell(row)}
-                </td>
-              ))}
-            </tr>
+            <Fragment key={rowKey(row)}>
+              <tr className={rowClass?.(row)}>
+                {columns.map((c) => (
+                  <td key={c.id} className={`${c.numeric ? "is-num" : ""}${c.wideOnly ? " is-wide" : ""}`}>
+                    {c.cell(row)}
+                  </td>
+                ))}
+              </tr>
+              {rowDetail?.(row) && (
+                <tr className="admin-row-detail">
+                  <td colSpan={columns.length}>{rowDetail(row)}</td>
+                </tr>
+              )}
+            </Fragment>
           ))}
         </tbody>
       </table>

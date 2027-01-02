@@ -1,6 +1,6 @@
 "use client";
 
-// "Do new-comment notifications still reach me?" — POST
+// "Do notifications (new comments, reported passages) still reach me?" — POST
 // /api/admin/webhook-test sends one test line to COMMENT_WEBHOOK_URL (ntfy or
 // any endpoint that takes a plain-text POST).
 
@@ -32,8 +32,9 @@ export function NotificationsCard({ token, onUnauthorized, onToast }: AdminCardP
     <section id="admin-notifications" className="admin-card">
       <CardHeader title="notifications" />
       <Muted className="mb-3 not-italic">
-        Chaque nouveau commentaire envoie une ligne à <code>COMMENT_WEBHOOK_URL</code>. Le bouton en envoie une de
-        test pour vérifier qu&apos;elle arrive sur ton téléphone.
+        Chaque nouveau commentaire (publié ou en attente) et chaque passage signalé envoie une ligne à{" "}
+        <code>COMMENT_WEBHOOK_URL</code>. Le bouton en envoie une de test pour vérifier qu&apos;elle arrive sur ton
+        téléphone.
       </Muted>
       {error && <ErrorLine>{error}</ErrorLine>}
       <button type="button" className={BUTTON_CLASS} disabled={busy} onClick={test}>

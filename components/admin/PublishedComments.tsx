@@ -21,7 +21,7 @@ import {
   fmtDateTime,
   type AdminCardProps,
 } from "./shared";
-import { useTick } from "./store";
+import { URLS, useAdminResource, useTick } from "./store";
 
 /** Bump this tick (store.bump) to make the list re-read, e.g. after approvals. */
 export const PUBLISHED_TICK = "published";
@@ -34,13 +34,24 @@ interface Comment {
   created_at: number;
   /** 1 for a reply posted from here as the site's author. */
   author?: number;
+  /** 0 until "tout marquer comme vu" (or a reply). */
+  seen?: number;
+}
+
+export interface NewCommentsData {
+  count: number;
+  latest: number;
 }
 
 const PAGE = 10;
+const POLL_MS = 60_000;
 const SEARCH_DEBOUNCE_MS = 250;
 
 export function PublishedComments({ token, onUnauthorized, onToast }: AdminCardProps) {
   const reloadKey = useTick(PUBLISHED_TICK);
+  const fresh = useAdminResource<NewCommentsData>(URLS.newComments, token, onUnauthorized, { pollMs: POLL_MS });
+  const reloadFresh = fresh.reload;
+  const freshCount = fresh.data?.count ?? 0;
   const [query, setQuery] = useState("");
   const [debounced, setDebounced] = useState("");
   const [offset, setOffset] = useState(0);
@@ -88,7 +99,25 @@ export function PublishedComments({ token, onUnauthorized, onToast }: AdminCardP
 
   useEffect(() => {
     load();
-  }, [load, reloadKey]);
+  }, [load, reloadKey, freshCount]);
+
+  async function markSeen() {
+    const upTo = fresh.data?.latest;
+    if (!upTo) return;
+    try {
+      await adminFetch("/api/admin/comments/seen", token, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ upTo }),
+      });
+      // The new count re-reads the list (the effect above).
+      reloadFresh({ silent: true });
+      onToast("Commentaires marqués comme vus.");
+    } catch (e) {
+      if (e instanceof Unauthorized) onUnauthorized();
+      else setError("Impossible de les marquer comme vus — réessaie.");
+    }
+  }
 
   async function remove(c: Comment) {
     const who = c.name || "anonyme";
@@ -101,6 +130,7 @@ export function PublishedComments({ token, onUnauthorized, onToast }: AdminCardP
         body: JSON.stringify({ id: c.id, action: "delete" }),
       });
       onToast("Commentaire supprimé.");
+      reloadFresh({ silent: true });
       await load();
     } catch (e) {
       if (e instanceof Unauthorized) onUnauthorized();
@@ -127,6 +157,7 @@ export function PublishedComments({ token, onUnauthorized, onToast }: AdminCardP
       setReplyTo(null);
       setDraft("");
       onToast("Réponse publiée.");
+      reloadFresh({ silent: true });
       setOffset(0);
       await load();
     } catch (e) {
@@ -143,7 +174,21 @@ export function PublishedComments({ token, onUnauthorized, onToast }: AdminCardP
   return (
     <section id="admin-published" className="admin-card">
       <CardHeader title="commentaires publiés" count={comments ? total : undefined}>
-        <RefreshButton busy={busy} onClick={load} label="Actualiser les commentaires publiés" />
+        <span className="ml-auto flex items-center gap-2">
+          {freshCount > 0 && (
+            <button type="button" className={BUTTON_CLASS} onClick={markSeen}>
+              Tout marquer comme vu ({freshCount})
+            </button>
+          )}
+          <RefreshButton
+            busy={busy}
+            onClick={() => {
+              load();
+              reloadFresh({ silent: true });
+            }}
+            label="Actualiser les commentaires publiés"
+          />
+        </span>
       </CardHeader>
 
       <input
@@ -167,7 +212,8 @@ export function PublishedComments({ token, onUnauthorized, onToast }: AdminCardP
             <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-3 text-small text-muted-warm">
               <span className="min-w-0 break-words">
                 <strong className="text-ink">{c.name || "anonyme"}</strong>
-                {c.author ? <span className="admin-pill ml-1">auteur</span> : null} sur <NoteLink slug={c.slug} />
+                {c.author ? <span className="admin-pill ml-1">auteur</span> : null}
+                {c.seen === 0 && <span className="admin-pill is-warn ml-1">nouveau</span>} sur <NoteLink slug={c.slug} />
               </span>
               <span className="flex items-baseline gap-3">
                 <time className="tabular-nums">{fmtDateTime(c.created_at)}</time>

@@ -88,7 +88,7 @@ export function SearchMissesCard({ token, onUnauthorized, onToast }: AdminCardPr
         </a>
       ),
     },
-    { id: "where", label: "Où", sortValue: (m) => m.where, cell: (m) => WHERE_LABEL[m.where] ?? m.where },
+    { id: "where", label: "Où", wideOnly: true, sortValue: (m) => m.where, cell: (m) => WHERE_LABEL[m.where] ?? m.where },
     { id: "count", label: "Fois", sortValue: (m) => m.count, numeric: true, cell: (m) => m.count },
     { id: "last", label: "Dernière", sortValue: (m) => m.last_seen, numeric: true, cell: (m) => <span title={fmtDateTime(m.last_seen)}>{fmtShort(m.last_seen)}</span> },
     { id: "first", label: "Première", sortValue: (m) => m.first_seen, numeric: true, wideOnly: true, cell: (m) => <span title={fmtDateTime(m.first_seen)}>{fmtShort(m.first_seen)}</span> },

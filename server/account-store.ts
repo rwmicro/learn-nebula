@@ -104,6 +104,12 @@ export const ACCOUNT_SCHEMA = `
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     PRIMARY KEY (day, user_id)
   );
+  -- When the owner last looked at an account's gains in /admin and cleared
+  -- it: only what it earned since can flag it again.
+  CREATE TABLE IF NOT EXISTS coin_checks (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    at INTEGER NOT NULL
+  );
   CREATE TABLE IF NOT EXISTS streaks (
     user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
     current INTEGER NOT NULL DEFAULT 0,
@@ -626,6 +632,9 @@ export interface AccountRow {
    *  24 hours — the /admin "à vérifier" flag. Streak milestones and the
    *  welcome gift are fixed one-offs, so they don't count. */
   coins24h: number;
+  /** The part of coins24h earned since the owner last cleared the account:
+   *  what the "à vérifier" flag goes by. */
+  unchecked24h: number;
   /** Progress keys synced (notes read, reviews, etc. — one row per key). */
   progressKeys: number;
 }
@@ -637,12 +646,78 @@ export function accountList(db: DB, limit = 500, now = Date.now()): AccountRow[]
       `SELECT u.id AS id, u.email AS email, u.created_at AS createdAt, u.last_seen AS lastSeen,
               COALESCE((SELECT SUM(amount) FROM coin_events WHERE user_id = u.id), 0) AS coins,
               COALESCE((SELECT SUM(amount) FROM coin_events WHERE user_id = u.id AND amount > 0 AND kind NOT IN ('streak', 'welcome') AND created_at >= @since), 0) AS coins24h,
+              COALESCE((SELECT SUM(amount) FROM coin_events WHERE user_id = u.id AND amount > 0 AND kind NOT IN ('streak', 'welcome') AND created_at >= @since
+                          AND created_at > COALESCE((SELECT at FROM coin_checks WHERE user_id = u.id), 0)), 0) AS unchecked24h,
               (SELECT count(*) FROM progress WHERE user_id = u.id) AS progressKeys
          FROM users u
         ORDER BY COALESCE(u.last_seen, u.created_at) DESC
         LIMIT @limit`,
     )
     .all({ limit, since: now - 86_400_000 }) as AccountRow[];
+}
+
+export interface AccountGains {
+  id: number;
+  email: string;
+  coins: number;
+  unchecked24h: number;
+  /** When the owner last cleared it. */
+  checkedAt: number | null;
+  streak: number;
+  /** Last 30 days of the ledger, one row per day and kind, newest first. */
+  gains: { day: string; kind: string; n: number; amount: number; first: number; last: number }[];
+}
+
+/** One account's ledger by day and kind, to tell a busy evening from a script. */
+export function accountGains(db: DB, userId: number, now = Date.now()): AccountGains | null {
+  const u = userRow(db, userId);
+  if (!u) return null;
+  const check = db.prepare("SELECT at FROM coin_checks WHERE user_id = ?").get(userId) as { at: number } | undefined;
+  const gains = db
+    .prepare(
+      `SELECT day, kind, count(*) AS n, SUM(amount) AS amount, MIN(created_at) AS first, MAX(created_at) AS last
+         FROM coin_events WHERE user_id = ? AND created_at >= ?
+        GROUP BY day, kind ORDER BY day DESC, last DESC`,
+    )
+    .all(userId, now - 30 * 86_400_000) as AccountGains["gains"];
+  return {
+    id: u.id,
+    email: u.email,
+    coins: balance(db, userId),
+    unchecked24h: unchecked24h(db, userId, now),
+    checkedAt: check?.at ?? null,
+    streak: getStreak(db, userId).current,
+    gains,
+  };
+}
+
+function unchecked24h(db: DB, userId: number, now: number): number {
+  return (
+    db
+      .prepare(
+        `SELECT COALESCE(SUM(amount), 0) AS n FROM coin_events
+          WHERE user_id = @id AND amount > 0 AND kind NOT IN ('streak', 'welcome') AND created_at >= @since
+            AND created_at > COALESCE((SELECT at FROM coin_checks WHERE user_id = @id), 0)`,
+      )
+      .get({ id: userId, since: now - 86_400_000 }) as { n: number }
+  ).n;
+}
+
+/** Clear an account's flag; with `withdraw`, first take back what raised it
+ *  (never more than it still holds) as a correction in the reader's ledger.
+ *  Returns the coins taken, or null when there is no such account. */
+export function checkAccount(db: DB, userId: number, withdraw: boolean, now = Date.now()): number | null {
+  return db.transaction((): number | null => {
+    const u = userRow(db, userId);
+    if (!u) return null;
+    const taken = withdraw ? Math.max(0, Math.min(unchecked24h(db, userId, now), balance(db, userId))) : 0;
+    if (taken > 0) award(db, userId, dayIn(u.timezone, new Date(now)), "correction", String(now), -taken, now);
+    db.prepare("INSERT INTO coin_checks (user_id, at) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET at = excluded.at").run(
+      userId,
+      now,
+    );
+    return taken;
+  })();
 }
 
 /** Aggregates only — never an e-mail address. */

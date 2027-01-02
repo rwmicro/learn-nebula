@@ -1083,7 +1083,8 @@
       "review": "复习",
       "active": "活跃日",
       "streak": "连续里程碑",
-      "purchase": "购买"
+      "purchase": "购买",
+      "correction": "更正"
     },
     "howTitle": "如何获得金币",
     "ruleRead": "读完一篇笔记：5 金币（每天最多 10 篇）",
