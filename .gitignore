@@ -36,6 +36,8 @@
 /public/js/device-ears.worker.js
 /public/ort/
 /public/piper/
+# strokes of the vault's Chinese characters (scripts/build-hanzi.ts)
+/public/hanzi/
 
 # mermaid UMD bundle copied in by scripts/copy-mermaid.mjs (client-render fallback)
 /public/js/mermaid.min.js

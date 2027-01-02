@@ -497,6 +497,19 @@ image tag in `ci.yml` together with `@playwright/test`.
   Where the browser can't listen (Firefox) the conversation offers it in the
   microphone's place; the ring follows the voice (`--lvl`) because no word
   shows before the button is released. Unticking keeps the files.
+- **Écrire** (`/ecrire/`, `components/play/HanziPractice.tsx` + `HanziPad.tsx`,
+  CSS `assets/css/ecrire.css`): the Chinese characters of the Mandarin,
+  Teochew and Hakka notes, written by hand. hanzi-writer draws and accepts
+  the strokes; `lib/hanzi.ts` (pure, tested) says what a refused one was
+  (drawn too early, backwards, too short) and reads each character's word,
+  reading, meaning and clip out of the notes' tables (`wordsOf`, `bestWords`;
+  pinyin is ignored in Teochew and Hakka notes, it is Mandarin's).
+  `lib/node/hanzi.ts` builds `/hanzi-index.json`; `scripts/build-hanzi.ts`
+  copies the strokes used to `public/hanzi/<code point>.json`, unmodified and
+  with their licence (Arphic PL: keep both), and logs the characters that have
+  none. A new character is traced, then written from memory; states are an
+  `lib/srs.ts` Progress under `gkHanzi`, synced. Ways in: a card under those
+  notes (`lib/hanzi-invite.ts`, `#note=<slug>`) and /parler/ in Mandarin.
 - **Échecs** (`/echecs/`, `components/play/ChessHub.tsx`: "Jouer" =
   `ChessPlay`, "S'entraîner" = `ChessTraining` → `ChessRun` in
   `ChessPuzzle.tsx`; `#entrainer=<motif>` opens a run). Problems are a sample

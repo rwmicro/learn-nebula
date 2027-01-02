@@ -77,7 +77,7 @@
 
   // A language note's "À l'oral" card (lib/partner-invite.ts) takes the
   // tandem as its second button: one card for speaking, not two.
-  const oral = tandem ? document.querySelector(".partner-invite") : null;
+  const oral = tandem ? document.querySelector(".partner-invite:not(.hanzi-invite)") : null;
   if (oral) {
     const r = row("tandem");
     const btn = r.querySelector(".duo-invite-btn");
