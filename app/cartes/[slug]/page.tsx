@@ -32,5 +32,5 @@ export default async function DeckPage({ params }: Params) {
   const d = phoneDeck(deck);
   // The subject only when it is not the deck's own name ("Darija · Darija").
   const subject = d.label !== d.name ? { group: d.group, key: d.groupKey } : null;
-  return <Flashcards slug={deck.slug} name={d.name} family={d.family} subject={subject} />;
+  return <Flashcards slug={deck.slug} parts={deck.parts} name={d.name} family={d.family} subject={subject} />;
 }

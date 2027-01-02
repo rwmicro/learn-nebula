@@ -1,5 +1,7 @@
 "use client";
 
+import { Sprout } from "@/components/ui/GrowLoader";
+import { REVIEW_DONE_KEY } from "@/lib/returning";
 import { ART, levelArt, type ArtKey } from "@/lib/road-art";
 import type { PathFamily } from "@/lib/path-family";
 import { useEffect, useState } from "react";
@@ -103,6 +105,7 @@ export function CartesPhone({ decks }: { decks: PhoneDeck[] }) {
   const locale = useLocale();
   const tr = (k: string, v?: Record<string, string | number>) => t(k, v, locale);
   const [counts, setCounts] = useState<Record<string, Count> | null>(null);
+  const [blocked, setBlocked] = useState(false);
   const [notes, setNotes] = useState(0);
   const [saved, setSaved] = useState(0);
   const [run, setRun] = useState(0);
@@ -111,7 +114,11 @@ export function CartesPhone({ decks }: { decks: PhoneDeck[] }) {
   const [hist, setHist] = useState<{ log: ReturnType<typeof loadLog>; next: number[]; rate: number | null } | null>(null);
 
   useEffect(() => {
-    if (!storageOk()) return;
+    if (!storageOk()) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- client-only check
+      setBlocked(true);
+      return;
+    }
     const today = dayKey();
     const s = loadSettings();
     const out: Record<string, Count> = {};
@@ -153,9 +160,19 @@ export function CartesPhone({ decks }: { decks: PhoneDeck[] }) {
   const doneToday = hist?.log[dayKey()]?.[0] ?? 0;
   const share = todayShare(doneToday, total);
   const known = Object.values(counts ?? {}).reduce((n, c) => n + c.m.known, 0);
-  // Before the counts load (or without storage) the regular card shows.
-  const state = counts === null ? "counts" : !started && saved === 0 ? "new" : total === 0 ? "done" : "counts";
-  const starters = state === "new" ? starterDecks(decks) : [];
+  // null until the counts load; without storage there is none to wait for.
+  const state = blocked ? "new" : counts === null ? null : !started && saved === 0 ? "new" : total === 0 ? "done" : "counts";
+  // For the next visit's first paint (lib/returning.ts reviewCard).
+  useEffect(() => {
+    if (state === null) return;
+    try {
+      if (state === "done") localStorage.setItem(REVIEW_DONE_KEY, dayKey());
+      else localStorage.removeItem(REVIEW_DONE_KEY);
+    } catch {
+      /* storage blocked */
+    }
+  }, [state]);
+  const starters = state === "new" || state === null ? starterDecks(decks) : [];
   const sorted = [...decks].sort((a, b) => load(b) - load(a) || a.label.localeCompare(b.label));
 
   // Subjects with something due first, then by name; decks likewise inside.
@@ -236,88 +253,133 @@ export function CartesPhone({ decks }: { decks: PhoneDeck[] }) {
     );
   };
 
+  // A fresh browser has nothing to count: one invitation instead of a row of
+  // zeros and a "Tout réviser" with nothing behind it.
+  const newCard = (
+    <section className="rv-today rv-start">
+      {/* A seed packet to open (lib/deco-art.ts). */}
+      <span className="rv-scene deco" aria-hidden="true" dangerouslySetInnerHTML={{ __html: SCENES.packet }} />
+      <p className="rv-kicker">{tr("rv.startKicker")}</p>
+      <p className="rv-start-h">{tr("rv.startTitle")}</p>
+      <p className="rv-start-p">{tr("rv.startPick")}</p>
+      {starters.length > 0 && (
+        <ul className="rv-starters">
+          {starters.map((d) => (
+            <li key={d.slug}>
+              <a href={`/cartes/${d.slug}/`}>
+                <b>{labelOf(d, tr)}</b>
+                <span>{tr("cartesIndex.count", { count: d.count.toLocaleString(locale) })}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+      <a className="rv-go" href="#rv-decks">
+        {tr("rv.startGo")}
+      </a>
+    </section>
+  );
+  const doneCard = (
+    <section className="rv-today rv-start">
+      {/* Everything watered, the can at rest (lib/deco-art.ts). */}
+      <span className="rv-scene deco" aria-hidden="true" dangerouslySetInnerHTML={{ __html: SCENES.rest }} />
+      <p className="rv-kicker">{tr("rv.today")}</p>
+      <p className="rv-start-h">{tr("rv.doneTitle")}</p>
+      <p className="rv-start-p">{tr("rv.doneText")}</p>
+      <a className="rv-go" href="/cartes/entrainer/">
+        {tr("rv.doneGo")}
+      </a>
+    </section>
+  );
+
   return (
     <div className="rv" data-pagefind-ignore>
       <h1 className="rv-title">{tr("tabbar.review")}</h1>
 
-      {/* A fresh browser has nothing to count: one invitation instead of a
-          row of zeros and a "Tout réviser" with nothing behind it. */}
-      {state === "new" ? (
-        <section className="rv-today rv-start">
-          {/* A seed packet to open (lib/deco-art.ts). */}
-          <span className="rv-scene deco" aria-hidden="true" dangerouslySetInnerHTML={{ __html: SCENES.packet }} />
-          <p className="rv-kicker">{tr("rv.startKicker")}</p>
-          <p className="rv-start-h">{tr("rv.startTitle")}</p>
-          <p className="rv-start-p">{tr("rv.startPick")}</p>
-          {starters.length > 0 && (
-            <ul className="rv-starters">
-              {starters.map((d) => (
-                <li key={d.slug}>
-                  <a href={`/cartes/${d.slug}/`}>
-                    <b>{labelOf(d, tr)}</b>
-                    <span>{tr("cartesIndex.count", { count: d.count.toLocaleString(locale) })}</span>
-                  </a>
-                </li>
+      {/* Before the decks are counted, the three cards are there and CSS shows
+          the one the <head> bootstrap announces (lib/returning.ts reviewCard,
+          phone/cartes.css), so the card has its final size from the start. */}
+      {state === null ? (
+        <div className="rv-wait">
+          <div className="rv-wait-new">{newCard}</div>
+          <div className="rv-wait-done">{doneCard}</div>
+          <div className="rv-wait-counts">
+            <section className="rv-today" aria-busy="true">
+              <span className="rv-wait-sprout">
+                <Sprout />
+              </span>
+              <p className="rv-kicker">{tr("rv.today")}</p>
+              <p className="rv-big">
+                <b className="sk" />
+                <i className="sk" />
+              </p>
+              <p className="rv-sub">
+                <i className="sk" />
+                <i className="sk" />
+                <i className="sk" />
+              </p>
+              <a className="rv-go" href="/cartes/aujourdhui/">
+                {tr("cartesIndex.today")}
+              </a>
+            </section>
+            <div className="rv-wait-decks" aria-hidden="true">
+              <i className="sk" />
+              <h2 className="rv-h">
+                {SPRIG}
+                {tr("rv.inProgress")}
+              </h2>
+              {[0, 1, 2, 3, 4, 5].map((i) => (
+                <i key={i} className="sk" />
               ))}
-            </ul>
-          )}
-          <a className="rv-go" href="#rv-decks">
-            {tr("rv.startGo")}
-          </a>
-        </section>
+            </div>
+          </div>
+        </div>
+      ) : state === "new" ? (
+        newCard
       ) : state === "done" ? (
-        <section className="rv-today rv-start">
-          {/* Everything watered, the can at rest (lib/deco-art.ts). */}
-          <span className="rv-scene deco" aria-hidden="true" dangerouslySetInnerHTML={{ __html: SCENES.rest }} />
+        doneCard
+      ) : (
+        <section className="rv-today">
+          {/* Today's session as a ring: what is done out of done + left. */}
+          <span
+            className={`rv-ring${share === 0 ? " is-empty" : ""}`}
+            role="img"
+            aria-label={tr("rv.todayRing", { n: share })}
+            style={{ "--rv-share": share } as React.CSSProperties}
+          >
+            <svg viewBox="0 0 36 36" aria-hidden="true">
+              <circle cx="18" cy="18" r="15.5" pathLength="100" />
+              <circle cx="18" cy="18" r="15.5" pathLength="100" />
+            </svg>
+            {/* The day's plant grows with the session: a seed, then up to a
+                tree in bloom when everything is done (lib/deco-art.ts). */}
+            <span className="rv-ring-plant deco" aria-hidden="true" dangerouslySetInnerHTML={{ __html: plant(stageOf(share)) }} />
+          </span>
           <p className="rv-kicker">{tr("rv.today")}</p>
-          <p className="rv-start-h">{tr("rv.doneTitle")}</p>
-          <p className="rv-start-p">{tr("rv.doneText")}</p>
-          <a className="rv-go" href="/cartes/entrainer/">
-            {tr("rv.doneGo")}
+          <p className="rv-big">
+            <b>{total}</b>
+            <span>
+              {tr("rv.cards", { count: total })}
+              {total > 0 && ` · ${tr("rv.about", { n: Math.max(1, Math.round((total * SECONDS_PER_CARD) / 60)) })}`}
+            </span>
+          </p>
+          <p className="rv-sub">
+            <span>{tr("rv.due", { n: due })}</span>
+            <span>{tr("rv.fresh", { n: fresh })}</span>
+            <span className="rv-run">
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+                <path d="M12 2s5 4.5 5 10a5 5 0 0 1-10 0c0-2.2 1.2-3.7 2-4.5 0 2 1 3 2 3 0-4 1-6.5 1-8.5z" />
+              </svg>
+              {tr("rv.days", { n: run })}
+            </span>
+          </p>
+          <a className="rv-go" href="/cartes/aujourdhui/">
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+              <path d="M8 5.5v13a1 1 0 0 0 1.5.9l10-6.5a1 1 0 0 0 0-1.8l-10-6.5A1 1 0 0 0 8 5.5Z" />
+            </svg>
+            {tr("cartesIndex.today")}
           </a>
         </section>
-      ) : (
-      <section className="rv-today">
-        {/* Today's session as a ring: what is done out of done + left. */}
-        <span
-          className={`rv-ring${share === 0 ? " is-empty" : ""}`}
-          role="img"
-          aria-label={tr("rv.todayRing", { n: share })}
-          style={{ "--rv-share": share } as React.CSSProperties}
-        >
-          <svg viewBox="0 0 36 36" aria-hidden="true">
-            <circle cx="18" cy="18" r="15.5" pathLength="100" />
-            <circle cx="18" cy="18" r="15.5" pathLength="100" />
-          </svg>
-          {/* The day's plant grows with the session: a seed, then up to a
-              tree in bloom when everything is done (lib/deco-art.ts). */}
-          <span className="rv-ring-plant deco" aria-hidden="true" dangerouslySetInnerHTML={{ __html: plant(stageOf(share)) }} />
-        </span>
-        <p className="rv-kicker">{tr("rv.today")}</p>
-        <p className="rv-big">
-          <b>{total}</b>
-          <span>
-            {tr("rv.cards", { count: total })}
-            {total > 0 && ` · ${tr("rv.about", { n: Math.max(1, Math.round((total * SECONDS_PER_CARD) / 60)) })}`}
-          </span>
-        </p>
-        <p className="rv-sub">
-          <span>{tr("rv.due", { n: due })}</span>
-          <span>{tr("rv.fresh", { n: fresh })}</span>
-          <span className="rv-run">
-            <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
-              <path d="M12 2s5 4.5 5 10a5 5 0 0 1-10 0c0-2.2 1.2-3.7 2-4.5 0 2 1 3 2 3 0-4 1-6.5 1-8.5z" />
-            </svg>
-            {tr("rv.days", { n: run })}
-          </span>
-        </p>
-        <a className="rv-go" href="/cartes/aujourdhui/">
-          <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
-            <path d="M8 5.5v13a1 1 0 0 0 1.5.9l10-6.5a1 1 0 0 0 0-1.8l-10-6.5A1 1 0 0 0 8 5.5Z" />
-          </svg>
-          {tr("cartesIndex.today")}
-        </a>
-      </section>
       )}
 
       {started && hist && (

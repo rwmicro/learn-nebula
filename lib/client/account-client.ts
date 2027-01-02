@@ -13,6 +13,7 @@
 import { collectProgress, planImport, applyPlan } from "../progress-transfer";
 import { progressStorage } from "./progress-storage";
 import type { Look } from "../avatar";
+import { ACCOUNT_KEY as HINT_KEY } from "../returning";
 
 export interface Me {
   id: number;
@@ -31,7 +32,6 @@ export interface Earned {
   ref?: string;
 }
 
-const HINT_KEY = "gkAccount";
 const CFG_KEY = "gkAuthCfg";
 const SYNC_EVERY_MS = 5 * 60_000;
 

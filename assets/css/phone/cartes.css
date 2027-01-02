@@ -493,3 +493,64 @@
     color: var(--muted);
   }
 }
+
+/* Before the decks are counted: the card the <head> bootstrap announces
+   (lib/returning.ts reviewCard); without it, the first visit's. */
+@media all {
+  .rv-wait-done,
+  .rv-wait-counts,
+  .rv-wait-decks,
+  :root:is([data-rv="done"], [data-rv="counts"]) .rv-wait-new {
+    display: none;
+  }
+  :root[data-rv="done"] .rv-wait-done,
+  :root[data-rv="counts"] .rv-wait-counts,
+  :root[data-rv-decks]:not([data-rv-decks="0"]) .rv-wait-decks {
+    display: block;
+  }
+  .rv-wait .rv-today .sk {
+    background: rgb(255 255 255 / 0.24);
+  }
+  .rv-wait .rv-today .rv-big .sk {
+    align-self: center;
+    width: 9rem;
+    height: 0.75rem;
+  }
+  .rv-wait .rv-today .rv-big b.sk {
+    width: 3.25rem;
+    height: 2rem;
+    margin: 0.375rem 0;
+  }
+  .rv-wait .rv-today .rv-sub .sk {
+    width: 4.5rem;
+    height: 0.625rem;
+    margin: 0.25rem 0;
+  }
+  .rv-wait-sprout {
+    position: absolute;
+    top: 0.875rem;
+    inset-inline-end: 1.125rem;
+  }
+  .rv-wait-sprout .grow-loader-art {
+    width: 3.5rem;
+  }
+  .rv-wait-decks > .sk {
+    height: 5.625rem;
+    border-radius: var(--radius-lg);
+  }
+  .rv-wait-decks > .sk:first-child {
+    height: 13.25rem;
+    margin-top: 0.625rem;
+  }
+  .rv-wait-decks > .sk + .sk {
+    margin-top: 1px;
+  }
+  /* As many rows as decks under way. */
+  :root[data-rv-decks="1"] .rv-wait-decks > .sk:nth-child(n + 4),
+  :root[data-rv-decks="2"] .rv-wait-decks > .sk:nth-child(n + 5),
+  :root[data-rv-decks="3"] .rv-wait-decks > .sk:nth-child(n + 6),
+  :root[data-rv-decks="4"] .rv-wait-decks > .sk:nth-child(n + 7),
+  :root[data-rv-decks="5"] .rv-wait-decks > .sk:nth-child(n + 8) {
+    display: none;
+  }
+}

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { t } from "@/lib/i18n";
 import { useLocale } from "@/lib/client/use-locale";
 import { lastChoice } from "@/components/home/HomeTalk";
+import { Sprout } from "@/components/ui/GrowLoader";
 import { paintingForPath, paintingText } from "@/lib/paintings";
 import { srcSet } from "@/lib/responsive-image";
 
@@ -73,7 +74,21 @@ export function useWordOfDay(langs: HomeWordLang[]) {
 
 export function HomeWord({ langs }: { langs: HomeWordLang[] }) {
   const w = useWordOfDay(langs);
-  if (!w) return null;
+  const wait = useLocale();
+  // Its place is held until the browser's date and language are read.
+  if (!w)
+    return langs.length ? (
+      <section className="dash-word-sec" aria-hidden="true">
+        <div className="dash-row-h">
+          <h2 className="dash-h">{t("dash.word", undefined, wait)}</h2>
+        </div>
+        <div className="dash-word-wait">
+          <Sprout />
+          <i className="sk" />
+          <i className="sk" />
+        </div>
+      </section>
+    ) : null;
   const { lang, word, langName, play, playing, tr, locale } = w;
   const art = paintingForPath("langues", word.href.replace(/^\/posts\//, ""));
 

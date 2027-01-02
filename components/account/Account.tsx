@@ -34,6 +34,7 @@ import {
 } from "@/components/account/shared";
 import { nextParam, useTurnstile } from "@/components/account/use-turnstile";
 import { AccountPhone } from "@/components/account/AccountPhone";
+import { AccountWait } from "@/components/account/AccountWait";
 import { LoginPhone } from "@/components/account/LoginPhone";
 import { Passkeys, Reminders } from "@/components/account/Security";
 import { usePasskeyAutofill } from "@/components/account/use-passkey-autofill";
@@ -143,7 +144,14 @@ export function Account() {
   }, [load]);
 
   if (cfg === null || me === undefined) {
-    return <p className="acct-loading">{tr("account.loading")}</p>;
+    return (
+      <>
+        {/* Signed in here (`data-account`, set before the first paint): the
+            phone's profile as a silhouette; else the words. */}
+        <AccountWait label={tr("account.loading")} />
+        <p className="acct-loading">{tr("account.loading")}</p>
+      </>
+    );
   }
   if (!cfg.enabled) {
     return (
