@@ -184,23 +184,26 @@
 
 /* ------------------------------------------------------------------ setup */
 
-/* "Hello" in the nine languages, the chosen one lit: decoration only. */
+/* The languages below 1024px: "hello" in each of the nine, the chosen one
+   filled. */
 .pt-hello {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 0.55rem 0.5rem;
-  margin: -0.25rem 0 0.5rem;
+  margin: 0;
   padding: 0.4rem 0 0.6rem;
 }
-.pt-hello span {
+.pt-hello button {
   position: relative;
-  padding: 0.3rem 0.75rem;
+  min-height: 2.25rem;
+  padding: 0.3rem 0.85rem;
   border: 1px solid var(--rule);
   border-radius: var(--radius-md);
   background: var(--paper-raised);
-  color: var(--muted);
-  font: 500 0.9rem/1.3 var(--font-text);
+  color: var(--ink-2);
+  font: 500 1rem/1.3 var(--font-text);
+  cursor: pointer;
   rotate: calc((var(--i) - 4) * 0.6deg);
   animation: pt-hello-float 5s ease-in-out calc(var(--i) * -0.6s) infinite;
   transition:
@@ -209,8 +212,18 @@
     border-color 0.25s,
     scale 0.25s;
 }
+/* The touch area, 44px tall, past the bubble's own edge. */
+.pt-hello button::before {
+  content: "";
+  position: absolute;
+  inset: -0.3rem -0.1rem;
+}
+.pt-hello button:focus-visible {
+  outline: 2px solid var(--color-garden);
+  outline-offset: 2px;
+}
 /* The tail, on alternate sides. */
-.pt-hello span::after {
+.pt-hello button::after {
   content: "";
   position: absolute;
   bottom: -0.32rem;
@@ -223,11 +236,11 @@
   background: inherit;
   transform: rotate(45deg) skew(10deg, 10deg);
 }
-.pt-hello span:nth-child(even)::after {
+.pt-hello button:nth-child(even)::after {
   left: auto;
   right: 0.9rem;
 }
-.pt-hello span.is-on {
+.pt-hello button.is-on {
   border-color: var(--garden-fill);
   background: var(--garden-fill);
   color: var(--garden-fill-ink);
@@ -237,18 +250,13 @@
 }
 @media (max-width: 639.98px) {
   .pt-hello {
-    gap: 0.45rem 0.3rem;
-    margin: -0.4rem 0 0;
+    gap: 0.65rem 0.3rem;
+    margin: 0;
+    padding: 0.2rem 0 0.4rem;
   }
-  .pt-hello span {
-    padding: 0.15rem 0.5rem;
-    font-size: 0.8rem;
-  }
-  .pt-hello span::after {
-    left: 0.6rem;
-  }
-  .pt-hello span:nth-child(even)::after {
-    right: 0.6rem;
+  /* Two rows on a 390px phone. */
+  .pt-hello button {
+    padding-inline: 0.55rem;
   }
 }
 @keyframes pt-hello-float {
@@ -257,7 +265,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .pt-hello span {
+  .pt-hello button {
     animation: none;
   }
 }
@@ -272,42 +280,16 @@
   stroke-linejoin: round;
 }
 
-label.pt-h {
-  display: block;
+/* The chosen language's name, beside "Langue": the bubbles only say hello. */
+.pt-h-now {
+  margin-left: 0.35rem;
+  color: var(--garden);
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 0.95rem;
 }
-/* The language: one native list (the phone's own picker), not a wall of
-   chips; the languages to come sit greyed in its last group. */
-.pt-select {
-  position: relative;
-  max-width: 22rem;
-}
-.pt-select select {
-  appearance: none;
-  width: 100%;
-  height: 2.75rem;
-  padding: 0 2.5rem 0 1rem;
-  border: 1px solid var(--rule-strong);
-  border-radius: var(--radius-md);
-  background: var(--paper-raised);
-  color: var(--ink);
-  font: 500 1rem var(--font-ui);
-  cursor: pointer;
-}
-.pt-select select:focus-visible {
-  outline: 2px solid var(--color-garden);
-  outline-offset: 2px;
-}
-.pt-select::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  right: 1rem;
-  width: 0.5rem;
-  height: 0.5rem;
-  border-right: 2px solid var(--muted);
-  border-bottom: 2px solid var(--muted);
-  transform: translateY(-70%) rotate(45deg);
-  pointer-events: none;
+.pt-intro-short {
+  display: none;
 }
 
 .pt-partners {
@@ -1124,6 +1106,10 @@ label.pt-h {
   background: var(--paper);
   color: var(--garden);
 }
+/* The languages to come, after the options. */
+.pt-soon {
+  margin-top: 1.5rem;
+}
 /* Where the voice goes, above the start button (not in its sticky bar). */
 .pt-device-setup {
   margin-top: 1.5rem;
@@ -1172,8 +1158,14 @@ label.pt-h {
     padding-bottom: 1rem;
   }
   .pt-setup .pt-intro {
-    margin-bottom: 0.5rem;
+    margin-bottom: 0;
     font-size: 1rem;
+  }
+  .pt-intro-long {
+    display: none;
+  }
+  .pt-intro-short {
+    display: inline;
   }
   .pt-setup .pt-h {
     margin: 1.4rem 0 0.55rem;
@@ -1221,15 +1213,28 @@ label.pt-h {
     bottom: calc(var(--gk-tabbar-h, 0px) + 0.5rem);
     z-index: 5;
     gap: 0.4rem;
-    margin: 1.5rem -0.5rem 0;
-    padding: 0.6rem 0.5rem 0.5rem;
-    border-radius: var(--radius-lg);
-    background: color-mix(in srgb, var(--paper) 88%, transparent);
-    -webkit-backdrop-filter: blur(12px) saturate(1.6);
-    backdrop-filter: blur(12px) saturate(1.6);
+    margin: 0.75rem -1rem 1.5rem;
+    padding: 0.6rem 1rem 0.25rem;
+    background: var(--paper);
   }
-  .pt-start-sticky {
-    margin-top: 0.75rem;
+  /* The cards fade out above the bar, and nothing shows between it and the
+     tab bar: they used to slide in full under the summary line. */
+  .pt-start-sticky::before,
+  .pt-start-sticky::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    pointer-events: none;
+  }
+  .pt-start-sticky::before {
+    bottom: 100%;
+    height: 1rem;
+    background: linear-gradient(transparent, var(--paper));
+  }
+  .pt-start-sticky::after {
+    top: 100%;
+    height: 1.75rem;
+    background: linear-gradient(var(--paper) 70%, transparent);
   }
   /* The conversation is a full screen of its own: its top row ends with the
      subtitles button, where the round "Moi" button sat over it, and the
@@ -1281,8 +1286,8 @@ label.pt-h {
   }
   .pt-setup .pt-intro,
   .pt-setup .pt-hello,
-  .pt-setup .pt-select,
-  .pt-setup label.pt-h[for="pt-lang"] + .pt-select {
+  .pt-setup .pt-h-now,
+  .pt-setup .pt-soon {
     display: none;
   }
 

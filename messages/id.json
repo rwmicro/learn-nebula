@@ -3006,6 +3006,7 @@
   "parler": {
     "title": "Berbicara",
     "intro": "Percakapan lisan dengan seorang mitra, dalam adegan sehari-hari. Semuanya berjalan di perangkat Anda: model, suara, dan pendengarannya.",
+    "introShort": "Satu adegan lisan, di perangkat Anda.",
     "language": "Bahasa",
     "lang_es": "Spanyol",
     "lang_en": "Inggris",
@@ -3016,7 +3017,7 @@
     "lang_hi": "Hindi",
     "lang_id": "Indonesia",
     "lang_tr": "Turki",
-    "soon": "segera",
+    "soonList": "Segera hadir: {l}.",
     "partner": "Mitra",
     "lv_a1": "A1",
     "lv_a2": "A2",

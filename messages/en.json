@@ -3006,6 +3006,7 @@
   "parler": {
     "title": "Speak",
     "intro": "A spoken conversation with a partner, in an everyday scene. It all runs on your device: the model, the voice and the listening.",
+    "introShort": "A scene spoken aloud, on your device.",
     "language": "Language",
     "lang_es": "Spanish",
     "lang_en": "English",
@@ -3016,7 +3017,7 @@
     "lang_hi": "Hindi",
     "lang_id": "Indonesian",
     "lang_tr": "Turkish",
-    "soon": "soon",
+    "soonList": "Coming soon: {l}.",
     "partner": "Partner",
     "lv_a1": "A1",
     "lv_a2": "A2",
