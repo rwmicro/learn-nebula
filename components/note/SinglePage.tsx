@@ -4,6 +4,7 @@ import { dictationCount } from "@/lib/node/dictation";
 import { partnerInviteHtml, partnerLangOfPath } from "@/lib/partner-invite";
 import { hanziInviteHtml } from "@/lib/hanzi-invite";
 import { hanziLangOfPath } from "@/lib/hanzi";
+import { shellInviteHtml } from "@/lib/shell-invite";
 import { hanziCount } from "@/lib/node/hanzi";
 import type { Doc, SiblingRef } from "@/lib/node/content";
 import { CUL_DE_LAMPE } from "@/lib/deco-art";
@@ -271,7 +272,8 @@ export async function SinglePage({
   const partnerInvite =
     (partnerLang ? partnerInviteHtml(partnerLang) : "") +
     (hanziLang ? hanziInviteHtml(doc.slug, hanziCount(doc.slug, hanziLang)) : "") +
-    (dictationLang ? dictationInviteHtml(doc.slug, dictationCount(doc.slug, dictationLang)) : "");
+    (dictationLang ? dictationInviteHtml(doc.slug, dictationCount(doc.slug, dictationLang)) : "") +
+    (note ? shellInviteHtml(doc.slug) : "");
 
   const lessonSteps = (html.match(/class="callout callout-(?:quiz|predict|ex)\b/g) ?? []).length;
 

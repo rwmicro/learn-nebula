@@ -523,6 +523,18 @@ image tag in `ci.yml` together with `@playwright/test`.
   own SRS deck (`lib/client/dictation-cards.ts`). Ways in: S'entraîner and a
   card under those notes (`lib/dictation-invite.ts`, `#note=<slug>`).
   Browser tests: `tests/dictee.spec.js`.
+- **Terminal** (`/terminal/`, `components/play/Terminal.tsx`, CSS
+  `assets/css/terminal.css`): LFCS missions in a simulated Linux. Three pure
+  layers, tested in `lib/shell.test.ts`: `lib/shell-fs.ts` (inodes, modes,
+  umask, ACLs, `chattr`; every access checked like the kernel does),
+  `lib/shell-commands.ts` (GNU options and messages), `lib/shell.ts` (syntax,
+  pipes, redirections, Tab). What isn't simulated throws `Unsupported` and is
+  said so (`terminal.no_*`): never let a command answer something a real
+  machine wouldn't. Missions are data (`lib/shell-missions.ts`, in French like
+  the notes): a check reads the file system, never what was typed; the test
+  runs every `solution` and refuses a task already passing at the start.
+  `note` is the end of the slug of the note it goes with, which gets a card
+  (`lib/shell-invite.ts`). Missions done: `gkShell` (`lib/shell-progress.ts`).
 - **Échecs** (`/echecs/`, `components/play/ChessHub.tsx`: "Jouer" =
   `ChessPlay`, "S'entraîner" = `ChessTraining` → `ChessRun` in
   `ChessPuzzle.tsx`; `#entrainer=<motif>` opens a run). Problems are a sample

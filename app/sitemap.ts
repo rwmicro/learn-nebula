@@ -43,6 +43,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: absoluteURL("/parler/") },
     { url: absoluteURL("/dictee/") },
     { url: absoluteURL("/ecrire/") },
+    { url: absoluteURL("/terminal/") },
     ...disciplines,
   ];
   const paths = getReadingPaths();
