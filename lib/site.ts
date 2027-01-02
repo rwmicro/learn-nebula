@@ -95,6 +95,9 @@ export function buildCSP({ meta = false }: { meta?: boolean } = {}): string {
     // Notes embed remote images (Wikipedia, etc.); allow HTTPS images.
     "img-src 'self' data: https:",
     "font-src 'self'",
+    // blob: what the natural voice says in the hands-free review, played
+    // through an <audio> (lib/client/hands-free-audio.ts).
+    "media-src 'self' blob:",
     "style-src 'self' 'unsafe-inline'",
     // 'wasm-unsafe-eval' lets Pagefind's search run its WebAssembly.
     scriptSrc,

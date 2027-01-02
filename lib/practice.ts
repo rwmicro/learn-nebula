@@ -9,17 +9,19 @@
  * - flash: a short mix of the saved note questions;
  * - mixed: learned cards and saved questions from every subject, one source
  *   after another (interleaving: telling which method a question calls for
- *   is part of what gets practised).
+ *   is part of what gets practised);
+ * - hands-free: studied cards and saved questions, the due ones first, read
+ *   aloud (components/review/HandsFree.tsx, lib/hands-free.ts).
  */
 import type { CardState } from "./srs";
 import { addDays } from "./srs";
 
-export const PRACTICE_MODES = ["erreurs", "fragiles", "ecoute", "eclair", "melange"] as const;
+export const PRACTICE_MODES = ["erreurs", "fragiles", "ecoute", "eclair", "melange", "mains-libres"] as const;
 export type PracticeMode = (typeof PRACTICE_MODES)[number];
 
 export const FRAGILE_LAPSES = 3;
 /** Cards per session. */
-export const PRACTICE_SIZE = { erreurs: 30, fragiles: 30, ecoute: 20, eclair: 15, melange: 20 } as const;
+export const PRACTICE_SIZE = { erreurs: 30, fragiles: 30, ecoute: 20, eclair: 15, melange: 20, "mains-libres": 20 } as const;
 
 /** Does a studied card belong in this practice session? */
 export function practicePick(mode: PracticeMode, st: CardState | undefined, today: string): boolean {

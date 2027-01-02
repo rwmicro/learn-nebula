@@ -303,6 +303,40 @@
   font: 400 0.8125rem/1.3 var(--font-ui);
   color: var(--ink-2);
 }
+/* Hands-free: one row under the tiles. */
+.entrainer-hf {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.625rem;
+  padding: 0.75rem 0.875rem;
+  border: 0.5px solid var(--rule);
+  border-radius: var(--radius-lg);
+  background: var(--defis-card);
+  color: var(--ink);
+  text-decoration: none;
+}
+.entrainer-hf:hover {
+  background: var(--defis-card);
+}
+.entrainer-hf svg {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  color: var(--garden);
+}
+.entrainer-hf b {
+  display: block;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.15;
+}
+.entrainer-hf small {
+  display: block;
+  margin-top: 0.2rem;
+  font: 400 0.8125rem/1.3 var(--font-ui);
+  color: var(--ink-2);
+}
 
 /* The month's goal: what's left of it, and its trellis. */
 .defi-sub {

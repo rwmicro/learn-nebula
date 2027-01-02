@@ -103,6 +103,17 @@ export function notePassages(
   return buildPassages(parts);
 }
 
+/** Some HTML on its own (a review card, lib/card-speech-dom.ts) as passages. */
+export function htmlPassages(
+  root: Element,
+  base: string,
+  studied: string | null,
+): Passage<Text>[] {
+  const parts: LangPart<Text>[] = [];
+  walk(root, { base, studied, forced: null, cols: [] }, parts);
+  return buildPassages(parts);
+}
+
 /** The ranges a passage covers, one per run of text nodes. */
 export function passageRanges(p: Passage<Text>): Range[] {
   const out: Range[] = [];

@@ -26,6 +26,7 @@ import {
   type ReviewItem,
 } from "@/lib/client/review-item";
 import type { AnkiDeck } from "@/lib/node/anki";
+import { HandsFree } from "@/components/review/HandsFree";
 import { ReviewSession } from "@/components/review/ReviewSession";
 import { familyOfFolder } from "@/lib/path-family";
 import { PRACTICE_SIZE, interleaveBy, practicePick, shuffled, type PracticeMode } from "@/lib/practice";
@@ -75,7 +76,7 @@ export function TodayReview({ decks, mode }: { decks: AnkiDeck[]; mode?: Practic
     setHasNotes(Object.keys(all).length > 0);
     // S'entraîner (lib/practice.ts): studied cards only, nothing rescheduled.
     const notePick = (st: Parameters<typeof practicePick>[1]) =>
-      mode === "eclair" || mode === "melange" ? true : mode && mode !== "ecoute" ? practicePick(mode, st, today) : false;
+      mode === "eclair" || mode === "melange" || mode === "mains-libres" ? true : mode && mode !== "ecoute" ? practicePick(mode, st, today) : false;
     const reviews: ReviewItem[] = mode
       ? shuffled(
           Object.entries(all).flatMap(([slug, d]) =>
@@ -165,7 +166,12 @@ export function TodayReview({ decks, mode }: { decks: AnkiDeck[]; mode?: Practic
         for (const f of fresh) if (i < f.length) interleaved.push(f[i]);
       setFailed(bad);
       setLoading(null);
-      const q = mode
+      // Hands-free takes its cards from the whole list: only it knows which
+      // ones can be read aloud here.
+      const isDue = (r: ReviewItem) => !r.state || r.state.due <= today;
+      const q = mode === "mains-libres"
+        ? [...reviews.filter(isDue), ...shuffled(reviews.filter((r) => !isDue(r)))]
+        : mode
         ? (mode === "melange" ? interleaveBy(reviews, (r) => r.slug) : shuffled(reviews)).slice(0, PRACTICE_SIZE[mode])
         : [...reviews, ...interleaved];
       setEmptyStart(!!mode && q.length === 0);
@@ -246,7 +252,7 @@ export function TodayReview({ decks, mode }: { decks: AnkiDeck[]; mode?: Practic
         <h1 className="m-0 text-balance text-[clamp(1.25rem,1rem+1.8vw,2.2rem)] font-medium leading-tight">
           {tr(mode ? `practice.${mode}` : "todayReview.title")}
         </h1>
-        {queue && queue.length > 0 && (
+        {mode !== "mains-libres" && queue && queue.length > 0 && (
           <span className="shrink-0 text-meta tabular-nums text-muted-warm">
             {queue.length} {tr("flashcards.left")}
           </span>
@@ -266,6 +272,8 @@ export function TodayReview({ decks, mode }: { decks: AnkiDeck[]; mode?: Practic
         </GrowLoader>
       ) : queue === false ? (
         <p className="italic text-muted-warm">{tr("noteReview.noStorage")}</p>
+      ) : mode === "mains-libres" && queue.length > 0 ? (
+        <HandsFree items={queue} />
       ) : (
         <ReviewSession
           queue={queue}
