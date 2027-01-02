@@ -1820,7 +1820,8 @@
       "all": "Semua",
       "unread": "Belum dibaca",
       "started": "Dimulai",
-      "read": "Dibaca"
+      "read": "Dibaca",
+      "changed": "Diubah"
     },
     "state": {
       "started": "dimulai",
@@ -4425,6 +4426,16 @@
     "inviteTitle": "Berlatih di terminal",
     "inviteText": "“{title}”: misi di Linux simulasi.",
     "inviteGo": "Buka"
+  },
+  "noteChanged": {
+    "title": "Diubah sejak kamu baca",
+    "sections": "Yang berubah",
+    "whole": "Isi catatan ini telah berubah.",
+    "intro": "Pendahuluan",
+    "changed": "diubah",
+    "new": "baru",
+    "seen": "Sudah kulihat",
+    "seenDone": "Perubahan sudah dilihat"
   },
   "dictee": {
     "title": "Dikte",

@@ -15,6 +15,7 @@ import {
   STORAGE_KEY,
   isRead,
   loadStore,
+  markChangesSeen,
   markRead,
   markUnread,
   loadNow,
@@ -38,6 +39,8 @@ document.addEventListener("gk:widget-goal", () => recordActivity("c"));
   if (!body || !box) return;
   const slug = box.getAttribute("data-slug");
   const minutes = Number(box.getAttribute("data-minutes")) || 1;
+  // Date of the vault in this page: which version is being read.
+  const vault = Number(box.getAttribute("data-vault")) || 0;
   const badge = document.querySelector(".read-badge");
   const RESUME_HASH = "#reprendre";
 
@@ -98,13 +101,54 @@ document.addEventListener("gk:widget-goal", () => recordActivity("c"));
     tick();
     if (!active()) return;
     if (shouldMarkRead(p, dwell, minutes) && !isRead(loadStore(), slug)) {
-      commit(markRead(loadStore(), slug));
+      commit(markRead(loadStore(), slug, Date.now(), vault));
       if (loadNow()?.s === slug) saveNow(null);
       recordActivity("r");
       announce(tt("reading.read"));
       window.dispatchEvent(new Event("gk:note-read"));
+    } else if (changed && !changesSeen && shouldMarkRead(p, dwell, minutes)) {
+      // Read again to the end: the lists drop their mark. The line under the
+      // title stays for this visit, it is what led here.
+      changesSeen = true;
+      saveStore(markChangesSeen(loadStore(), slug, vault));
+      window.dispatchEvent(new Event(CHANGE_EVENT));
     }
   }
+
+  // --- "Modifiée depuis ta lecture" (lib/note-changes.ts) --------------------
+  // Shown before this script by the one inlined after it; here, "C'est vu"
+  // and the sections' own marks (a CSS ::after, so no text is added to the
+  // headings the contents are read from).
+  /** @type {HTMLDetailsElement | null} */
+  const changed = document.querySelector("details.note-changed:not([hidden])");
+  let changesSeen = false;
+  function markSections() {
+    changed?.querySelectorAll("li:not([hidden])").forEach((li) => {
+      const id = li.querySelector("a")?.getAttribute("href")?.slice(1);
+      const h = id && document.getElementById(id);
+      if (h) h.setAttribute("data-changed", tt(li.getAttribute("data-kind") === "n" ? "noteChanged.new" : "noteChanged.changed"));
+    });
+  }
+  function hideChanges() {
+    if (!changed) return;
+    changed.hidden = true;
+    document.querySelectorAll("h2[data-changed]").forEach((h) => h.removeAttribute("data-changed"));
+  }
+  changed?.querySelector(".nc-seen")?.addEventListener("click", () => {
+    changesSeen = true;
+    hideChanges();
+    commit(markChangesSeen(loadStore(), slug, vault));
+    announce(tt("noteChanged.seenDone"));
+    const h1 = /** @type {HTMLElement | null} */ (document.querySelector(".title-note"));
+    if (h1) {
+      h1.tabIndex = -1;
+      h1.focus({ preventScroll: true });
+    }
+  });
+  markSections();
+  document.addEventListener("i18n:change", () => {
+    if (changed && !changed.hidden) markSections();
+  });
 
   let queued = false;
   let saveTimer = 0;
@@ -212,12 +256,13 @@ document.addEventListener("gk:widget-goal", () => recordActivity("c"));
     if (act === "read") {
       const fresh = !isRead(loadStore(), slug);
       if (fresh) recordActivity("r");
-      commit(markRead(loadStore(), slug));
+      commit(markRead(loadStore(), slug, Date.now(), vault));
       announce(tt("reading.read"));
       box.querySelector("[data-act]")?.focus();
       // A note of a reading path: the "Lue !" card (note-end.js) on a phone.
       if (fresh) window.dispatchEvent(new Event("gk:note-read"));
     } else if (act === "unread") {
+      hideChanges();
       commit(markUnread(loadStore(), slug));
       maxP = 0;
       announce(tt("parcours.unread"));

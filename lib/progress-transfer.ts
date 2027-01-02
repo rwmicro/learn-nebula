@@ -417,12 +417,13 @@ export function validateImport(input: string | unknown): Validated {
 
 // --- merge -----------------------------------------------------------------
 
-type ReadingEntry = { p: number; t: number; r?: number } & Record<
+type ReadingEntry = { p: number; t: number; r?: number; v?: number } & Record<
   string,
   unknown
 >;
 
-/** Newest visit wins per note; on a tie, the entry that says "read". */
+/** Newest visit wins per note; on a tie, the entry that says "read". A note
+ *  read on both sides keeps the latest version seen (`v`). */
 function mergeReading(
   a: Record<string, ReadingEntry>,
   b: Record<string, ReadingEntry>,
@@ -432,6 +433,9 @@ function mergeReading(
     const cur = out[slug];
     if (!cur || e.t > cur.t || (e.t === cur.t && e.r != null && cur.r == null))
       out[slug] = e;
+    const win = out[slug];
+    const v = Math.max(cur?.v ?? 0, e.v ?? 0);
+    if (cur?.r != null && e.r != null && v > (win.v ?? 0)) out[slug] = { ...win, v };
   }
   return out;
 }

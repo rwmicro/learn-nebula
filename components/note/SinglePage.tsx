@@ -63,6 +63,7 @@ import {
 } from "@/lib/node/html";
 import { t, i18nAttrs, i18nAttr, folderKey, pathName, pathNameAttrs, pathNameKeys, pathNameRef } from "@/lib/i18n";
 import { citeHtml } from "@/lib/cite";
+import { noteChangedHtml, vaultDate } from "@/lib/node/note-changes";
 import { notePhotoFigureHtml, notePhotoOf, notePhotoTitleHtml } from "@/lib/node/note-photo";
 import { JsonLd } from "@/components/layout/JsonLd";
 import { NoteFeatureScripts } from "@/components/note/NoteScripts";
@@ -359,6 +360,8 @@ export async function SinglePage({
         readBadgeHtml() +
         noteSectionsHtml(appInput.sections) +
         `</div>` +
+        // "Modifiée depuis ta lecture", for who read an older version.
+        noteChangedHtml(doc.slug, doc.rawPath, html) +
         noteStepCardHtml(appInput)
       : "") +
     // Where the note lives, as Pagefind metadata for the search results.
@@ -398,6 +401,7 @@ export async function SinglePage({
             ? { name: sibNav.folder.split("/").pop() ?? "", slugs: sibNav.siblings.map((x) => x.slug) }
             : undefined,
           { title: fm.title, family },
+          vaultDate(),
         )
       : "") +
     partnerInvite +
