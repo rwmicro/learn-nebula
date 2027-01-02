@@ -233,3 +233,31 @@ export function shelfLayout(
   const rows = bounds.slice(1).map((end, i) => order.slice(bounds[i], end));
   return { rows, lines: runs.map((r) => r.line) };
 }
+
+/** What a line drawn over the shelf covers, label included, and the height
+ *  (px from the top of the shelves) its books ask for. */
+export interface ShelfSpan {
+  from: number;
+  to: number;
+  y: number;
+}
+
+/** A line and the label above it. */
+const SPAN_STEP = 36;
+
+/**
+ * The lines' heights once none runs through another's label: from the right,
+ * each goes above those it would touch. The one on the left is the one
+ * raised, so the ties down to its books cross nothing.
+ */
+export function stackSpans(spans: ShelfSpan[]): number[] {
+  const ys = spans.map((s) => s.y);
+  const order = spans.map((_, i) => i).sort((a, b) => spans[b].from - spans[a].from);
+  order.forEach((i, k) => {
+    const before = order.slice(0, k).filter((j) => spans[j].from < spans[i].to && spans[j].to > spans[i].from);
+    // Lowest first: clearing one may bring the line into the next.
+    before.sort((a, b) => ys[b] - ys[a]);
+    for (const j of before) if (Math.abs(ys[j] - ys[i]) < SPAN_STEP) ys[i] = ys[j] - SPAN_STEP;
+  });
+  return ys;
+}

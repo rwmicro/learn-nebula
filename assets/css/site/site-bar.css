@@ -246,6 +246,13 @@ body:has(.home-masthead) .site-bar {
     margin-inline: 0;
     transform: translateX(-50%);
   }
+  /* Arabic: the same centring from the other side, notes included (a box
+     wider than <body> starts at its right edge there). */
+  html[dir="rtl"] body .site-bar {
+    left: auto;
+    right: 50%;
+    transform: translateX(50%);
+  }
   /* The bar already holds "Accueil": the pages' own "← Accueil" above the
      title said it twice. Back links to anywhere else stay. */
   body:not(:has(.na-chrome)) main :is(.old-back, [class$="-back"])[href="/"] {

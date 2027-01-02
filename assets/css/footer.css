@@ -63,9 +63,20 @@ html body > footer.site-foot.gf {
   z-index: 20;
   isolation: isolate;
   overflow: hidden;
+  /* On a page shorter than the screen, the dark ground goes on to the
+     bottom edge (a shadow: it adds nothing to scroll to). */
+  box-shadow: 0 50vh 0 50vh var(--gf-deep);
+  clip-path: inset(0 0 -100vh 0);
   color: var(--gf-ink);
   font-family: var(--font-text);
   background: linear-gradient(180deg, var(--gf-sky-top) 0%, var(--gf-sky-mid) 42%, var(--gf-sky-low) 80%, var(--gf-sky-low) 100%);
+}
+/* Arabic: the same centring from the other side (a box wider than <body>
+   starts at its right edge there, so 50% from the left missed the middle). */
+html[dir="rtl"] body > footer.site-foot.gf {
+  left: auto;
+  right: 50%;
+  transform: translateX(50%);
 }
 /* The footer closes the page: no margin of the body under it. */
 body:has(> footer.site-foot.gf) {
@@ -390,9 +401,10 @@ body:has(.pcd-colo) .gf-quote {
 }
 @media (max-width: 639.98px) {
   footer.gf {
-    --gf-land-h: 17rem;
+    /* Shorter than the phone's screen: it was 944px on an 844px one. */
+    --gf-land-h: 12rem;
     --gf-land-x: 72%;
-    --gf-rise: -8.5rem;
+    --gf-rise: -7.5rem;
   }
   html body > footer.site-foot.gf {
     margin-top: 2rem !important;
@@ -402,7 +414,7 @@ body:has(.pcd-colo) .gf-quote {
     mask-size: auto 100%;
   }
   .gf-in {
-    padding: 3rem max(20px, env(safe-area-inset-right, 0px)) 0 max(20px, env(safe-area-inset-left, 0px));
+    padding: 2rem max(20px, env(safe-area-inset-right, 0px)) 0 max(20px, env(safe-area-inset-left, 0px));
   }
   .gf-word {
     font-size: 1.55rem;
@@ -412,23 +424,29 @@ body:has(.pcd-colo) .gf-quote {
     height: 30px;
   }
   .gf-quote {
-    font-size: 1.1rem;
+    margin-top: 0.7rem;
+    font-size: 1.0625rem;
+    line-height: 1.4;
   }
   .gf-top {
-    gap: 2.5rem;
+    gap: 1.5rem;
   }
   .gf-cols {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 2.4rem 1rem;
+    gap: 1.25rem 1rem;
+  }
+  .gf-col h2 {
+    margin-bottom: 0.5rem;
   }
   /* Taller tap targets (a link line was 23px): the padding takes the
      list's gap. */
   .gf-col ul {
-    gap: 0.1rem;
+    gap: 0;
   }
   footer.gf .gf-col a {
     display: inline-block;
-    padding: 0.35rem 0;
+    padding: 0.28rem 0;
+    font-size: 1.0625rem;
   }
   /* The footer closes the page down to the screen's edge: its credits
      already keep the tab bar's room (.gf-colo below), so the body's own
@@ -471,7 +489,7 @@ body:has(.pcd-colo) .gf-quote {
     display: none;
   }
   html body > footer.site-foot.gf[data-ciel="estampe"] {
-    --gf-land-h: 24rem;
+    --gf-land-h: 14rem;
   }
   footer.gf[data-ciel="estampe"]::before {
     background-position: 72% 100%;

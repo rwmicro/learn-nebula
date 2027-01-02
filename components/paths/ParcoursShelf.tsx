@@ -5,6 +5,7 @@ import { t, disciplineKey, pathName } from "@/lib/i18n";
 import { useLocale } from "@/lib/client/use-locale";
 import { splitMinutes } from "@/lib/client/path-study";
 import { fold } from "@/lib/palette-match";
+import { stackSpans, type ShelfSpan } from "@/lib/path-desk";
 import type { PathFamily } from "@/lib/path-family";
 
 /** One path as a book on the shelf. */
@@ -41,7 +42,7 @@ function wobble(slug: string): number {
   return (Math.abs(h) % 17) - 8;
 }
 
-type Drawn = { x: number[]; tops: number[]; y: number; label: string; end: boolean };
+type Drawn = { x: number[]; at: number; tops: number[]; y: number; label: string; end: boolean };
 
 /**
  * The desktop /parcours/ on a first visit (ParcoursDesk, shown while
@@ -91,6 +92,14 @@ export function ParcoursShelf({
     const draw = () => {
       const b = root.getBoundingClientRect();
       const out: Drawn[] = [];
+      const rtl = getComputedStyle(root).direction === "rtl";
+      const spines = [...root.querySelectorAll<HTMLElement>("[data-book]")].map((e) => {
+        const s = e.getBoundingClientRect();
+        return { from: s.left - b.left, to: s.right - b.left, top: s.top - b.top, bottom: s.bottom - b.top };
+      });
+      const probe = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      root.querySelector(".pcd-shelf-lines")?.append(probe);
+      const spans: ShelfSpan[] = [];
       lines.forEach((l, i) => {
         const els = l.slugs.map((s) => root.querySelector<HTMLElement>(`[data-book="${CSS.escape(s)}"]`));
         if (els.some((e) => !e)) return;
@@ -99,22 +108,37 @@ export function ParcoursShelf({
         const disc = l.discipline ? disciplineKey(l.discipline) : null;
         const name = !l.discipline && l.family ? tr(`parcours.family.${l.family}`) : disc ? tr(disc) : (l.discipline ?? "");
         const x = r.map((e) => e.left - b.left + e.width / 2);
-        out.push({
-          x,
-          // A line starting in the right half of the shelf hangs its label
-          // from its last book, so the label stays over the shelf.
-          end: x[0] > b.width * 0.55,
-          tops,
-          y: Math.min(...tops) - 18,
-          label: `${tr("pcd.line", { l: ROMAN[i] ?? String(i + 1), name })} · ${tr("parcours.familyCount", { n: l.slugs.length })} · ${dur(l.minutes)}`,
-        });
+        // A line starting in the far half of the shelf hangs its label
+        // from its last book, so the label stays over the shelf.
+        const end = (rtl ? b.width - x[0] : x[0]) > b.width * 0.55;
+        const label = `${tr("pcd.line", { l: ROMAN[i] ?? String(i + 1), name })} · ${tr("parcours.familyCount", { n: l.slugs.length })} · ${dur(l.minutes)}`;
+        probe.textContent = label;
+        const pad = rtl ? -6 : 6;
+        const at = end ? x[x.length - 1] + pad : x[0] - pad;
+        const far = at + probe.getComputedTextLength() * (end !== rtl ? -1 : 1);
+        const from = Math.min(at, far, ...x) - 8;
+        const to = Math.max(at, far, ...x) + 8;
+        // Clear of every book the line or its label passes over, not only
+        // of its own: a label is often longer than its line.
+        const board = Math.max(...r.map((e) => e.bottom - b.top));
+        const under = spines.filter((s) => s.bottom > board - 4 && s.bottom < board + 4 && s.from < to && s.to > from);
+        spans.push({ from, to, y: Math.min(...tops, ...under.map((s) => s.top)) - 18 });
+        out.push({ x, at, end, tops, y: 0, label });
       });
+      probe.remove();
+      stackSpans(spans).forEach((y, i) => (out[i].y = y));
       setDrawn(out);
     };
     draw();
     const ro = new ResizeObserver(draw);
     ro.observe(root);
-    return () => ro.disconnect();
+    // The labels are measured: once more in their own font.
+    let on = true;
+    void document.fonts?.ready.then(() => on && draw());
+    return () => {
+      on = false;
+      ro.disconnect();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- dur follows tr
   }, [lines, tr]);
 
@@ -216,7 +240,7 @@ export function ParcoursShelf({
         <svg className="pcd-shelf-lines" aria-hidden="true">
           {drawn.map((d, i) => (
             <g key={i}>
-              <text x={d.end ? d.x[d.x.length - 1] + 6 : d.x[0] - 6} y={d.y - 14} textAnchor={d.end ? "end" : undefined}>
+              <text x={d.at} y={d.y - 14} textAnchor={d.end ? "end" : undefined}>
                 {d.label}
               </text>
               {d.x.map((x, j) => (

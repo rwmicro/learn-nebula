@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deskLines, placeLines, shelfLayout, timeBuckets, type DeskLinePath, type ShelfBook } from "./path-desk";
+import { deskLines, placeLines, shelfLayout, stackSpans, timeBuckets, type DeskLinePath, type ShelfBook } from "./path-desk";
 
 const p = (slug: string, name: string, extra: Partial<DeskLinePath> = {}): DeskLinePath => ({
   slug,
@@ -95,5 +95,21 @@ describe("shelfLayout", () => {
     expect(rows.flat()).toEqual(["a", "b", "c", "d", "x", "z"]);
     expect(rows.find((r) => r.includes("a"))).toEqual(expect.arrayContaining(["a", "b", "c", "d"]));
     expect(rows).toHaveLength(2);
+  });
+});
+
+describe("stackSpans", () => {
+  it("raises the left line whose label runs over the next one", () => {
+    // Line I is two books long, its label runs over the start of line II.
+    const [one, two] = stackSpans([
+      { from: 0, to: 300, y: 50 },
+      { from: 220, to: 600, y: 40 },
+    ]);
+    expect(two).toBe(40);
+    expect(one).toBeLessThanOrEqual(40 - 36);
+  });
+  it("leaves apart the lines that don't touch", () => {
+    expect(stackSpans([{ from: 0, to: 100, y: 50 }, { from: 120, to: 300, y: 45 }])).toEqual([50, 45]);
+    expect(stackSpans([{ from: 0, to: 300, y: 10 }, { from: 120, to: 300, y: 300 }])).toEqual([10, 300]);
   });
 });

@@ -1049,6 +1049,15 @@
   }
 }
 
+/* On a tablet the bar has two rows too (73px), and the canvas starts at
+   its first (2.6rem): the same overlays clear the second. */
+@media (min-width: 640px) and (max-width: 1023.98px) {
+  .cg-intro,
+  .cg-locate {
+    top: 3.4rem;
+  }
+}
+
 /* The graph fills the screen (fixed, z-index 1): the site footer (z-index 20,
    above the notes' fixed rails) would otherwise be drawn over it. */
 html body:has(.graph-page) > footer.site-foot.gf {

@@ -57,6 +57,9 @@
   list-style: none;
 }
 .defis-week li {
+  /* The pots shrink together on a narrow phone rather than run off it. */
+  flex: 0 1 2.75rem;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -67,7 +70,7 @@
 }
 .defis-week i {
   display: block;
-  width: 2.75rem;
+  width: 100%;
 }
 .defis-week i svg {
   display: block;
@@ -256,6 +259,10 @@
 }
 .entrainer-tiles li {
   margin: 0;
+}
+/* Five sessions in two columns: the last one takes the whole row. */
+.entrainer-tiles li:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
 }
 .entrainer-tiles a {
   display: flex;
@@ -763,6 +770,24 @@
     padding: 1rem 1.25rem;
     border-top: 0;
     border-inline-start: 0.5px solid var(--rule);
+  }
+  /* No record yet: nothing beside the pots, so they take the card's width. */
+  .defis > .defis-pots:not(:has(.defis-side)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .defis-pots:not(:has(.defis-side)) .defis-week {
+    align-items: center;
+    justify-content: space-between;
+    padding-inline: 2rem;
+  }
+  .defis-pots:not(:has(.defis-side)) .defis-week li {
+    flex-basis: 3.75rem;
+  }
+  .entrainer-tiles {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .entrainer-tiles li:last-child:nth-child(odd) {
+    grid-column: auto;
   }
   .defis-cols > .defis-col:first-child .defis-bonus {
     margin-top: 0.75rem;

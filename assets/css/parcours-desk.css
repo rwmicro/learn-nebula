@@ -249,13 +249,13 @@
   .pcd-shelf-q p { min-height: 1.4em; margin: 8px 0 0 18px; font: 400 13px var(--font-ui); color: var(--muted); }
 
   /* Room above the first shelf for the lines' labels. */
-  .pcd-shelves { position: relative; margin-top: 74px; }
+  .pcd-shelves { position: relative; margin-top: 92px; }
   .pcd-board {
     display: flex; align-items: flex-end; gap: 3px; padding: 0 10px;
     border-bottom: 12px solid var(--shelf-wood);
     box-shadow: 0 14px 18px -12px rgb(60 40 20 / .45);
   }
-  .pcd-board + .pcd-board { margin-top: 92px; }
+  .pcd-board + .pcd-board { margin-top: 104px; }
   .pcd-book {
     container-type: inline-size;
     position: relative; flex: 1 1 0; min-width: 0; max-width: 84px;

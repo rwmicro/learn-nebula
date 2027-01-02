@@ -1479,7 +1479,8 @@
     font-size: 1.6rem;
   }
   .pt-setup .pt-partner-txt {
-    align-items: center;
+    align-content: start;
+    justify-items: center;
   }
   .pt-setup .pt-partner-name b {
     font: 500 1.2rem var(--font-text);
@@ -1552,6 +1553,8 @@
     color: var(--ink-soft);
   }
   .pt-card-h span {
+    flex: none;
+    margin-inline-start: 0.75rem;
     font: italic 400 0.875rem var(--font-text);
     letter-spacing: 0;
     text-transform: none;

@@ -508,6 +508,7 @@
     "phoneIntro": "المواضيع التي تمتد عبر عدة تخصصات.",
     "sortAria": "ترتيب المواضيع",
     "sortFreq": "الأكثر تكرارًا",
+    "showAll": "عرض كل المواضيع ({n})",
     "sortAlpha": "من أ إلى ي",
     "nDisciplines": "{n} تخصصات",
     "filterCountOne": "موضوع واحد",

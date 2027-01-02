@@ -508,6 +508,7 @@
     "phoneIntro": "Los temas que atraviesan varias disciplinas.",
     "sortAria": "Ordenar los temas",
     "sortFreq": "Más frecuentes",
+    "showAll": "Mostrar los {n} temas",
     "sortAlpha": "De la A a la Z",
     "nDisciplines": "{n} disciplinas",
     "filterCountOne": "{n} tema",
