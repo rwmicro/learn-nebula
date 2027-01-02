@@ -1,5 +1,7 @@
 "use client";
 
+import { isChanged } from "@/lib/note-changes";
+import { useChangeIndex } from "@/lib/client/note-changes";
 import { HomeBookmarks } from "@/components/home/HomeBookmarks";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { HomeTreeNode } from "@/lib/node/content";
@@ -161,6 +163,7 @@ export function HomeContent({
   const tree = data?.tree ?? shell;
   // --- reading progress: per-folder "x/y lues" and the "Reprendre" card ---
   const readStore = useReadingStore();
+  const changeIndex = useChangeIndex(readStore);
   const readCounts = useMemo(() => folderReadCounts(tree, readStore), [tree, readStore]);
   const noteTitles = useMemo(() => {
     const m = new Map<string, string>();
@@ -309,6 +312,11 @@ export function HomeContent({
                     <path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
                   <span className="sr-only"> ({tr("reading.read").toLowerCase()})</span>
+                </span>
+              )}
+              {!node.deck && !node.asset && isChanged(readStore, slugFromHref(node.href), changeIndex) && (
+                <span className="changed-mark shrink-0" title={tr("noteChanged.title")} data-pagefind-ignore>
+                  {tr("noteChanged.changed")}
                 </span>
               )}
               {node.deck && (

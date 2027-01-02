@@ -1820,7 +1820,8 @@
       "all": "Todas",
       "unread": "Sin leer",
       "started": "Empezadas",
-      "read": "Leídas"
+      "read": "Leídas",
+      "changed": "Modificadas"
     },
     "state": {
       "started": "empezada",
@@ -4425,5 +4426,15 @@
     "inviteTitle": "Practica en el terminal",
     "inviteText": "«{title}»: una misión en un Linux simulado.",
     "inviteGo": "Abrir"
+  },
+  "noteChanged": {
+    "title": "Modificada desde tu lectura",
+    "sections": "Qué ha cambiado",
+    "whole": "El texto de la nota ha cambiado.",
+    "intro": "Introducción",
+    "changed": "modificada",
+    "new": "nueva",
+    "seen": "Visto",
+    "seenDone": "Cambios vistos"
   }
 }

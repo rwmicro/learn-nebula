@@ -2,6 +2,8 @@
 
 import { useEffect } from "react";
 import { t as buildT } from "@/lib/i18n";
+import { isChanged, type ChangeIndex } from "@/lib/note-changes";
+import { loadChangeIndex } from "@/lib/client/note-changes";
 import {
   CHANGE_EVENT,
   isRead,
@@ -24,7 +26,8 @@ import {
  * lists, /parcours/ and its path pages). The pages stay static; this only
  * decorates them from the reader's localStorage (lib/reading-progress.ts):
  *
- * - `[data-read-marks] a[href^="/posts/"]` — a checkmark after each read note;
+ * - `[data-read-marks] a[href^="/posts/"]` — a checkmark after each read note,
+ *   and "modifiée" when it has changed since (lib/note-changes.ts);
  * - `[data-read-progress][data-slugs]` — "x/y lues" plus a bar (`--read`);
  * - `[data-read-progress][data-prefix][data-total]` — the same, counting the
  *   read notes under a slug prefix (a discipline) instead of a slug list;
@@ -40,7 +43,18 @@ import {
  */
 export function ReadMarks() {
   useEffect(() => {
-    const apply = () => decorate(loadStore());
+    let index: ChangeIndex | null = null;
+    const apply = () => {
+      const store = loadStore();
+      decorate(store, index);
+      if (!index)
+        void loadChangeIndex(store).then((i) => {
+          if (i && !index) {
+            index = i;
+            decorate(loadStore(), index);
+          }
+        });
+    };
     apply();
     const onStorage = (e: StorageEvent) => {
       if (isStudyKey(e.key)) apply();
@@ -75,7 +89,27 @@ function tr(key: string, vars?: Record<string, string | number>): string {
 const CHECK_SVG =
   '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-function decorate(store: ReadingStore) {
+/** "modifiée" after `at`, when the note of link `a` was read and has changed
+ *  since. */
+function markChanged(a: HTMLAnchorElement, at: Element, store: ReadingStore, index: ChangeIndex | null) {
+  const changed = isChanged(store, slugFromHref(a.getAttribute("href")), index);
+  let tag = at.nextElementSibling;
+  if (!tag?.classList.contains("changed-mark")) tag = null;
+  if (!changed) {
+    tag?.remove();
+    return;
+  }
+  if (!tag) {
+    tag = document.createElement("span");
+    tag.className = "changed-mark";
+    tag.setAttribute("data-pagefind-ignore", "");
+    at.after(tag);
+  }
+  tag.textContent = tr("noteChanged.changed");
+  tag.setAttribute("title", tr("noteChanged.title"));
+}
+
+function decorate(store: ReadingStore, index: ChangeIndex | null) {
   // 1. Checkmarks after note links.
   document
     .querySelectorAll<HTMLAnchorElement>('[data-read-marks] a[href^="/posts/"]')
@@ -101,6 +135,7 @@ function decorate(store: ReadingStore) {
         mark.remove();
         mark = null;
       }
+      markChanged(a, mark ?? a, store, index);
       if (mark) {
         const label = tr("reading.read");
         mark.setAttribute("title", label);
@@ -108,6 +143,11 @@ function decorate(store: ReadingStore) {
           ` (${label.toLowerCase()})`;
       }
     });
+
+  // A path's list has its own read state (ParcoursStudy): only "modifiée".
+  document
+    .querySelectorAll<HTMLAnchorElement>('.parcours-li-main > a[href^="/posts/"]')
+    .forEach((a) => markChanged(a, a, store, index));
 
   // 2. Progress counts.
   document

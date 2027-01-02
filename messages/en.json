@@ -1820,7 +1820,8 @@
       "all": "All",
       "unread": "Unread",
       "started": "Started",
-      "read": "Read"
+      "read": "Read",
+      "changed": "Changed"
     },
     "state": {
       "started": "started",
@@ -4425,5 +4426,15 @@
     "inviteTitle": "Practise in the terminal",
     "inviteText": "“{title}”: a mission to carry out in a simulated Linux.",
     "inviteGo": "Open"
+  },
+  "noteChanged": {
+    "title": "Changed since you read it",
+    "sections": "What changed",
+    "whole": "The text of this note has changed.",
+    "intro": "Introduction",
+    "changed": "changed",
+    "new": "new",
+    "seen": "Got it",
+    "seenDone": "Changes marked as seen"
   }
 }
