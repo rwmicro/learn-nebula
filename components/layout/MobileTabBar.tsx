@@ -304,7 +304,6 @@ export function MobileTabBar() {
   const [scrolledDown, setCompact] = useCompact(path);
   // The "Plus" panel.
   const [moreOpen, setMoreOpen] = useState(false);
-  const moreRef = useRef<HTMLDivElement>(null);
   const moreBtnRef = useRef<HTMLButtonElement>(null);
   // Only a page under one of the tabs shrinks the bar to it.
   const compact = scrolledDown && current >= 0 && !moreOpen;
@@ -320,26 +319,26 @@ export function MobileTabBar() {
     ];
     return () => off.forEach((f) => f());
   }, []);
-  // An outside tap or Escape closes "Plus" (focus back on its tab); so does
-  // leaving the page, or Back would bring it back open (bfcache).
+  // Escape closes "Plus" (focus back on its tab); so do scrolling the page and
+  // leaving it, or Back would bring it back open (bfcache). A tap anywhere
+  // else is caught by .tabbar-scrim, so it closes the panel and nothing more.
   useEffect(() => {
     if (!moreOpen) return;
     const close = () => setMoreOpen(false);
-    const onDown = (e: PointerEvent) => {
-      const at = e.target as Node;
-      if (!moreRef.current?.contains(at) && !moreBtnRef.current?.contains(at))
-        close();
+    const from = window.scrollY;
+    const onScroll = () => {
+      if (Math.abs(window.scrollY - from) > 24) close();
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       close();
       moreBtnRef.current?.focus();
     };
-    document.addEventListener("pointerdown", onDown);
+    window.addEventListener("scroll", onScroll, { passive: true });
     document.addEventListener("keydown", onKey);
     window.addEventListener("pagehide", close);
     return () => {
-      document.removeEventListener("pointerdown", onDown);
+      window.removeEventListener("scroll", onScroll);
       document.removeEventListener("keydown", onKey);
       window.removeEventListener("pagehide", close);
     };
@@ -691,8 +690,16 @@ export function MobileTabBar() {
           );
         })}
       </ul>
+      {/* On click, not on press: a scrim gone by then would let the click
+          through to the link under it. */}
+      {moreOpen && (
+        <div
+          className="tabbar-scrim"
+          aria-hidden="true"
+          onClick={() => setMoreOpen(false)}
+        />
+      )}
       <div
-        ref={moreRef}
         id="tabbar-more"
         className="tabbar-more"
         hidden={!moreOpen}

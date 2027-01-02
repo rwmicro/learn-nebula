@@ -249,6 +249,7 @@
      opaque, as the home's language list, so the links stay readable. */
   .tabbar-more {
     position: absolute;
+    z-index: 4;
     bottom: calc(100% + 0.6rem);
     inset-inline-end: 4.45rem;
     min-width: 13.5rem;
@@ -259,6 +260,12 @@
     -webkit-backdrop-filter: var(--glass-filter);
     backdrop-filter: var(--glass-filter);
     box-shadow: var(--glass-shadow);
+  }
+  /* While it is open, over the page and the bar: a tap outside only closes. */
+  .tabbar-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 3;
   }
   .tabbar-more[hidden] {
     display: none;

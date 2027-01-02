@@ -33,13 +33,10 @@ test.describe("Tab bar, Plus (phone)", () => {
     await expect(more(page)).toHaveAttribute("aria-expanded", "true");
     for (const href of HREFS) await expect(panel(page).locator(`a[href="${href}"]`)).toBeVisible();
 
-    await more(page).tap();
+    // Anywhere else, "Plus" included, only closes it.
+    const plus = await more(page).boundingBox();
+    await page.touchscreen.tap(plus.x + plus.width / 2, plus.y + plus.height / 2);
     await expect(panel(page)).toBeHidden();
-    await more(page).tap();
-    // On the title: a tap on a link (the cards below) would leave the page.
-    await page.touchscreen.tap(60, 40);
-    await expect(panel(page)).toBeHidden();
-    await expect(page).toHaveURL(/\/notes\/$/);
     await more(page).tap();
     await page.keyboard.press("Escape");
     await expect(panel(page)).toBeHidden();
@@ -48,6 +45,31 @@ test.describe("Tab bar, Plus (phone)", () => {
     await panel(page).locator('a[href="/defis/"]').tap();
     await expect(page).toHaveURL(/\/defis\/$/);
     await expect(more(page)).toHaveClass(/is-current/);
+  });
+
+  test("a tap outside on a link or a tab closes it without following", async ({ page }) => {
+    await open(page);
+    for (const sel of ['main a[href="/frise/"]', '.tabbar-tab[href="/parcours/"]', ".tabbar-search"]) {
+      const box = await page.locator(sel).first().boundingBox();
+      await more(page).tap();
+      await expect(panel(page)).toBeVisible();
+      await page.touchscreen.tap(box.x + 20, box.y + 20);
+      await expect(panel(page)).toBeHidden();
+      await page.waitForTimeout(400);
+      await expect(page).toHaveURL(/\/notes\/$/);
+      await expect(page.locator("dialog[open], .pal[open]")).toHaveCount(0);
+    }
+    // Closed, the link works again.
+    await page.locator('main a[href="/frise/"]').first().tap();
+    await expect(page).toHaveURL(/\/frise\/$/);
+  });
+
+  test("scrolling the page closes it", async ({ page }) => {
+    await open(page);
+    await more(page).tap();
+    await expect(panel(page)).toBeVisible();
+    await page.evaluate(() => window.scrollTo({ top: 200, behavior: "instant" }));
+    await expect(panel(page)).toBeHidden();
   });
 
   test("the cards due show on Plus, then on Réviser once open", async ({ page }) => {
