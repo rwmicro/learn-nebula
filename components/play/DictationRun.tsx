@@ -79,6 +79,7 @@ export function DictationRun({
   const [picked, setPicked] = useState<number[]>([]);
   const [typing, setTyping] = useState(!LANG_INFO[lang].script);
   const [end, setEnd] = useState(false);
+  const [keyboard, setKeyboard] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const go = useRef<HTMLButtonElement>(null);
@@ -101,7 +102,7 @@ export function DictationRun({
       if (!vv) return;
       d.style.height = `${vv.height}px`;
       d.style.top = `${vv.offsetTop}px`;
-      d.classList.toggle("dc-haskb", window.innerWidth < 768 && vv.height < 560);
+      setKeyboard(window.innerWidth < 768 && vv.height < 560);
     };
     fit();
     vv?.addEventListener("resize", fit);
@@ -176,7 +177,7 @@ export function DictationRun({
   return (
     <dialog
       ref={dialog}
-      className={`dc dc-run${playing ? " dc-sing dc-goes" : ""}${answer ? " dc-done" : ""}${end ? " dc-isend" : ""}${mood}`}
+      className={`dc dc-run${playing ? " dc-sing dc-goes" : ""}${answer ? " dc-done" : ""}${end ? " dc-isend" : ""}${keyboard && !end ? " dc-haskb" : ""}${mood}`}
       aria-label={tr("dictee.title")}
       onCancel={(e) => {
         e.preventDefault();

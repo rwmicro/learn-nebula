@@ -1,5 +1,5 @@
 /**
- * The openings to learn on /echecs/#ouvertures: seven of them, a few lines
+ * The openings to learn on /echecs/#ouvertures: eleven of them, a few lines
  * each, played on the board until they are known and brought back at longer
  * and longer intervals (lib/chess-records.ts LINE_STEPS). Data and pure
  * rules; the one-sentence idea of each line is a message
@@ -82,6 +82,33 @@ export const OPENING_SET: Opening[] = [
     ],
   },
   {
+    id: "scotch",
+    side: "w",
+    name: ["Partie écossaise", "Scotch Game"],
+    sans: "e4 e5 Nf3 Nc6 d4 exd4 Nxd4",
+    sq: ["d4", "e4"],
+    lines: [
+      { id: "sc-classical", name: ["Classique, 4…Fc5", "Classical, 4…Bc5"], sans: "Bc5 Be3 Qf6 c3 Nge7 Bc4" },
+      { id: "sc-mieses", name: ["Variante Mieses", "Mieses Variation"], sans: "Nf6 Nxc6 bxc6 e5 Qe7 Qe2 Nd5 c4" },
+      { id: "sc-steinitz", name: ["Steinitz, 4…Dh4", "Steinitz, 4…Qh4"], sans: "Qh4 Nc3 Bb4 Be2 Qxe4 Nb5" },
+      { id: "sc-trade", name: ["Échange en d4", "Trade on d4"], sans: "Nxd4 Qxd4 d6 Nc3 Nf6 Bg5" },
+      { id: "sc-check", name: ["Échec en b4", "Check on b4"], sans: "Bb4+ c3 Bc5 Be3" },
+    ],
+  },
+  {
+    id: "vienna",
+    side: "w",
+    name: ["Partie viennoise", "Vienna Game"],
+    sans: "e4 e5 Nc3 Nf6 f4",
+    sq: ["f4", "c3"],
+    lines: [
+      { id: "vi-main", name: ["Avec 3…d5", "With 3…d5"], sans: "d5 fxe5 Nxe4 Nf3 Be7 d4 O-O Bd3" },
+      { id: "vi-accepted", name: ["Gambit accepté", "Gambit accepted"], sans: "exf4 e5 Qe7 Qe2 Ng8 Nf3 d6 d4" },
+      { id: "vi-d6", name: ["Avec 3…d6", "With 3…d6"], sans: "d6 Nf3 Nbd7 d4" },
+      { id: "vi-nc6", name: ["Avec 3…Cc6", "With 3…Nc6"], sans: "Nc6 fxe5 Nxe5 d4 Ng6 e5 Ng8 Nf3" },
+    ],
+  },
+  {
     id: "french",
     side: "b",
     name: ["Défense française", "French Defense"],
@@ -118,6 +145,32 @@ export const OPENING_SET: Opening[] = [
       { id: "si-alapin", name: ["Alapine, 2.c3", "Alapin, 2.c3"], sans: "c3 Nf6 e5 Nd5 d4 cxd4 Nf3 Nc6" },
       { id: "si-closed", name: ["Fermée, 2.Cc3", "Closed, 2.Nc3"], sans: "Nc3 Nc6 g3 g6 Bg2 Bg7 d3 d6" },
       { id: "si-morra", name: ["Gambit Morra", "Smith-Morra Gambit"], sans: "d4 cxd4 c3 dxc3 Nxc3 Nc6 Nf3 d6" },
+    ],
+  },
+  {
+    id: "scandinavian",
+    side: "b",
+    name: ["Défense scandinave", "Scandinavian Defense"],
+    sans: "e4 d5 exd5 Qxd5 Nc3 Qa5",
+    sq: ["a5", "c3"],
+    lines: [
+      { id: "sd-main", name: ["Ligne principale", "Main line"], sans: "d4 Nf6 Nf3 c6 Bc4 Bf5 Bd2 e6" },
+      { id: "sd-bc4", name: ["Avec 4.Fc4", "With 4.Bc4"], sans: "Bc4 Nf6 d3 c6 Bd2 Qc7" },
+      { id: "sd-nf3", name: ["Avec 4.Cf3", "With 4.Nf3"], sans: "Nf3 Nf6 Be2 Bg4 O-O c6" },
+      { id: "sd-b4", name: ["Gambit 4.b4", "Gambit 4.b4"], sans: "b4 Qxb4 Rb1 Qd6 Nf3 Nf6" },
+    ],
+  },
+  {
+    id: "pirc",
+    side: "b",
+    name: ["Défense Pirc", "Pirc Defense"],
+    sans: "e4 d6 d4 Nf6 Nc3 g6",
+    sq: ["f6", "g6"],
+    lines: [
+      { id: "pi-classical", name: ["Classique", "Classical"], sans: "Nf3 Bg7 Be2 O-O O-O c6" },
+      { id: "pi-austrian", name: ["Attaque autrichienne", "Austrian Attack"], sans: "f4 Bg7 Nf3 O-O Bd3 Nc6" },
+      { id: "pi-be3", name: ["Avec 4.Fe3", "With 4.Be3"], sans: "Be3 c6 Qd2 Nbd7 f3 b5" },
+      { id: "pi-bg5", name: ["Avec 4.Fg5", "With 4.Bg5"], sans: "Bg5 Bg7 Qd2 h6 Bh4 g5 Bg3 Nh5" },
     ],
   },
 ];

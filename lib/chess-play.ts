@@ -8,6 +8,7 @@
 import { Chess } from "chess.js";
 import { PIECE_SVG } from "./chess-pieces";
 import { HIST_MAX, type EloRecord } from "./chess-records";
+import { isClockTime, parseClock, type Clock, type ClockTime } from "./chess-clock";
 
 /** chess.js, for the home's chess card, which loads this module lazily. */
 export { Chess };
@@ -402,6 +403,11 @@ export function hintTopic(kind: HintKind, moveNumber: number): ChessTopic {
   return moveNumber <= 10 ? "openings" : "strategy";
 }
 
+/** Who can still give mate: a bare king can't win on time. */
+export function canWinOnTime(fen: string, side: "w" | "b"): boolean {
+  return (side === "w" ? /[PNBRQ]/ : /[pnbrq]/).test(fen.split(" ")[0]);
+}
+
 const FILES = "abcdefgh";
 
 /**
@@ -474,6 +480,8 @@ export interface SavedGame {
   sans: string[];
   /** No Elo change: a replay, a take-back, a hint used. */
   unrated: boolean;
+  /** Played with a clock: what was left on it. */
+  clock?: Clock | null;
 }
 
 export function parseSavedGame(raw: string | null): SavedGame | null {
@@ -492,6 +500,7 @@ export function parseSavedGame(raw: string | null): SavedGame | null {
       start: o.start,
       sans: o.sans as string[],
       unrated: !!o.unrated,
+      clock: parseClock(o.clock, c.turn()),
     };
   } catch {
     return null;
@@ -508,10 +517,16 @@ export interface ChessPrefs {
   doubt: boolean;
   /** Answer questions with the reader's AI model; Stockfish alone otherwise. */
   ai: boolean;
+  /** The sounds of the moves, and Android's buzz. */
+  sound: boolean;
+  vibrate: boolean;
+  /** Play with a clock, and the time last picked. */
+  timed: boolean;
+  time: ClockTime;
 }
 
 export function parsePrefs(raw: string | null): ChessPrefs {
-  const base: ChessPrefs = { eval: true, color: "w", hints: true, doubt: true, ai: true };
+  const base: ChessPrefs = { eval: true, color: "w", hints: true, doubt: true, ai: true, sound: true, vibrate: true, timed: false, time: { min: 10, inc: 5 } };
   try {
     const o = raw ? (JSON.parse(raw) as Partial<ChessPrefs>) : null;
     if (!o || typeof o !== "object") return base;
@@ -521,6 +536,10 @@ export function parsePrefs(raw: string | null): ChessPrefs {
       hints: o.hints !== false,
       doubt: o.doubt !== false,
       ai: o.ai !== false,
+      sound: o.sound !== false,
+      vibrate: o.vibrate !== false,
+      timed: o.timed === true,
+      time: isClockTime(o.time) ? { min: o.time.min, inc: o.time.inc } : base.time,
     };
   } catch {
     return base;

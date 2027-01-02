@@ -10,7 +10,10 @@ import { ChessCoach, ChessWeek } from "./ChessCoach";
 import { ChessFriend } from "./ChessFriend";
 import { ChessGame } from "./ChessGame";
 import { ChessGames } from "./ChessGames";
+import { ChessImport } from "./ChessImport";
 import { ChessLearn } from "./ChessLearn";
+import { MailList, MailRoom } from "./ChessMail";
+import { MAIL_ID } from "@/lib/chess-mail";
 import { ChessOpening, ChessOpenings } from "./ChessOpenings";
 import { ChessPlan } from "./ChessPlan";
 import { ChessPlay } from "./ChessPlay";
@@ -39,10 +42,11 @@ type Screen =
   | { s: "why"; id: string; ply: number }
   | { s: "redo"; only: string | null }
   | { s: "plan"; area: Area }
-  | { s: "week" | "coach" | "openings" }
+  | { s: "week" | "coach" | "openings" | "import" }
   | { s: "opening"; id: string }
   | { s: "learn"; what: string }
-  | { s: "friend"; code: string | null };
+  | { s: "friend"; code: string | null; mail: boolean }
+  | { s: "mail"; id: string | null };
 
 /** The screen an address opens; null when it is one of the tabs. */
 function screenOf(hash: string): Screen | null {
@@ -65,6 +69,8 @@ function screenOf(hash: string): Screen | null {
       return { s: "redo", only: v ?? null };
     case "plan":
       return isArea(v) ? { s: "plan", area: v } : null;
+    case "importer":
+      return { s: "import" };
     case "semaine":
       return { s: "week" };
     case "coach":
@@ -76,7 +82,9 @@ function screenOf(hash: string): Screen | null {
     case "apprendre":
       return { s: "learn", what: v ?? "jour" };
     case "ami":
-      return { s: "friend", code: v && /^[a-z2-7]{24}$/.test(v) ? v : null };
+      return { s: "friend", code: v && /^[a-z2-7]{24}$/.test(v) ? v : null, mail: v === "differe" };
+    case "differe":
+      return { s: "mail", id: v && MAIL_ID.test(v) ? v : null };
     default:
       return null;
   }
@@ -98,7 +106,7 @@ export function ChessHub({ notes, shares }: { notes: Notes; shares: OpeningShare
         setMotif(MOTIFS.find((x) => x === m[1]) ?? null);
         setTab("train");
       } else if (h === "#parties") setTab("games");
-      else if (/^#(jouer|reprendre|depuis)\b/.test(h) || !h) setTab("play");
+      else if (/^#(jouer|reprendre|depuis|pendule)\b/.test(h) || !h) setTab("play");
     };
     read();
     window.addEventListener("hashchange", read);
@@ -123,6 +131,8 @@ export function ChessHub({ notes, shares }: { notes: Notes; shares: OpeningShare
       return <ChessRedo key={screen.only ?? ""} only={screen.only} notes={notes} {...common} />;
     case "plan":
       return <ChessPlan key={screen.area} area={screen.area} notes={notes} tr={tr} />;
+    case "import":
+      return <ChessImport {...common} />;
     case "week":
       return <ChessWeek {...common} />;
     case "coach":
@@ -134,7 +144,9 @@ export function ChessHub({ notes, shares }: { notes: Notes; shares: OpeningShare
     case "learn":
       return <ChessLearn key={screen.what} what={screen.what} notes={notes} {...common} />;
     case "friend":
-      return <ChessFriend code={screen.code} {...common} />;
+      return <ChessFriend key={String(screen.mail)} code={screen.code} mail={screen.mail} {...common} />;
+    case "mail":
+      return screen.id ? <MailRoom key={screen.id} id={screen.id} {...common} /> : <MailList {...common} />;
   }
 
   return (

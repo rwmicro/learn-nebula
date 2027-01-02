@@ -43,6 +43,8 @@ export interface BoardProps {
   onTap?: (sq: Square) => void;
   /** Pieces that can be picked up and dragged (the player's, on their turn). */
   canDrag?: (sq: Square) => boolean;
+  /** Android's buzz as a piece is picked up. */
+  buzz?: boolean;
   /** A drag began on `sq`: show its moves. */
   onDragStart?: (sq: Square) => void;
   /** A dragged piece was let go on `to` (any square: the caller checks). */
@@ -78,6 +80,7 @@ export function ChessBoard({
   badge,
   onTap,
   canDrag,
+  buzz = true,
   onDragStart,
   onDrop,
   promo,
@@ -132,7 +135,7 @@ export function ChessBoard({
       p.drag = true;
       boardRef.current?.setPointerCapture(e.pointerId);
       onDragStart?.(p.sq);
-      navigator.vibrate?.(8);
+      if (buzz) navigator.vibrate?.(8);
     }
     const over = squareAt(e.clientX, e.clientY);
     // The body of the window the board is in (a review can float in its own).

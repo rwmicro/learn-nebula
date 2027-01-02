@@ -25,6 +25,17 @@ export const PUSH_SCHEMA = `
     failures INTEGER NOT NULL DEFAULT 0
   );
   CREATE INDEX IF NOT EXISTS idx_push_user ON push_subscriptions(user_id);
+  -- "It is your move" (server/routes/chess.ts): a choice of its own, without
+  -- the daily reminder. A browser has one endpoint, so it can be in both.
+  CREATE TABLE IF NOT EXISTS push_chess (
+    endpoint TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    p256dh TEXT NOT NULL,
+    auth TEXT NOT NULL,
+    locale TEXT NOT NULL DEFAULT 'fr',
+    created_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_push_chess_user ON push_chess(user_id);
 `;
 
 export interface PushRow {
@@ -106,3 +117,38 @@ export function deckValues(db: DB, userId: number): string[] {
       .all(userId) as { value: string }[]
   ).map((r) => r.value);
 }
+
+// --- "it is your move" ---------------------------------------------------------
+
+export interface ChessPushRow {
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  locale: string;
+}
+
+/** False when the account already has its most browsers. */
+export function addChessPush(
+  db: DB,
+  s: { endpoint: string; userId: number; p256dh: string; auth: string; locale: string },
+  now = Date.now(),
+): boolean {
+  const { n } = db
+    .prepare("SELECT count(*) AS n FROM push_chess WHERE user_id = ? AND endpoint != ?")
+    .get(s.userId, s.endpoint) as { n: number };
+  if (n >= MAX_PUSH_PER_USER) return false;
+  db.prepare(
+    `INSERT INTO push_chess (endpoint, user_id, p256dh, auth, locale, created_at) VALUES (?, ?, ?, ?, ?, ?)
+     ON CONFLICT(endpoint) DO UPDATE SET user_id = excluded.user_id, p256dh = excluded.p256dh,
+       auth = excluded.auth, locale = excluded.locale`,
+  ).run(s.endpoint, s.userId, s.p256dh, s.auth, s.locale, now);
+  return true;
+}
+export function dropChessPush(db: DB, endpoint: string, userId?: number): void {
+  if (userId == null) db.prepare("DELETE FROM push_chess WHERE endpoint = ?").run(endpoint);
+  else db.prepare("DELETE FROM push_chess WHERE endpoint = ? AND user_id = ?").run(endpoint, userId);
+}
+export const hasChessPush = (db: DB, endpoint: string, userId: number): boolean =>
+  !!db.prepare("SELECT 1 FROM push_chess WHERE endpoint = ? AND user_id = ?").get(endpoint, userId);
+export const chessPushes = (db: DB, userId: number): ChessPushRow[] =>
+  db.prepare("SELECT endpoint, p256dh, auth, locale FROM push_chess WHERE user_id = ?").all(userId) as ChessPushRow[];
