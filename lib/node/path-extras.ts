@@ -7,6 +7,7 @@
 import { getGlossaryFor, getPost, type ReadingPathView } from "./content";
 import { extractPlain, renderMarkdown } from "./markdown";
 import { extractQuizItems, type QuizItem } from "../note-quiz";
+import { examOpen, type ExamItem } from "../path-exam";
 
 export interface NoteExtras {
   minutes: number;
@@ -60,7 +61,36 @@ export async function pathExtras(path: ReadingPathView): Promise<PathExtras> {
   for (const n of path.notes) {
     const x = await noteExtras(n.slug);
     notes[n.slug] = { minutes: x.minutes, quiz: x.quiz.map((q) => q.id) };
-    for (const q of x.quiz) items.push({ ...q, slug: n.slug, title: n.title, url: `${n.href}#${q.domId}` });
+    // The choices are only played by the final test, which has its own page.
+    for (const { choices: _, ...q } of x.quiz) items.push({ ...q, slug: n.slug, title: n.title, url: `${n.href}#${q.domId}` });
   }
   return { notes, items };
+}
+
+/** A question of a path's final test, with the address of its card. */
+export interface PathExamItem extends ExamItem {
+  url: string;
+}
+
+/** pathExam's gate from the notes' source alone, so listing the pages to build
+ *  renders nothing. It may count a question twice or one in a code block: the
+ *  page itself has the last word. */
+export const mayHaveExam = (path: ReadingPathView) =>
+  examOpen(path.notes.map((n) => getPost(n.slug).body.match(/^>[> ]*\[!quiz\]/gim)?.length ?? 0));
+
+/** The questions of a path's final test, [] when it has too few for one
+ *  (lib/path-exam.ts examOpen). */
+export async function pathExam(path: ReadingPathView): Promise<PathExamItem[]> {
+  const perNote = await Promise.all(path.notes.map((n) => noteExtras(n.slug)));
+  if (!examOpen(perNote.map((x) => x.quiz.length))) return [];
+  return path.notes.flatMap((n, i) =>
+    perNote[i].quiz.map((q) => ({
+      slug: n.slug,
+      id: q.id,
+      q: q.q,
+      a: q.a,
+      ...(q.choices ? { choices: q.choices } : {}),
+      url: `${n.href}#${q.domId}`,
+    })),
+  );
 }

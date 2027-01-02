@@ -446,6 +446,19 @@ describe("chess", () => {
     expect(hasChanges(planImport({ gkChessLines: line(2, 2) }, file({ gkChessLines: line(1, 1) }), "merge"))).toBe(false);
   });
 
+  it("keeps the best score and the badge of a path's final test", () => {
+    const e = (best: number, last: string, pass?: string) => ({
+      analyse: { n: 1, best, of: 20, last, name: "Analyse", ...(pass ? { pass } : {}) },
+    });
+    const plan = planImport(
+      { gkPathExam: e(12, "2027-01-05") },
+      file({ gkPathExam: e(17, "2027-01-02", "2027-01-02") }),
+      "merge",
+    );
+    expect(plan.write.gkPathExam).toMatchObject({ analyse: { best: 17, pass: "2027-01-02", last: "2027-01-05" } });
+    expect(plan.changes.pathExams.updated).toBe(1);
+  });
+
   it("keeps a card playable across the sync, and drops an unplayable task", () => {
     const chess = { fen: "6k1/5ppp/8/8/8/8/8/RR4K1 w - - 0 1", line: ["a1a8"], day: "2026-12-12" };
     const d = (c: unknown) => ({ ...deck({}), items: { x: { ...q("t", "2026-12-28"), chess: c } } });
