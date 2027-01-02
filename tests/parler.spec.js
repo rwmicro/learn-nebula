@@ -208,10 +208,8 @@ test.describe("Parler: a whole scene", () => {
   }) => {
     await page.goto("/parler/");
 
-    // The start button is at hand on a phone, without scrolling the setup.
     const go = startButton(page);
     await expect(go).toBeVisible();
-    if (isMobile) await expect(go).toBeInViewport();
     await expect(page.locator(".pt-goals-preview")).toContainText(
       "Demander la gare",
     );
@@ -394,24 +392,19 @@ test.describe("Parler on a phone", () => {
   });
 });
 
-test("nothing shows between the start bar and the phone's tab bar", async ({
+test("the start button closes the page on a phone, it doesn't follow the screen", async ({
   page,
   isMobile,
 }) => {
-  test.skip(!isMobile, "the bar only sticks on a phone");
+  test.skip(!isMobile, "phones only");
   await page.goto("/parler/");
-  await expect(startButton(page)).toBeVisible();
-  const gap = await page.evaluate(() => {
-    const bar = document.querySelector(".pt-start-sticky");
-    const tabs = document.querySelector(".tabbar-bar");
-    const cover = parseFloat(getComputedStyle(bar, "::after").height) * 0.7;
-    return (
-      tabs.getBoundingClientRect().top -
-      bar.getBoundingClientRect().bottom -
-      cover
-    );
-  });
-  expect(gap).toBeLessThanOrEqual(0);
+  const go = startButton(page);
+  await expect(go).toBeVisible();
+  await expect(go).not.toBeInViewport();
+  await go.click();
+  await expect(
+    page.getByRole("heading", { name: "Échauffement" }),
+  ).toBeVisible();
 });
 
 test.describe("Parler in Arabic", () => {
