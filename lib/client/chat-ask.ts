@@ -20,12 +20,22 @@ export function preferredLang(): string {
   return (navigator.language || "fr").slice(0, 2).toLowerCase();
 }
 
-/** The last six turns of a conversation, trimmed, as the model's history. */
+/** The last three exchanges of a conversation, trimmed, as the model's
+ *  history. Whole exchanges only, question then answer: a question that got
+ *  no answer (stopped, or « Le modèle n'a pas pu répondre ») is left out,
+ *  since many chat templates (Mistral, Gemma…) refuse two turns in a row
+ *  from the same side, and the chat's own error line is nobody's answer. */
 export function chatHistory(messages: ChatMessage[]): ChatTurn[] {
-  return messages
-    .filter((m) => m.text.trim())
-    .slice(-6)
-    .map((m) => ({ role: m.role, content: m.text.slice(0, 1500) }));
+  const out: ChatTurn[] = [];
+  let asked: ChatMessage | null = null;
+  for (const m of messages) {
+    if (m.role === "user") asked = m.text.trim() ? m : null;
+    else if (asked && m.text.trim() && !m.failed) {
+      for (const t of [asked, m]) out.push({ role: t.role, content: t.text.slice(0, 1500) });
+      asked = null;
+    } else if (m.failed) asked = null;
+  }
+  return out.slice(-6);
 }
 
 /** The latest passage the reader asked about in a conversation, or "". */

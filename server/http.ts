@@ -56,3 +56,17 @@ export function getIp(c: Context): string {
 
 /** One JSON object per line — the assistant's NDJSON wire format. */
 export const ndLine = (o: unknown) => JSON.stringify(o) + "\n";
+
+/** A request's JSON body when it is an object, else null: `null`, a number or
+ *  broken JSON are the same bad request, not a 500. */
+export async function jsonBody(c: Context): Promise<Record<string, unknown> | null> {
+  try {
+    const b: unknown = await c.req.json();
+    return b && typeof b === "object" && !Array.isArray(b) ? (b as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** A body field as text: "" for anything that isn't a string. */
+export const asText = (v: unknown): string => (typeof v === "string" ? v : "");

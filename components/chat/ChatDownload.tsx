@@ -13,6 +13,7 @@ export function DownloadOffer({
   tr,
   phone,
   gb,
+  error,
   onGo,
   onLater,
 }: {
@@ -20,6 +21,8 @@ export function DownloadOffer({
   phone: boolean;
   /** The model's size, already formatted for the locale. */
   gb: string;
+  /** Why the last try failed, "" the first time. */
+  error?: string;
   onGo: () => void;
   onLater: () => void;
 }) {
@@ -48,6 +51,11 @@ export function DownloadOffer({
           <span>{tr("chat.dlKeep")}</span>
         </div>
       </div>
+      {error && (
+        <p className="gc-fine gc-fine-left gc-red" role="alert">
+          {error}
+        </p>
+      )}
       <div className="gc-btns">
         <button type="button" className="gc-btn pri" onClick={onGo}>
           {tr("chat.dlGo", { n: gb })}

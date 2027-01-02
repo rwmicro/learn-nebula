@@ -177,7 +177,7 @@ export const fmtMb = (bytes: number, locale: string) =>
 export type Sheet =
   null | "confirm" | "sources" | "unsupported" | "card" | "keys";
 export type NoteRef = { title: string; href: string; folder?: string };
-export type DlState = "idle" | "loading" | "ready" | "failed";
+export type DlState = "idle" | "loading" | "ready";
 
 export interface SpeechRec {
   lang: string;

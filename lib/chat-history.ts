@@ -34,6 +34,8 @@ export interface ChatMessage {
   via?: "provider" | "nano" | "local" | "server";
   /** With the reader's own provider: « Llama 3.2 · Ollama ». */
   by?: string;
+  /** Not an answer: the chat's own line saying why there is none. */
+  failed?: boolean;
   /** A reply to « Avec mes mots » (drawn as « Ce qui tient / manque »). */
   own?: boolean;
   /** 👍 / 👎, kept in the browser. */

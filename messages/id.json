@@ -2506,6 +2506,8 @@
     "dlLeftMin": "≈ {n} mnt",
     "dlLeftSec": "≈ {n} dtk",
     "dlWait": "Pertanyaanmu akan dikirim begitu model siap.",
+    "dlFailed": "Model gagal dimuat ({why}). Kamu bisa mencoba lagi.",
+    "setNoGpu": "Browser ini tidak bisa menjalankan model (perlu WebGPU).",
     "dlTab": "Kamu bisa menutup obrolan ini dan membaca catatannya: pengunduhan tetap berjalan selama tab terbuka.",
     "dlReadyPhone": "Model siap · tersimpan di ponsel ini",
     "dlReadyDevice": "Model siap · tersimpan di perangkat ini",

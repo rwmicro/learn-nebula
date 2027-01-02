@@ -2506,6 +2506,8 @@
     "dlLeftMin": "约 {n} 分钟",
     "dlLeftSec": "约 {n} 秒",
     "dlWait": "模型就绪后会立即处理你的问题。",
+    "dlFailed": "模型无法加载（{why}）。可以重试。",
+    "setNoGpu": "此浏览器无法运行该模型（需要 WebGPU）。",
     "dlTab": "你可以关闭对话去读笔记：只要标签页开着，下载就会继续。",
     "dlReadyPhone": "模型就绪 · 已保存在此手机",
     "dlReadyDevice": "模型就绪 · 已保存在此设备",

@@ -15,7 +15,8 @@
 // The body is saved after every batch, with its marks: "Arrêter", a closed
 // tab or a failed passage lose nothing, and picking the language again
 // resumes where it stopped.
-import { aiRoute, deviceError, openDeviceSeries } from "../../lib/client/garden-ai.ts";
+import { aiRoute, deviceError, openDeviceSeries, providerError } from "../../lib/client/garden-ai.ts";
+import { providerLabel } from "../../lib/client/ai/provider.ts";
 import { deviceWord, localModelLangs } from "../../lib/client/garden-ai-flags.ts";
 import { translateSystem } from "../../lib/ask-prompts.ts";
 import { localModel } from "../../lib/client/local-llm.ts";
@@ -225,6 +226,7 @@ export function createTranslator(ctx) {
   let toastTimer = null;
   let abort = null;
   let shown = null; // the language on screen
+  let route = null; // which engine the last run asked first
   let translatedHtml = null; // for the [langue | Original] switch
 
   const uiLocale = () =>
@@ -513,14 +515,19 @@ export function createTranslator(ctx) {
   }
 
   // The translation could not run at all: why, when the device said, and
-  // "Réessayer".
+  // "Réessayer". The reader's own provider says it in the chat's words (off,
+  // key refused…), the device's model in its own.
+  function failedWhy(why) {
+    const p = route === "provider" ? providerLabel() : null;
+    const said = p ? providerError() : "";
+    if (said === "unreachable")
+      return tt(p.local ? "chat.provUnreachableLocal" : "chat.provUnreachable", { name: p.name });
+    if (said === "empty") return tt("chat.provEmpty", { name: p.name });
+    if (said) return tt("chat.provError", { name: p.name, why: said });
+    return why ? tt("noteActions.translateWhy", { why }) : tt("noteActions.translateWhyUnknown");
+  }
   function showFailedCard(targetLang, why) {
-    const c = cardShell(
-      "failed",
-      WARN,
-      tt("noteActions.translateLocalFailed"),
-      why ? tt("noteActions.translateWhy", { why }) : tt("noteActions.translateWhyUnknown"),
-    );
+    const c = cardShell("failed", WARN, tt("noteActions.translateLocalFailed"), failedWhy(why));
     c.setAttribute("role", "alert");
     c.querySelector(".tl-row").append(
       button("tl-stop", tt("noteActions.translateRetry"), () => ctx.pick(targetLang)),
@@ -653,6 +660,9 @@ export function createTranslator(ctx) {
         setProgress(sec[batch[0]], total, progressOf(doneChars, totalChars, Date.now() - started));
         const parts = await ask(batch);
         if (signal.aborted) return stopped();
+        // The reader's provider is off or refuses the key: every other
+        // request would fail the same way.
+        if (!translated && route === "provider" && /^(?:unreachable|HTTP 4)/.test(providerError())) break;
         for (let j = 0; j < batch.length; j++) {
           const i = batch[j];
           let ok = apply(i, parts[j]);
@@ -744,13 +754,21 @@ export function createTranslator(ctx) {
       for (const b of leafBlocks(articleBody, sourceLang || "fr")) b.classList.add("translate-pending");
     };
 
+    // No text of the note's language in it: its own page back, not a copy
+    // whose widgets are dead.
+    const nothingToDo = () => {
+      ctx.restore();
+      return "failed";
+    };
+
     // Chrome's Translator first.
     const translator = await openTranslator(sourceLang, targetLang, (f) =>
       ctx.setLabel(tt("noteActions.translateDownloading", { n: Math.round(f * 100) })),
     );
+    route = null;
     if (translator) {
       begin();
-      if (!waitingBlocks().length) return "failed";
+      if (!waitingBlocks().length) return nothingToDo();
       return run(
         targetLang,
         async () => ({
@@ -768,10 +786,10 @@ export function createTranslator(ctx) {
       );
     }
 
-    const route = await aiRoute(targetLang);
+    route = await aiRoute(targetLang);
     if (route === "provider" || route === "nano" || route === "local") {
       begin();
-      if (!waitingBlocks().length) return "failed";
+      if (!waitingBlocks().length) return nothingToDo();
       const system = translateSystem(langName(sourceLang || "fr", "fr"), langName(targetLang, "fr"));
       return run(
         targetLang,

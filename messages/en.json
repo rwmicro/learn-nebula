@@ -2506,6 +2506,8 @@
     "dlLeftMin": "≈ {n} min",
     "dlLeftSec": "≈ {n} s",
     "dlWait": "Your question will go as soon as the model is ready.",
+    "dlFailed": "The model could not load ({why}). You can try again.",
+    "setNoGpu": "This browser can't run the model (it needs WebGPU).",
     "dlTab": "You can close this chat and read the note: the download goes on while the tab stays open.",
     "dlReadyPhone": "Model ready · kept on this phone",
     "dlReadyDevice": "Model ready · kept on this device",

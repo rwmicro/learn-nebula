@@ -23,6 +23,8 @@ export function ChatSettings({
   model,
   onDisk,
   downloadedOn,
+  localOn,
+  localOk,
   onBack,
   onRetryNano,
   onToggleLocal,
@@ -39,6 +41,11 @@ export function ChatSettings({
   model: LocalModel;
   onDisk: { main: boolean; corrector: boolean };
   downloadedOn: string | null;
+  /** The downloaded model is turned on, even when another engine answers
+   *  first (the reader's provider, Gemini Nano). */
+  localOn: boolean;
+  /** This browser can run it (WebGPU). */
+  localOk: boolean;
   onBack: () => void;
   onRetryNano: () => void;
   /** The model switch: off when on, the consent sheet when off. */
@@ -96,7 +103,9 @@ export function ChatSettings({
             <span className="gc-li-tx">
               {tr(phone ? "chat.setUsePhone" : "chat.setUseDevice")}
               <span>
-                {!onDisk.main
+                {!localOk
+                  ? tr("chat.setNoGpu")
+                  : !onDisk.main
                   ? tr("chat.setNotDownloaded", { name: model.name })
                   : downloadedOn
                     ? tr("chat.setDownloaded", {
@@ -109,8 +118,10 @@ export function ChatSettings({
             <button
               type="button"
               role="switch"
-              aria-checked={route === "local"}
-              className={route === "local" ? "gc-tg on" : "gc-tg"}
+              aria-checked={localOn}
+              aria-label={tr(phone ? "chat.setUsePhone" : "chat.setUseDevice")}
+              disabled={!localOk}
+              className={localOn ? "gc-tg on" : "gc-tg"}
               onClick={onToggleLocal}
             />
           </div>

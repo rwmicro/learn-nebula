@@ -249,8 +249,14 @@ export function loadLocalModel(model: LocalModel = localModel()): Promise<boolea
     // Already on the device: this load downloads nothing, and is no date to
     // remember as "downloaded on".
     const had = dtype ? await localModelCached(model) : false;
+    // Turned off while this was being looked up: nothing to start.
+    if (!loading.has(model.id)) return false;
     const w = dtype ? getWorker() : null;
-    if (!w) return false;
+    if (!w) {
+      // Not kept as this page's answer: the GPU may be back at the next try.
+      loading.delete(model.id);
+      return false;
+    }
     return new Promise<boolean>((resolve) => {
       const end = (ok: boolean) => {
         w.removeEventListener("message", onMsg);
@@ -300,6 +306,22 @@ export function loadLocalModel(model: LocalModel = localModel()): Promise<boolea
   return p;
 }
 
+/** loadLocalModel(), given up on as soon as `signal` aborts: « Arrêter » must
+ *  not wait for a gigabyte. The load itself goes on for whoever needs it. */
+export function loadLocalModelOrAbort(signal?: AbortSignal, model: LocalModel = localModel()): Promise<boolean> {
+  const load = loadLocalModel(model);
+  if (!signal) return load;
+  return new Promise((resolve, reject) => {
+    const onAbort = () => reject(new DOMException("Aborted", "AbortError"));
+    if (signal.aborted) return onAbort();
+    signal.addEventListener("abort", onAbort, { once: true });
+    void load.then((ok) => {
+      signal.removeEventListener("abort", onAbort);
+      resolve(ok);
+    });
+  });
+}
+
 export interface ChatTurn {
   role: "user" | "assistant";
   content: string;
@@ -322,8 +344,7 @@ export async function promptLocal(opts: {
   const model = opts.model ?? localModel();
   const dtype = await variant();
   if (!dtype) return null;
-  if (opts.signal?.aborted) throw new DOMException("Aborted", "AbortError");
-  if (!(await loadLocalModel(model))) return null;
+  if (!(await loadLocalModelOrAbort(opts.signal, model))) return null;
   if (opts.signal?.aborted) throw new DOMException("Aborted", "AbortError");
   const w = getWorker();
   if (!w) return null;
@@ -414,8 +435,11 @@ export function setCorrectorEnabled(on: boolean): void {
   }
 }
 
-/** Delete the corrector's files (the assistant's stay). */
+/** Delete the corrector's files (the assistant's stay), and stop its
+ *  download if it is still coming. The two models share one worker: the
+ *  assistant's loads again from the browser's cache when next asked. */
 export async function deleteCorrector(): Promise<void> {
   setCorrectorEnabled(false);
+  if (loading.has(CORRECTOR.id) || loaded.has(CORRECTOR.id)) stopWorker();
   await deleteFiles([CORRECTOR.id]);
 }

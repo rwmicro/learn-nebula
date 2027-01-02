@@ -7,7 +7,7 @@ import crypto from "node:crypto";
 import { Hono, type Context } from "hono";
 import { renderMarkdown } from "../../lib/node/markdown/index.ts";
 import { env, canGenerate } from "../env.ts";
-import { getIp } from "../http.ts";
+import { asText, getIp, jsonBody } from "../http.ts";
 import { Cooldown, InFlight, Quota } from "../ratelimit.ts";
 import { anthropicClient, chatConfig, openaiChatText } from "../llm.ts";
 import { cachedTranslation, storeTranslation } from "../db.ts";
@@ -70,17 +70,13 @@ translateRoute.use("*", sameOrigin);
 translateRoute.post("/", async (c) => {
   if (!canGenerate()) return c.json({ error: "Traduction non configurée." }, 503);
 
-  let payload: { markdown?: string; dir?: string; sourceLang?: string; targetLang?: string };
-  try {
-    payload = await c.req.json();
-  } catch {
-    return c.json({ error: "Requête invalide." }, 400);
-  }
+  const payload = await jsonBody(c);
+  if (!payload) return c.json({ error: "Requête invalide." }, 400);
 
-  const markdown = (payload.markdown ?? "").slice(0, MAX_MD);
-  const dir = payload.dir ?? "";
-  const sourceLang = payload.sourceLang;
-  const targetLang = payload.targetLang;
+  const markdown = asText(payload.markdown).slice(0, MAX_MD);
+  const dir = asText(payload.dir);
+  const sourceLang = asText(payload.sourceLang);
+  const targetLang = asText(payload.targetLang);
   if (!markdown || !sourceLang || !targetLang || sourceLang === targetLang) {
     return c.json({ error: "Paramètres manquants ou identiques." }, 400);
   }
