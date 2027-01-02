@@ -1,15 +1,14 @@
-/* The site footer (components/layout/Footer.tsx): a sky over Rembrandt's
-   Three Trees whose colour follows the reader's clock. Design reviews:
-   revues/footer-2026-11-10/ (v14 « Selon l'heure »).
+/* The site footer (components/layout/Footer.tsx): a low strip of sky over
+   Rembrandt's Three Trees, whose colour follows the reader's clock.
 
    - Five skies, each a set of tokens on footer[data-ciel] (aube, jour,
      estampe, crépuscule, nuit), picked by the footer's inline script.
    - The etching is two masks (public/images/pied/): terre.webp, the land and
      the trees cut from the plate's sky, filled with the plate's paper;
-     traits.webp, its lines, printed in the sky's ink. « Estampe » shows the
-     plate itself (estampe.webp) as the whole background instead.
-   - The links sit over the sky, the trees rise behind their last rows, the
-     credits sit on the dark ground.
+     traits.webp, its lines, printed in the sky's ink.
+   - The wordmark sits in the sky, the credits on the dark ground. Under the
+     land, .gf-soil carries that ground on behind the bars that float there
+     (phone tab bar, note toolbar, reading bar).
    - Dark theme: a veil lowers the sky and the land, not the text. */
 
 /* ——— the five skies ——— */
@@ -17,33 +16,46 @@ footer.gf,
 footer.gf[data-ciel="nuit"] {
   --gf-sky-top: #08140f; --gf-sky-mid: #143a29; --gf-sky-low: #2f6e4a;
   --gf-land-hi: #b9c9a6; --gf-land-lo: #5f7a5d; --gf-land-ink: #0c2318; --gf-deep: #08130d;
-  --gf-ink: #f2f5ee; --gf-ink-2: #b4c9b4; --gf-head: #9fd0ac; --gf-rule: rgb(242 245 238 / 0.2);
+  --gf-ink: #f2f5ee; --gf-ink-2: #b4c9b4;
   --gf-stars: 1;
 }
 footer.gf[data-ciel="aube"] {
   --gf-sky-top: #232a4d; --gf-sky-mid: #7a6488; --gf-sky-low: #eeb08f;
   --gf-land-hi: #f6dcc2; --gf-land-lo: #8c7470; --gf-land-ink: #2b2236; --gf-deep: #1b1626;
-  --gf-ink: #fbf6f2; --gf-ink-2: #e2cfd6; --gf-head: #ffcfb4; --gf-rule: rgb(251 246 242 / 0.24);
+  --gf-ink: #fbf6f2; --gf-ink-2: #e2cfd6;
   --gf-stars: 0.35;
 }
 footer.gf[data-ciel="jour"] {
   --gf-sky-top: #2b6a93; --gf-sky-mid: #5e9ec2; --gf-sky-low: #c4e0e8;
   --gf-land-hi: #f1f2de; --gf-land-lo: #8aa07a; --gf-land-ink: #1e3a29; --gf-deep: #13241a;
-  --gf-ink: #ffffff; --gf-ink-2: #e2eff5; --gf-head: #e9f6d6; --gf-rule: rgb(255 255 255 / 0.28);
+  --gf-ink: #ffffff; --gf-ink-2: #e2eff5;
   --gf-stars: 0;
 }
 footer.gf[data-ciel="crepuscule"] {
   --gf-sky-top: #1c1d3c; --gf-sky-mid: #7b3b52; --gf-sky-low: #e5804c;
   --gf-land-hi: #f5c58f; --gf-land-lo: #6f4a3b; --gf-land-ink: #26141b; --gf-deep: #160d11;
-  --gf-ink: #fdf3ea; --gf-ink-2: #e8c7c2; --gf-head: #ffc79c; --gf-rule: rgb(253 243 234 / 0.22);
+  --gf-ink: #fdf3ea; --gf-ink-2: #e8c7c2;
   --gf-stars: 0.2;
+}
+
+/* The plate's own paper and ink, at the hours it is best lit. */
+footer.gf[data-ciel="estampe"] {
+  --gf-sky-top: #bfa88f; --gf-sky-mid: #cdb8a0; --gf-sky-low: #dccab3;
+  --gf-land-hi: #e0cfb8; --gf-land-lo: #8d7a66; --gf-land-ink: #1b1712; --gf-deep: #1d1711;
+  --gf-ink: #1b1712; --gf-ink-2: #e9dcc6;
+  --gf-stars: 0;
 }
 
 /* ——— frame: full width, whatever the page did to <body> (a 680px column on
    a note under 1080px) or to footer (margins on note pages) ——— */
 footer.gf {
-  /* one height at every desktop width (the phone sets its own) */
-  --gf-land-h: 26rem;
+  /* the strip, without the ground under it */
+  --gf-h: 11rem;
+  --gf-land-h: 10.2rem;
+  /* the ground that goes on under the land, for the bars that float there */
+  --gf-soil: 0rem;
+  /* how far the land's foot sinks out of the strip */
+  --gf-sink: 0.4rem;
   /* where a tile of the fields starts, from the right: the etching's
      width (1800/801 of its height) less a tile's (1440/801), so the first
      tile lies exactly on the etching's own left strip and adds nothing */
@@ -51,6 +63,8 @@ footer.gf {
 }
 html body > footer.site-foot.gf {
   position: relative;
+  box-sizing: border-box;
+  height: calc(var(--gf-h) + var(--gf-soil));
   left: 50%;
   width: 100vw !important;
   max-width: none !important;
@@ -69,7 +83,7 @@ html body > footer.site-foot.gf {
   clip-path: inset(0 0 -100vh 0);
   color: var(--gf-ink);
   font-family: var(--font-text);
-  background: linear-gradient(180deg, var(--gf-sky-top) 0%, var(--gf-sky-mid) 42%, var(--gf-sky-low) 80%, var(--gf-sky-low) 100%);
+  background: linear-gradient(180deg, var(--gf-sky-top) 0%, var(--gf-sky-mid) calc(var(--gf-h) * 0.42), var(--gf-sky-low) calc(var(--gf-h) * 0.8));
 }
 /* Arabic: the same centring from the other side (a box wider than <body>
    starts at its right edge there, so 50% from the left missed the middle). */
@@ -87,7 +101,7 @@ body:has(> footer.site-foot.gf) {
 footer.gf::before {
   content: "";
   position: absolute;
-  inset: 0 0 40% 0;
+  inset: 0 0 calc(var(--gf-soil) + var(--gf-h) * 0.4) 0;
   z-index: 0;
   pointer-events: none;
   opacity: var(--gf-stars);
@@ -135,107 +149,91 @@ footer.gf::after {
 
 /* ——— text ——— */
 .gf-in {
-  position: relative;
+  position: absolute;
+  inset: 0 0 var(--gf-soil);
   z-index: 3;
+  box-sizing: border-box;
   max-width: 76rem;
   margin: 0 auto;
-  padding: 4.5rem max(2rem, env(safe-area-inset-right, 0px)) 0 max(2rem, env(safe-area-inset-left, 0px));
+  padding: 1.5rem max(2rem, env(safe-area-inset-right, 0px)) 0.9rem max(2rem, env(safe-area-inset-left, 0px));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
 }
-.gf-top {
-  display: grid;
-  grid-template-columns: minmax(18rem, 25rem) 1fr;
-  gap: 4rem;
+/* Arabic: the trees stay on the right, so the wordmark stays on the left. */
+html[dir="rtl"] .gf-in {
+  direction: ltr;
 }
 .gf-word {
   display: inline-flex;
   align-items: center;
-  gap: 0.7rem;
-  font: 500 1.85rem/1 var(--font-caps);
+  gap: 0.6rem;
+  font: 500 1.5rem/1 var(--font-caps);
   color: inherit;
   text-decoration: none;
 }
 .gf-word img {
-  width: 34px;
-  height: 34px;
+  width: 28px;
+  height: 28px;
 }
-.gf-quote {
-  margin: 1.1rem 0 0;
-  font: italic 400 1.22rem/1.5 var(--font-text);
+.gf-colo {
+  align-self: stretch;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 2rem;
+  font: 400 0.9rem/1.6 var(--font-ui);
   color: var(--gf-ink-2);
 }
-.gf-quote q {
-  quotes: "« " " »";
+.gf-colo span {
+  white-space: nowrap;
 }
-.gf-cols {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 2rem;
-  padding-top: 0.55rem;
-}
-.gf-col h2 {
-  margin: 0 0 1.1rem;
-  font: 500 0.9rem/1 var(--font-caps);
-  text-transform: lowercase;
-  letter-spacing: 0.32em;
-  color: var(--gf-head);
-}
-.gf-col ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 0.7rem;
-}
-footer.gf .gf-col a {
-  font: 400 1.1rem/1.3 var(--font-ui);
-  color: var(--gf-ink);
-  text-decoration: none;
-  text-shadow: 0 1px 10px rgb(0 0 0 / 0.35);
-}
-footer.gf .gf-col a:hover {
+footer.gf .gf-colo a {
+  color: inherit;
   text-decoration: underline;
-  text-decoration-color: var(--gf-head);
-  text-underline-offset: 0.25em;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  text-underline-offset: 0.22em;
 }
-.gf-col small {
-  margin-left: 0.35rem;
-  font-size: 0.78rem;
-  color: var(--gf-ink-2);
+footer.gf .gf-colo a:hover {
+  text-decoration-color: currentColor;
 }
 footer.gf a:focus-visible {
-  outline: 2px solid var(--gf-head);
+  outline: 2px solid currentColor;
   outline-offset: 3px;
 }
 
-/* ——— the ground: the etching rises behind the last rows of links ———
-   Its height is capped (clamp below), not a share of the screen's width: at
-   44.5vw the land alone was 1,140px tall on a 2560px screen, the footer a
-   whole screen. The etching keeps its proportions at that height, anchored
-   right; on a screen wider than it, the plain fields of its left edge
-   (terre-sol / traits-sol: that strip and its mirror, so it tiles without a
-   seam) carry the ground on to the left, under the same colours. */
-.gf-ground {
-  position: relative;
-  margin-top: var(--gf-rise, -10rem);
-}
+/* ——— the ground ———
+   The etching keeps its proportions at the strip's height, anchored right;
+   on a screen wider than it, the plain fields of its left edge (terre-sol /
+   traits-sol: that strip and its mirror, so it tiles without a seam) carry
+   the ground on to the left, under the same colours. */
 .gf-land {
-  position: relative;
+  position: absolute;
+  inset: auto 0 calc(var(--gf-soil) - var(--gf-sink)) 0;
   z-index: 1;
   height: var(--gf-land-h);
   pointer-events: none;
 }
+.gf-soil {
+  position: absolute;
+  inset: auto 0 0 0;
+  z-index: 1;
+  height: var(--gf-soil);
+  background: var(--gf-deep);
+}
 .gf-land i {
   position: absolute;
   inset: 0;
-  -webkit-mask: url(/images/pied/terre.webp) var(--gf-land-x, 100%) 100% / auto 100% no-repeat;
-  mask: url(/images/pied/terre.webp) var(--gf-land-x, 100%) 100% / auto 100% no-repeat;
+  -webkit-mask: url(/images/pied/terre.webp) 100% 100% / auto 100% no-repeat;
+  mask: url(/images/pied/terre.webp) 100% 100% / auto 100% no-repeat;
 }
 .gf-land i:first-child {
   -webkit-mask:
-    url(/images/pied/terre.webp) var(--gf-land-x, 100%) 100% / auto 100% no-repeat,
+    url(/images/pied/terre.webp) 100% 100% / auto 100% no-repeat,
     url(/images/pied/terre-sol.webp) right var(--gf-sol-x) bottom 0 / auto 100% repeat-x;
   mask:
-    url(/images/pied/terre.webp) var(--gf-land-x, 100%) 100% / auto 100% no-repeat,
+    url(/images/pied/terre.webp) 100% 100% / auto 100% no-repeat,
     url(/images/pied/terre-sol.webp) right var(--gf-sol-x) bottom 0 / auto 100% repeat-x;
   background: linear-gradient(180deg, var(--gf-sky-low) 0%, var(--gf-sky-low) 38%, var(--gf-land-hi) 56%, var(--gf-land-hi) 64%, var(--gf-land-lo) 86%, var(--gf-deep) 100%);
 }
@@ -254,254 +252,59 @@ footer.gf a:focus-visible {
   -webkit-mask: url(/images/pied/traits-sol.webp) 100% 100% / auto 100% repeat-x;
   mask: url(/images/pied/traits-sol.webp) 100% 100% / auto 100% repeat-x;
 }
-/* Far from the screen (Footer.tsx SKY_SCRIPT): no mask or plate yet, so
+/* Far from the screen (Footer.tsx SKY_SCRIPT): no mask yet, so
    their files are not fetched on a page nobody scrolls to the end of. */
 footer.gf.gf-far .gf-land i {
   visibility: hidden;
   -webkit-mask: none;
   mask: none;
 }
-footer.gf.gf-far::before {
-  background-image: none;
-}
 .gf-land::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, transparent 72%, color-mix(in srgb, var(--gf-deep) 55%, transparent) 92%, color-mix(in srgb, var(--gf-deep) 80%, transparent) 100%);
+  background: linear-gradient(180deg, transparent 60%, color-mix(in srgb, var(--gf-deep) 80%, transparent) 86%, var(--gf-deep) 100%);
 }
 
-.gf-foot {
-  position: absolute;
-  inset: auto 0 0 0;
-  z-index: 3;
-}
-.gf-colo {
-  max-width: 76rem;
-  margin: 0 auto;
-  padding: 0 max(2rem, env(safe-area-inset-right, 0px)) 1.6rem max(2rem, env(safe-area-inset-left, 0px));
-  font: 400 0.9rem/1.75 var(--font-ui);
-  color: var(--gf-ink-2);
-}
-.gf-colo-in {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.3rem 2rem;
-  padding-top: 1.1rem;
-  border-top: 1px solid var(--gf-rule);
-}
-.gf-colo-in > div {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: 0.45rem;
-}
-.gf-colo span {
-  white-space: nowrap;
-}
-.gf-colo-in > div:first-child > span:not(:last-child)::after {
-  content: " ·";
-  opacity: 0.55;
-}
-footer.gf .gf-colo a {
-  color: var(--gf-ink);
-  text-decoration: underline;
-  text-decoration-color: var(--gf-rule);
-  text-underline-offset: 0.22em;
-}
-/* Room under the credits for the note's reading bar (from 640px). */
-body:has(.note-dock) .gf-colo {
-  padding-bottom: 5.5rem;
+/* Ground under the credits for the note's reading bar (from 640px). */
+body:has(.note-dock) > footer.gf {
+  --gf-soil: 4.4rem;
 }
 
-/* ——— « Estampe »: the plate itself, edge to edge: paper and ink, no tint,
-   no cut, no veil. The links and section titles sit on small white labels,
-   so they read the same over the sky and over the trees; the rest is plain
-   ink, the credits light on the plate's dark foreground. ——— */
-html body > footer.site-foot.gf[data-ciel="estampe"],
-footer.gf[data-ciel="estampe"] {
-  --gf-ink: #1b1712; --gf-ink-2: #3f372d; --gf-head: #6b5333; --gf-rule: transparent;
-  --gf-label: #fbf9f4;
-  --gf-stars: 1;
-  --gf-land-h: 28rem;
-  /* The plate's own tones, pale sky to dark ground, under it: the liquid
-     glass bars paint the page behind them without pseudo-elements (so
-     without the plate), and over a flat #231d16 they turned dark brown as
-     soon as the footer's top reached them, in the light theme too. */
-  background: linear-gradient(180deg, #b29d87 0%, #cdb8a0 20%, #cfbba3 30%, #978a7c 40%, #847a70 55%, #645648 72%, #2a231c 84%, #231d16 100%);
-}
-/* the plate edge to edge, at the footer's fixed height: a wide screen
-   shows a band of it, around the trees, not all of it */
-footer.gf[data-ciel="estampe"]::before {
-  inset: 0;
-  background: url(/images/pied/estampe.webp) 100% 62% / cover no-repeat;
-}
-/* where the band ends on the plate's pale fields, a shade under the
-   credits keeps them legible */
-footer.gf[data-ciel="estampe"] .gf-foot {
-  background: linear-gradient(180deg, transparent, rgb(27 22 16 / 0.78) 70%);
-}
-footer.gf[data-ciel="estampe"]::after,
-footer.gf[data-ciel="estampe"] .gf-veil,
-footer.gf[data-ciel="estampe"] .gf-land i,
-footer.gf[data-ciel="estampe"] .gf-land::after {
-  display: none;
-}
-footer.gf[data-ciel="estampe"] .gf-word span {
-  font-weight: 500;
-}
-footer.gf[data-ciel="estampe"] .gf-quote {
-  color: var(--gf-ink);
-}
-footer.gf[data-ciel="estampe"] .gf-col h2,
-footer.gf[data-ciel="estampe"] .gf-col a {
-  display: inline-block;
-  padding: 0.12em 0.42em;
-  border-radius: var(--radius-xs);
-  white-space: nowrap;
-  background: var(--gf-label);
-  text-shadow: none;
-}
-footer.gf[data-ciel="estampe"] .gf-col h2 {
-  padding: 0.35em 0.5em 0.3em calc(0.5em + 0.32em);
-}
-footer.gf[data-ciel="estampe"] .gf-col a:hover {
-  background: var(--gf-ink);
-  color: var(--gf-label);
-  text-decoration: none;
-}
-footer.gf[data-ciel="estampe"] .gf-col a:hover small {
-  color: inherit;
-}
-footer.gf[data-ciel="estampe"] .gf-col small {
-  color: var(--gf-head);
-}
-footer.gf[data-ciel="estampe"] .gf-colo-in {
-  border-top-color: rgb(246 238 224 / 0.3);
-}
-footer.gf[data-ciel="estampe"] .gf-colo {
-  color: #e9dcc6;
-}
-footer.gf[data-ciel="estampe"] .gf-colo a {
-  color: #fbf4e6;
-  text-decoration-color: rgb(251 244 230 / 0.4);
-}
-
-/* /parcours/ closes on its own quote and figures (.pcd-colo): one quote is
-   enough. */
-body:has(.pcd-colo) .gf-quote {
-  display: none;
-}
-
-@media (max-width: 1023.98px) {
-  .gf-top {
-    grid-template-columns: 1fr;
-    gap: 3rem;
-  }
-}
 @media (max-width: 639.98px) {
-  footer.gf {
-    /* Shorter than the phone's screen: it was 944px on an 844px one. */
-    --gf-land-h: 12rem;
-    --gf-land-x: 72%;
-    --gf-rise: -7.5rem;
+  footer.gf,
+  body:has(.note-dock) > footer.gf {
+    --gf-h: 12rem;
+    --gf-land-h: 8.75rem;
+    --gf-sink: 0rem;
+    /* clear of the tab bar */
+    --gf-soil: calc(var(--gk-tabbar-h, 5.5rem) + 0.25rem);
+  }
+  /* On a note, room for the reading toolbar's row too (phone/note.css). */
+  body:has(.gk-pinned-trigger) > footer.gf {
+    --gf-soil: calc(var(--gk-tabbar-h, 5.5rem) + 4rem);
   }
   html body > footer.site-foot.gf {
     margin-top: 2rem !important;
   }
-  .gf-land i {
-    -webkit-mask-size: auto 100%;
-    mask-size: auto 100%;
-  }
   .gf-in {
-    padding: 2rem max(20px, env(safe-area-inset-right, 0px)) 0 max(20px, env(safe-area-inset-left, 0px));
+    padding: 1.25rem max(20px, env(safe-area-inset-right, 0px)) 0 max(20px, env(safe-area-inset-left, 0px));
   }
-  .gf-word {
-    font-size: 1.55rem;
+  .gf-colo {
+    display: grid;
+    font-size: 0.86rem;
   }
-  .gf-word img {
-    width: 30px;
-    height: 30px;
+  /* two lines of credits here: the ground darkens sooner */
+  .gf-land::after {
+    background: linear-gradient(180deg, transparent 48%, color-mix(in srgb, var(--gf-deep) 80%, transparent) 76%, var(--gf-deep) 100%);
   }
-  .gf-quote {
-    margin-top: 0.7rem;
-    font-size: 1.0625rem;
-    line-height: 1.4;
-  }
-  .gf-top {
-    gap: 1.5rem;
-  }
-  .gf-cols {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.25rem 1rem;
-  }
-  .gf-col h2 {
-    margin-bottom: 0.5rem;
-  }
-  /* Taller tap targets (a link line was 23px): the padding takes the
-     list's gap. */
-  .gf-col ul {
-    gap: 0;
-  }
-  footer.gf .gf-col a {
-    display: inline-block;
-    padding: 0.28rem 0;
-    font-size: 1.0625rem;
-  }
-  /* The footer closes the page down to the screen's edge: its credits
-     already keep the tab bar's room (.gf-colo below), so the body's own
+  /* The footer closes the page down to the screen's edge: its ground
+     already keeps the tab bar's room (--gf-soil), so the body's own
      padding for the bar (phone/tabbar.css, note/reading-tools.css) would
      only add a band of the page's background under the dark land, behind
      the floating bar. Pages that hide the footer on a phone keep it. */
   body:has(> footer.site-foot.gf):not(:has(.home-more, .pt-talk, .admin-console, .graph-page)) {
     padding-bottom: 0;
-  }
-  /* The credits under the land, clear of the tab bar. */
-  .gf-foot {
-    position: relative;
-    background: var(--gf-deep);
-  }
-  :root[data-theme="dark"] .gf-foot {
-    background: color-mix(in srgb, var(--gf-deep), #000 28%);
-  }
-  .gf-colo {
-    font-size: 0.86rem;
-    padding: 1.1rem max(20px, env(safe-area-inset-right, 0px)) calc(var(--gk-tabbar-h, 5.5rem) + 1rem) max(20px, env(safe-area-inset-left, 0px));
-  }
-  /* On a note, room for the reading toolbar's row (phone/note.css). */
-  body:has(.gk-pinned-trigger) .gf-colo {
-    padding-bottom: calc(var(--gk-tabbar-h, 5.5rem) + 4.75rem);
-  }
-  .gf-colo-in {
-    display: block;
-    border-top: 0;
-    padding-top: 0;
-  }
-  .gf-colo span.gf-wrap {
-    white-space: normal;
-  }
-  /* the etching is wider than the phone: no fields to carry on */
-  .gf-land i:first-child {
-    -webkit-mask: url(/images/pied/terre.webp) var(--gf-land-x) 100% / auto 100% no-repeat;
-    mask: url(/images/pied/terre.webp) var(--gf-land-x) 100% / auto 100% no-repeat;
-  }
-  .gf-land i:nth-child(3) {
-    display: none;
-  }
-  html body > footer.site-foot.gf[data-ciel="estampe"] {
-    --gf-land-h: 14rem;
-  }
-  footer.gf[data-ciel="estampe"]::before {
-    background-position: 72% 100%;
-  }
-  footer.gf[data-ciel="estampe"] .gf-foot {
-    background: none;
-  }
-}
-
-@media (max-width: 639.98px) and (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .gf-foot {
-    background: color-mix(in srgb, var(--gf-deep), #000 28%);
   }
 }
 
