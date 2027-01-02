@@ -226,7 +226,9 @@ const waiting = new Set<() => void>();
 function getWorker(): Worker | null {
   if (worker) return worker;
   try {
-    worker = new Worker("/js/local-llm.worker.js", { type: "module" });
+    // "?parts": past the copy an older service worker kept, which doesn't
+    // store the download in parts.
+    worker = new Worker("/js/local-llm.worker.js?parts", { type: "module" });
   } catch {
     return null;
   }

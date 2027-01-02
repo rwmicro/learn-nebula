@@ -7,6 +7,7 @@
  *                waking up; a page the reader is about to open (sw-register.js,
  *                where speculation rules don't exist) may already be on its way.
  *   assets     → stale-while-revalidate (instant, refreshed in the background)
+ *   *.worker.js → network-first: no hash in their name (workerScript)
  *   /api/*     → never touched (the RAG assistant, comments and translation are
  *                dynamic and metered — a cached answer would be plain wrong)
  *
@@ -136,8 +137,25 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(networkFirst(request, event.preloadResponse));
     return;
   }
+  // A page's script is hashed, its worker's isn't: an old worker under a new
+  // page speaks another version. The network first, the copy when offline.
+  if (url.pathname.endsWith(".worker.js")) {
+    event.respondWith(workerScript(request));
+    return;
+  }
   event.respondWith(staleWhileRevalidate(request));
 });
+
+async function workerScript(request) {
+  const cache = await caches.open(ASSET_CACHE);
+  try {
+    const fresh = await fetch(request);
+    if (fresh.ok) cache.put(request, fresh.clone()).then(() => trim(ASSET_CACHE, MAX_ASSETS));
+    return fresh;
+  } catch {
+    return (await cache.match(request)) || new Response("", { status: 504, statusText: "Offline" });
+  }
+}
 
 async function networkFirst(request, preloadResponse) {
   const cache = await caches.open(DOC_CACHE);

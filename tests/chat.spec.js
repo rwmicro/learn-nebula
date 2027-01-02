@@ -244,7 +244,7 @@ test.describe("Garden chat, when things don't go straight", () => {
         value: { requestAdapter: async () => ({ features: new Set(), limits: {} }) },
       });
     });
-    await page.route("**/js/local-llm.worker.js", (route) =>
+    await page.route("**/js/local-llm.worker.js*", (route) =>
       route.fulfill({
         status: 200,
         contentType: "text/javascript",
