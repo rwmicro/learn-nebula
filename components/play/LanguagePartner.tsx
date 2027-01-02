@@ -1012,6 +1012,11 @@ export function LanguagePartner({ notes }: { notes: Partial<Record<PartnerLang, 
           ))}
         </div>
         {lang === "ar" && <p className="pt-variety">{tr("parler.variety_ar")}</p>}
+        {lang === "zh" && (
+          <p className="pt-variety">
+            <a href="/ecrire/#lang=zh">{tr("ecrire.parlerLink")}</a>
+          </p>
+        )}
 
         <h2 className="pt-h">{tr("parler.partner")}</h2>
         <ul className="pt-partners" role="radiogroup" aria-label={tr("parler.partner")}>
