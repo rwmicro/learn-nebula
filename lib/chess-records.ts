@@ -415,7 +415,7 @@ export function winPosition(all: PositionRecords, id: string, moves: number, alo
 // ---------------------------------------------------------------------------
 
 export const GAMES_KEY = "gkChessGames";
-export const GAMES_MAX = 200;
+export const GAMES_MAX = 400;
 const GONE_MAX = 200;
 const PLIES_MAX = 600;
 
@@ -436,6 +436,8 @@ export interface GameRecord {
   level: string | null;
   /** The opponent's name, when it isn't the bot. */
   opp?: string;
+  /** Where it was played, when it came from there (lib/chess-sites.ts). */
+  src?: "lichess" | "chesscom";
   color: "w" | "b";
   score: 0 | 0.5 | 1;
   /** Message key of how it ended ("chess.wonMate"), "" when unknown. */
@@ -489,6 +491,7 @@ function parseGame(v: unknown): GameRecord | null {
     d: typeof v.d === "number" ? num(v.d, -100, 100, 0) : null,
   };
   if (typeof v.opp === "string" && v.opp) g.opp = text(v.opp, 60);
+  if (v.src === "lichess" || v.src === "chesscom") g.src = v.src;
   if (typeof v.note === "string" && v.note.trim()) g.note = text(v.note, 500);
   // An analysis is whole or absent: the screens index it by ply.
   const { curve, best, sum } = v;

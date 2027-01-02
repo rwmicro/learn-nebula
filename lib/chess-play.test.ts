@@ -120,8 +120,9 @@ describe("chess play", () => {
     // Fool's mate: over, nothing to resume.
     expect(parseSavedGame(JSON.stringify({ ...ok, sans: ["f3", "e5", "g4", "Qh4#"] }))).toBeNull();
     expect(parseSavedGame("{")).toBeNull();
-    expect(parsePrefs(null)).toEqual({ eval: true, color: "w", hints: true, doubt: true, ai: true });
-    expect(parsePrefs('{"eval":false,"color":"random"}')).toEqual({ eval: false, color: "random", hints: true, doubt: true, ai: true });
+    const rest = { sound: true, vibrate: true, timed: false, time: { min: 10, inc: 5 } };
+    expect(parsePrefs(null)).toEqual({ eval: true, color: "w", hints: true, doubt: true, ai: true, ...rest });
+    expect(parsePrefs('{"eval":false,"color":"random"}')).toEqual({ eval: false, color: "random", hints: true, doubt: true, ai: true, ...rest });
   });
   it("draws a card's board as one SVG", () => {
     const svg = boardSvg("8/8/8/8/8/8/8/4K3 w - - 0 1", { arrow: ["e1", "e2"], mark: ["e1"] });

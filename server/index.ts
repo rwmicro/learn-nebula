@@ -25,6 +25,7 @@ import { authRoute } from "./routes/auth.ts";
 import { meRoute, progressRoute, accountRoute, shopRoute } from "./routes/account.ts";
 import { passkeyRoute } from "./routes/passkey.ts";
 import { pushRoute } from "./routes/push.ts";
+import { chessRoute } from "./routes/chess.ts";
 import { startPushSender } from "./push-sender.ts";
 import { createNodeWebSocket } from "@hono/node-ws";
 import { roomRoute } from "./routes/room.ts";
@@ -102,6 +103,8 @@ app.route("/api/shop", shopRoute);
 // Passkeys beside the magic link; daily review reminders by Web Push.
 app.route("/api/auth/passkey", passkeyRoute);
 app.route("/api/push", pushRoute);
+// Chess by correspondence (/echecs/#differe).
+app.route("/api/chess", chessRoute);
 // Two-player rooms (/duel/): WebRTC signalling over a WebSocket.
 const nodeWs = createNodeWebSocket({ app });
 app.route("/api/room", roomRoute(nodeWs));

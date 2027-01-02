@@ -4,15 +4,23 @@ import { useEffect, useMemo, useState } from "react";
 import { t } from "@/lib/i18n";
 import { useLocale } from "@/lib/client/use-locale";
 import { boardSvg } from "@/lib/chess-play";
-import { POSITIONS, POSITION_GROUPS, positionById, type Position, type PositionGoal } from "@/lib/chess-positions";
+import { POSITIONS, POSITION_GROUPS, positionById, type Position } from "@/lib/chess-positions";
 import { loadPositions } from "@/lib/client/chess-positions";
 import type { PositionRecords } from "@/lib/chess-records";
 import { ChessIcon } from "./chess-icons";
 import { ChessPosition } from "./ChessPosition";
 import { Stars, type Notes } from "./ChessPuzzle";
 
-// /echecs/#positions: the endgames of the notes to win or hold against
+// /echecs/#positions: middlegames, and the endgames of the notes, to win or hold against
 // Stockfish, with the ones already done; "#position=<id>" plays one.
+
+const FILTERS = {
+  all: () => true,
+  middle: (p: Position) => p.group === "middle",
+  end: (p: Position) => p.group !== "middle",
+  hold: (p: Position) => p.goal === "hold",
+};
+type Filter = keyof typeof FILTERS;
 
 /** The position's board, small, from the reader's side. */
 export function MiniBoard({ p }: { p: Position }) {
@@ -24,7 +32,7 @@ export function ChessPositions({ id, notes }: { id: string | null; notes: Notes 
   const locale = useLocale();
   const tr = (k: string, v?: Record<string, string | number>) => t(k, v, locale);
   const [records, setRecords] = useState<PositionRecords>({});
-  const [goal, setGoal] = useState<PositionGoal | null>(null);
+  const [filter, setFilter] = useState<Filter>("all");
 
   useEffect(() => {
     // Client-only: the static export has no record to show.
@@ -43,9 +51,10 @@ export function ChessPositions({ id, notes }: { id: string | null; notes: Notes 
   const isWon = (x: Position) => !!records[x.id]?.wins;
   const count = (list: readonly Position[]) => tr("chessPos.ofN", { n: list.filter(isWon).length, m: list.length });
   const won = POSITIONS.filter(isWon).length;
-  const filters: [PositionGoal | null, string][] = [
-    [null, "chessPos.all"],
-    ["win", "chessPos.filterWin"],
+  const filters: [Filter, string][] = [
+    ["all", "chessPos.all"],
+    ["middle", "chessPos.filterMiddle"],
+    ["end", "chessPos.filterEnd"],
     ["hold", "chessPos.filterHold"],
   ];
 
@@ -69,14 +78,14 @@ export function ChessPositions({ id, notes }: { id: string | null; notes: Notes 
       </div>
       <div className="chess-filters" role="group" aria-label={tr("chessPos.title")}>
         {filters.map(([k, key]) => (
-          <button key={key} type="button" aria-pressed={goal === k} onClick={() => setGoal(k)}>
-            {tr(key, { n: POSITIONS.filter((x) => !k || x.goal === k).length })}
+          <button key={key} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)}>
+            {tr(key, { n: POSITIONS.filter(FILTERS[k]).length })}
           </button>
         ))}
       </div>
       <div className="chess-position-groups">
         {POSITION_GROUPS.map((group) => {
-          const list = POSITIONS.filter((x) => x.group === group && (!goal || x.goal === goal));
+          const list = POSITIONS.filter((x) => x.group === group && FILTERS[filter](x));
           if (!list.length) return null;
           return (
             <section key={group} aria-labelledby={`chess-g-${group}`}>
