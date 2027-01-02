@@ -336,6 +336,8 @@ test.describe("Garden chat, when things don't go straight", () => {
           );
     });
     await page.reload();
+    // As in home(): the event is lost before the page is hydrated.
+    await page.waitForFunction(() => window.chatListens, null, { timeout: 15000 });
     await page.evaluate(() => window.dispatchEvent(new Event("gk:pin-chat")));
     await expect(page.locator(".gc .gc-dl")).toContainText("168 Mo");
     const go = page.locator(".gc .gc-dl .gc-btn.pri");
