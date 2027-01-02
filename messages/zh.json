@@ -1861,7 +1861,8 @@
       "all": "全部",
       "unread": "未读",
       "started": "在读",
-      "read": "已读"
+      "read": "已读",
+      "changed": "已更新"
     },
     "state": {
       "started": "在读",
@@ -4466,5 +4467,15 @@
     "inviteTitle": "在终端里练习",
     "inviteText": "“{title}”：在模拟 Linux 中完成的任务。",
     "inviteGo": "打开"
+  },
+  "noteChanged": {
+    "title": "你读过之后有更新",
+    "sections": "更新内容",
+    "whole": "这篇笔记的正文有更新。",
+    "intro": "引言",
+    "changed": "已更新",
+    "new": "新增",
+    "seen": "知道了",
+    "seenDone": "已标记为看过"
   }
 }
