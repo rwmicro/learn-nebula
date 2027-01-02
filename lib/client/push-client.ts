@@ -96,13 +96,9 @@ function keyBytes(b64url: string): Uint8Array<ArrayBuffer> {
   return out;
 }
 
-/** Subscribe (asks for the notification permission) or change the hour.
- *  "denied": the reader or the browser refused notifications. */
-export async function subscribePush(
-  publicKey: string,
-  hour: number,
-  locale: string,
-): Promise<"ok" | "denied" | "error"> {
+/** Hands this browser's subscription to the server, asking for the permission
+ *  first. "denied": the reader or the browser refused notifications. */
+async function subscribeTo(path: string, publicKey: string, extra: object): Promise<"ok" | "denied" | "error"> {
   if (!pushSupported()) return "error";
   try {
     const perm = await Notification.requestPermission();
@@ -112,16 +108,11 @@ export async function subscribePush(
     const sub =
       (await reg.pushManager.getSubscription()) ??
       (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(publicKey) }));
-    const r = await fetch("/api/push/subscribe", {
+    const r = await fetch(path, {
       method: "POST",
       headers: { "content-type": "application/json" },
       credentials: "same-origin",
-      body: JSON.stringify({
-        subscription: sub.toJSON(),
-        hour,
-        tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
-        locale,
-      }),
+      body: JSON.stringify({ subscription: sub.toJSON(), ...extra }),
     });
     return r.ok ? "ok" : "error";
   } catch {
@@ -129,18 +120,43 @@ export async function subscribePush(
   }
 }
 
-export async function unsubscribePush(): Promise<boolean> {
+/** The browser gives its subscription up only when nothing else uses it. */
+async function unsubscribeFrom(path: string): Promise<boolean> {
   const sub = await currentSubscription();
   if (!sub) return true;
   try {
-    await fetch("/api/push/subscribe", {
+    const r = await fetch(path, {
       method: "DELETE",
       headers: { "content-type": "application/json" },
       credentials: "same-origin",
       body: JSON.stringify({ endpoint: sub.endpoint }),
     });
-    await sub.unsubscribe();
+    const { kept } = r.ok ? ((await r.json()) as { kept?: boolean }) : {};
+    if (!kept) await sub.unsubscribe();
     return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Subscribe to the daily reminder, or change its hour. */
+export const subscribePush = (publicKey: string, hour: number, locale: string) =>
+  subscribeTo("/api/push/subscribe", publicKey, {
+    hour,
+    tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    locale,
+  });
+export const unsubscribePush = () => unsubscribeFrom("/api/push/subscribe");
+
+/** "It is your move", for chess by correspondence (/echecs/#differe). */
+export const subscribeChess = (publicKey: string, locale: string) => subscribeTo("/api/push/chess", publicKey, { locale });
+export const unsubscribeChess = () => unsubscribeFrom("/api/push/chess");
+export async function chessPushOn(): Promise<boolean> {
+  const sub = pushSupported() && Notification.permission === "granted" ? await currentSubscription() : null;
+  if (!sub) return false;
+  try {
+    const r = await fetch(`/api/push/chess?endpoint=${encodeURIComponent(sub.endpoint)}`, { cache: "no-store", credentials: "same-origin" });
+    return r.ok && !!((await r.json()) as { on?: boolean }).on;
   } catch {
     return false;
   }

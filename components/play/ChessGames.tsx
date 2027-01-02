@@ -5,10 +5,11 @@ import { LEVELS, START_ELO, parseElo, ELO_KEY, type EloRecord } from "@/lib/ches
 import { NO_FILTER, filterGames, toRedo, weakAreas, type Area, type GameFilter, type GameRecord } from "@/lib/chess-records";
 import { positionsOf } from "@/lib/chess-review";
 import { weekOf } from "@/lib/chess-week";
+import { SITE_NAME, type Follow } from "@/lib/chess-sites";
 import { useGames } from "@/lib/client/chess-games";
+import { followGames, loadFollow } from "@/lib/client/chess-sites";
 import { analyse, useAnalysis } from "./chess-analysis";
 import { ChessIcon, type ChessIconName } from "./chess-icons";
-import { ChessImport } from "./ChessImport";
 import { Crop, EloCurve, Parts, Sheet, gameDay, gameTitle, levelName, resultWord, signed, type Tr } from "./chess-ui";
 
 // The "Mes parties" tab of /echecs/: the last game first, the rating, what
@@ -31,7 +32,7 @@ export function GameRow({ g, tr, locale }: { g: GameRecord; tr: Tr; locale: stri
         </small>
       </span>
       <small className="chess-num">{pct !== null ? tr("chess.reviewing", { p: pct }) : g.sum ? `${g.sum.acc[0]} %` : ""}</small>
-      <b className="chess-num">{g.d === null ? "" : signed(g.d)}</b>
+      {g.src ? <small>{SITE_NAME[g.src]}</small> : <b className="chess-num">{g.d === null ? "" : signed(g.d)}</b>}
     </a>
   );
 }
@@ -78,7 +79,7 @@ function LastGame({ g, tr, locale }: { g: GameRecord; tr: Tr; locale: string }) 
   );
 }
 
-function Weak({ games, tr }: { games: readonly GameRecord[]; tr: Tr }) {
+function Weak({ games, redo, tr }: { games: readonly GameRecord[]; redo: number; tr: Tr }) {
   const areas = weakAreas(games);
   if (games.filter((g) => g.sum).length < 5 || !areas.length) return null;
   const tones = ["red", "amber", "green"];
@@ -103,11 +104,17 @@ function Weak({ games, tr }: { games: readonly GameRecord[]; tr: Tr }) {
         <ChessIcon name="target" />
         {tr("chessGames.workOn")}
       </a>
+      {redo > 1 && (
+        <a className="chess-btn chess-wide" href="#erreurs">
+          <ChessIcon name="rep" />
+          {tr("chessGames.redo", { n: redo })}
+        </a>
+      )}
     </section>
   );
 }
 
-function First({ onImport, onPlay, tr }: { onImport: () => void; onPlay: () => void; tr: Tr }) {
+function First({ onPlay, tr }: { onPlay: () => void; tr: Tr }) {
   return (
     <div className="chess chess-first" data-pagefind-ignore>
       <Crop fen="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1" rows={[4, 4]} />
@@ -119,10 +126,10 @@ function First({ onImport, onPlay, tr }: { onImport: () => void; onPlay: () => v
             <ChessIcon name="play" />
             {tr("chessGames.playBot")}
           </button>
-          <button type="button" className="chess-btn" onClick={onImport}>
+          <a className="chess-btn" href="#importer">
             <ChessIcon name="dl" />
-            {tr("chessGames.import")}
-          </button>
+            {tr("chessGames.importMine")}
+          </a>
         </div>
         <ol className="chess-milestones">
           {([1, 3, 5] as const).map((n) => (
@@ -142,7 +149,7 @@ export function ChessGames({ tr, locale, onPlay }: { tr: Tr; locale: string; onP
   const [rec, setRec] = useState<EloRecord | null>(null);
   const [now, setNow] = useState(0);
   const [filter, setFilter] = useState<GameFilter>(NO_FILTER);
-  const [sheet, setSheet] = useState<"filter" | "import" | null>(null);
+  const [sheet, setSheet] = useState<"filter" | null>(null);
   const [shown, setShown] = useState(6);
 
   useEffect(() => {
@@ -154,10 +161,21 @@ export function ChessGames({ tr, locale, onPlay }: { tr: Tr; locale: string; onP
     }
     setNow(Math.round(Date.now() / 1000));
   }, [games]);
-  // Games of before this browser could read them, or left half-way.
+  // Games of before this browser could read them, or left half-way: the last
+  // five, and all those brought from another site.
   useEffect(() => {
-    for (const g of games.slice(0, 5)) if (!g.sum) analyse(g.id);
+    games.forEach((g, i) => (i < 5 || g.src) && !g.sum && analyse(g.id));
   }, [games]);
+  const [follow, setFollow] = useState<Follow | null>(null);
+  useEffect(() => {
+    // Client-only: what this device follows, and the games played since.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setFollow(loadFollow());
+    void followGames();
+  }, []);
+  const brought = games.filter((g) => g.src);
+  const read = brought.filter((g) => g.sum).length;
+  const redo = toRedo(games).length;
 
   const rated = useMemo(() => [...games].reverse().filter((g) => g.elo !== null), [games]);
   const list = useMemo(() => filterGames(games, filter), [games, filter]);
@@ -165,15 +183,9 @@ export function ChessGames({ tr, locale, onPlay }: { tr: Tr; locale: string; onP
   const counts = (["1", "0.5", "0"] as const).map((s) => games.filter((g) => String(g.score) === s).length);
   const active = (filter.score !== null ? 1 : 0) + (filter.color ? 1 : 0) + (filter.level ? 1 : 0) + (filter.redo ? 1 : 0);
 
-  const importer = sheet === "import" && <ChessImport tr={tr} locale={locale} onClose={() => setSheet(null)} />;
   if (!rec) return <div className="chess chess-games" data-pagefind-ignore />;
   if (!games.length)
-    return (
-      <>
-        <First tr={tr} onPlay={onPlay} onImport={() => setSheet("import")} />
-        {importer}
-      </>
-    );
+    return <First tr={tr} onPlay={onPlay} />;
 
   const values = rated.length > 1 ? [rated[0].elo! - (rated[0].d ?? 0), ...rated.map((g) => g.elo!)] : rec.hist;
   const month = rated.filter((g) => g.t > now - DAYS30);
@@ -184,7 +196,19 @@ export function ChessGames({ tr, locale, onPlay }: { tr: Tr; locale: string; onP
     <div className="chess chess-games" data-pagefind-ignore>
       <div className="chess-games-side">
         <LastGame g={games[0]} tr={tr} locale={locale} />
-        <Weak games={games} tr={tr} />
+        {read < brought.length && (
+          <section className="chess-reading" aria-label={tr("chessGames.readingAll")}>
+            <p className="chess-row">
+              <b>{tr("chessGames.readingAll")}</b>
+              <small className="chess-num">{tr("chessPos.ofN", { n: read, m: brought.length })}</small>
+            </p>
+            <span className="chess-bar" aria-hidden="true">
+              <i style={{ width: `${(100 * read) / brought.length}%` }} />
+            </span>
+            <p className="chess-quiet">{tr("chessGames.readingSub")}</p>
+          </section>
+        )}
+        <Weak games={games} redo={redo} tr={tr} />
         {week && (
           <a className="chess-toweek" href="#semaine">
             <b className="chess-xl">{week.list.length}</b>
@@ -239,10 +263,10 @@ export function ChessGames({ tr, locale, onPlay }: { tr: Tr; locale: string; onP
             </button>
           )}
           <div className="chess-row chess-games-foot">
-            <button type="button" className="chess-link" onClick={() => setSheet("import")}>
+            <a className="chess-link" href="#importer">
               <ChessIcon name="dl" />
-              {tr("chessGames.import")}
-            </button>
+              {follow ? `${SITE_NAME[follow.site]}, ${follow.name}` : tr("chessGames.importMine")}
+            </a>
             <a className="chess-link" href="#coach">
               <ChessIcon name="cog" />
               {tr("chessCoach.settings")}
@@ -262,7 +286,6 @@ export function ChessGames({ tr, locale, onPlay }: { tr: Tr; locale: string; onP
           onClose={() => setSheet(null)}
         />
       )}
-      {importer}
     </div>
   );
 }
