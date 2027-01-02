@@ -39,6 +39,10 @@ describe("buildCSP", () => {
     expect(csp).toContain("https://cloudflareinsights.com");
   });
 
+  it("lets the hands-free review play the sound it makes", () => {
+    expect(buildCSP()).toContain("media-src 'self' blob:");
+  });
+
   it("allows the site's own WebSocket origin", () => {
     expect(buildCSP()).toContain(`connect-src 'self' ${SITE_URL.replace(/^http/, "ws")} `);
   });
