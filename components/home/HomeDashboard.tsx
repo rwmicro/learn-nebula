@@ -6,7 +6,7 @@ import { useLocale } from "@/lib/client/use-locale";
 import { useHomeDataState, useReadingStore } from "@/components/home/HomeContent";
 import { useReviewDue } from "@/components/account/AccountChip";
 import { FamilyIcon, glyphStroke as s } from "@/components/ui/FamilyIcon";
-import { calendarDays, currentRun, loadActivity, localDay } from "@/lib/personal";
+import { ACTIVITY_KEY, calendarDays, currentRun, loadActivity, localDay } from "@/lib/personal";
 import { loadStore, type ReadingStore } from "@/lib/reading-progress";
 import type { HomeData } from "@/lib/node/home-data";
 import type { PathFamily } from "@/lib/path-family";
@@ -16,8 +16,11 @@ import { dayKey, daysBetween } from "@/lib/srs";
 import { HomeChess, type HomeChessData } from "@/components/home/HomeChess";
 import { HomeTalk, type HomeTalkLang } from "@/components/home/HomeTalk";
 import { HomeWord, type HomeWordLang } from "@/components/home/HomeWord";
-import { srcSet, ERAGNY_SIZES } from "@/lib/responsive-image";
+import { srcSet } from "@/lib/responsive-image";
 import { RESUME_KEY, type ResumeSnap } from "@/lib/home-resume";
+import { homeSlots, KEPT_KEY, keptRest, type HomeKept } from "@/lib/home-kept";
+import { STORAGE_KEY as READING_KEY } from "@/lib/reading-progress";
+import { HomePainting } from "@/components/home/HomePainting";
 
 // The home as an app dashboard, on phones only (app.css hides it from 640px,
 // and hides there the masthead it replaces). From the top: the date and a
@@ -252,15 +255,56 @@ export function usePersonal(store: ReadingStore): Personal | null {
 
 /** Whether the home knows what to show: this browser's progress is read and,
  *  unless it is empty, /home-data.json has landed (or failed), since the path
- *  in progress is found in it. Given up waiting after two seconds. */
-export function useHomeSettled(me: Pick<Personal, "fresh"> | null, dataDone: boolean): boolean {
+ *  in progress is found in it. Given up waiting after `patience` ms. */
+export function useHomeSettled(me: Pick<Personal, "fresh"> | null, dataDone: boolean, patience = 2000): boolean {
   const [late, setLate] = useState(false);
   useEffect(() => {
-    const id = setTimeout(() => setLate(true), 2000);
+    const id = setTimeout(() => setLate(true), patience);
     return () => clearTimeout(id);
-  }, []);
+  }, [patience]);
   return late || (!!me && (me.fresh || dataDone));
 }
+
+// The slots filled before hydration (lib/home-kept.ts). The first script
+// computes all three, in the reader's language (the message bundles load
+// blocking in <head>), and fills its own; the others take theirs. In the
+// browser React only needs to leave them as they are.
+const SLOT = "document.currentScript.parentNode.innerHTML=";
+const slotHtml = (js: string) => ({ __html: typeof window === "undefined" ? `<script>try{${js.replace(/<\/(?=script)/gi, "<\\/")}}catch(e){}</script>` : "" });
+const HELLO_SLOT = slotHtml(
+  `var L=localStorage,I=window.__i18n,l=L.getItem("locale");if(!l||!I.assets[l])l=I.detected||I.defaultLocale;` +
+    `var S=window.__gkHome=(${homeSlots.toString()})({reading:L.getItem(${JSON.stringify(READING_KEY)}),activity:L.getItem(${JSON.stringify(ACTIVITY_KEY)}),kept:L.getItem(${JSON.stringify(KEPT_KEY)})},I.bundles[l],l,new Date()),H=document.documentElement;` +
+    `if(S.kept)H.setAttribute("data-kept",S.kept);if(S.hello){H.setAttribute("data-hello","");${SLOT}S.hello}`,
+);
+const QUIET_SLOT = slotHtml(`${SLOT}window.__gkHome.quiet`);
+const REST_SLOT = slotHtml(`var h=window.__gkHome.rest;if(h)${SLOT}h`);
+
+/** The silhouettes of the first launch without anything kept: two paths under
+ *  way, then the row of paths to discover. */
+const RestSilhouette = () => (
+  <div className="dash-sil" aria-hidden="true">
+    <i className="sk sk-h" />
+    <ul className="dash-mine">
+      {[0, 1].map((i) => (
+        <li key={i}>
+          <span className="dash-sil-row">
+            <i className="sk" />
+            <span>
+              <i className="sk" />
+              <i className="sk" />
+            </span>
+          </span>
+        </li>
+      ))}
+    </ul>
+    <i className="sk sk-h" />
+    <div className="dash-sil-disc">
+      {[0, 1, 2].map((i) => (
+        <i key={i} className="sk" />
+      ))}
+    </div>
+  </div>
+);
 
 export function HomeDashboard({
   dataVersion,
@@ -289,7 +333,9 @@ export function HomeDashboard({
   const store = useReadingStore();
   const due = useReviewDue();
   const me = usePersonal(store);
-  const settled = useHomeSettled(me, dataDone);
+  // A regular already has last time's home on screen (lib/home-kept.ts):
+  // better that than the welcome card for the moment the data takes.
+  const settled = useHomeSettled(me, dataDone, me?.regular ? 8000 : 2000);
   const ret = useRetention();
 
   const resume = useMemo(() => resumePath(data, store), [data, store]);
@@ -360,6 +406,7 @@ export function HomeDashboard({
   // Keep what the card says, for the next launch's first paint
   // (lib/home-resume.ts); forget it once the home knows there is none.
   const cardRef = useRef<HTMLElement>(null);
+  const rootRef = useRef<HTMLElement>(null);
   const keep = resumeCard
     ? {
         slug: resumeCard.slug,
@@ -392,6 +439,38 @@ export function HomeDashboard({
       /* storage blocked or full: the next launch shows the grey card */
     }
   }, [dataDone, me, keepKey, store, locale]);
+  // And keep the blocks under it, as drawn, for the same first paint
+  // (lib/home-kept.ts). After a pause: the cards due and the levels to
+  // refresh are read a moment after the rest.
+  const hasCard = !!resumeCard;
+  useEffect(() => {
+    if (!settled || !dataDone || !me) return;
+    const id = setTimeout(() => {
+      try {
+        const root = rootRef.current;
+        if (!root || !me.regular) return;
+        const since = localDay(new Date(me.now.getTime() - 14 * 86_400_000));
+        const blocks = [...root.children].filter((el) => el.classList.contains("dash-held"));
+        const kept: HomeKept = {
+          v: 1,
+          lang: locale,
+          card: hasCard,
+          days: Object.keys(me.days).filter((d) => d >= since && (me.days[d].r > 0 || me.days[d].c > 0)),
+          due: root.querySelector(".dash-quiet-due")?.outerHTML ?? "",
+          rest: keptRest(
+            blocks.map((el) => ({
+              outerHTML: el.outerHTML,
+              items: el.classList.contains("dash-disc") ? [...el.children].map((li) => li.outerHTML) : undefined,
+            })),
+          ),
+        };
+        localStorage.setItem(KEPT_KEY, JSON.stringify(kept));
+      } catch {
+        /* storage blocked or full: the next launch shows the silhouettes */
+      }
+    }, 600);
+    return () => clearTimeout(id);
+  }, [settled, dataDone, me, hasCard, data, store, ret, due, locale]);
   const dayOn = (d: string) => !!me?.days[d] && (me.days[d].r > 0 || me.days[d].c > 0);
   const weekCount = week.filter(dayOn).length;
   const cap = (x: string) => x.charAt(0).toLocaleUpperCase(LOCALE_TAG[locale] ?? "fr-FR") + x.slice(1);
@@ -416,8 +495,9 @@ export function HomeDashboard({
   );
 
   return (
-    <section className="dash" data-pagefind-ignore data-settled={settled ? "" : undefined}>
+    <section ref={rootRef} className="dash" data-pagefind-ignore data-settled={settled ? "" : undefined}>
       <header className="dash-top">
+        {!me && <div className="dash-hello-slot" aria-hidden="true" suppressHydrationWarning dangerouslySetInnerHTML={HELLO_SLOT} />}
         <p className="dash-date">{date || " "}</p>
         <h1 className="dash-hello" data-ready={me ? "" : undefined}>
           {tr(greeting)} <em>{tr(`${greeting}Em`)}</em>
@@ -428,15 +508,14 @@ export function HomeDashboard({
           band and an empty card where the next step will be (phone/home.css
           shows it only for them, and hides the welcome meanwhile, and the
           .dash-held blocks that change once the path in progress is known). */}
+      {(!settled || resumeCard) && (
+        <div className={resumeCard ? "dash-band" : "dash-band dash-band--wait"}>
+          <HomePainting />
+          <small>{tr("dash.credit")}</small>
+        </div>
+      )}
       {!settled && (
         <div className="dash-wait" aria-hidden="true">
-          <div className="dash-band">
-            <picture>
-              <source type="image/avif" srcSet={srcSet("/images/eragny", "avif")} sizes={ERAGNY_SIZES} />
-              <img src="/images/eragny.webp" srcSet={srcSet("/images/eragny", "webp")} sizes={ERAGNY_SIZES} alt="" width="1200" height="950" decoding="async" />
-            </picture>
-            <small>{tr("dash.credit")}</small>
-          </div>
           {/* Filled from the card kept last time when <html> has
               data-resume (lib/home-resume.ts, phone/home.css), else grey. */}
           <div className="dash-next" data-family="">
@@ -460,22 +539,15 @@ export function HomeDashboard({
               <span className="dash-wait-cta" />
             </span>
           </div>
-          <div className="dash-quiet" />
+          <div className="dash-quiet" suppressHydrationWarning dangerouslySetInnerHTML={QUIET_SLOT} />
         </div>
       )}
 
       {/* A regular: the garden's painting stays on top whatever the path
           (its discipline's picture is the card's thumbnail), then the next
           step in a plain card, and the week in one quiet line. */}
-      {resumeCard ? (
+      {settled && resumeCard ? (
         <>
-          <div className="dash-band">
-            <picture>
-              <source type="image/avif" srcSet={srcSet("/images/eragny", "avif")} sizes={ERAGNY_SIZES} />
-              <img src="/images/eragny.webp" srcSet={srcSet("/images/eragny", "webp")} sizes={ERAGNY_SIZES} alt="" width="1200" height="950" decoding="async" />
-            </picture>
-            <small>{tr("dash.credit")}</small>
-          </div>
           <section ref={cardRef} className="dash-next" data-family={resumeCard.path.family ?? undefined} aria-label={tr("dash.today")}>
             <a className="dash-next-top" href={`/posts/${resumeCard.slug}/#reprendre`} tabIndex={-1}>
               <picture className="dash-next-art">
@@ -519,10 +591,7 @@ export function HomeDashboard({
       {!resumeCard && (
         <section className="dash-today dash-welcome" aria-label={tr("dash.today")}>
           <div className="dash-art">
-            <picture>
-              <source type="image/avif" srcSet={srcSet("/images/eragny", "avif")} sizes={ERAGNY_SIZES} />
-              <img src="/images/eragny.webp" srcSet={srcSet("/images/eragny", "webp")} sizes={ERAGNY_SIZES} alt="" width="1200" height="950" decoding="async" />
-            </picture>
+            <HomePainting />
             <span className="dash-cap">
               <b>{tr("dash.quote")}</b>
               <small>{tr("dash.credit")}</small>
@@ -636,8 +705,17 @@ export function HomeDashboard({
         </a>
       )}
 
+      {/* Until then, for a returning reader, the blocks below as they were
+          last time (lib/home-kept.ts), or their silhouettes. */}
+      {!settled && (
+        <div className="dash-kept">
+          <div className="dash-kept-in" suppressHydrationWarning dangerouslySetInnerHTML={REST_SLOT} />
+          <RestSilhouette />
+        </div>
+      )}
+
       {refresh.length > 0 && (
-        <section className="dash-fade" aria-labelledby="dash-fade-h">
+        <section className="dash-fade dash-held" aria-labelledby="dash-fade-h">
           <p className="dash-fade-k">
             <svg viewBox="0 0 24 24" aria-hidden="true" {...s}>
               <path d="M20 12a8 8 0 1 1-2.3-5.6" />
@@ -739,6 +817,20 @@ export function HomeDashboard({
 
       <HomeWord langs={words} />
 
+      {!me && dayNotes.length > 0 && (
+        <div className="dash-sil-day" aria-hidden="true">
+          <div className="dash-row-h">
+            <h2 className="dash-h">{tr("dash.dayNote")}</h2>
+          </div>
+          <div className="dash-day">
+            <span className="dash-sil-note">
+              {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+                <i key={i} className="sk" />
+              ))}
+            </span>
+          </div>
+        </div>
+      )}
       {dayNote && (
         <>
           <div className="dash-row-h">

@@ -9,6 +9,8 @@ export interface AnkiDeck {
    *  the deck in the notes tree, where the cards live. */
   folder: string;
   count: number;
+  /** A big deck is also served in parts (lib/deck-parts.ts), under this hash. */
+  parts?: string;
 }
 
 const MANIFEST = path.join(process.cwd(), "content", "anki", "manifest.json");

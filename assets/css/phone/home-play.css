@@ -233,6 +233,38 @@
   font: italic 0.9375rem/1.4 var(--font-text);
   opacity: 0.88;
 }
+/* Its place, until the day and the language are read. */
+.dash-word-wait {
+  position: relative;
+  box-sizing: border-box;
+  height: 15.75rem;
+  margin: 0 1rem;
+  padding: 1.25rem;
+  border-radius: var(--radius-xl);
+  background: #ebe9e3;
+}
+:root[data-theme="dark"] .dash-word-wait {
+  background: #24221f;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .dash-word-wait {
+    background: #24221f;
+  }
+}
+.dash-word-wait .grow-loader-art {
+  position: absolute;
+  right: 1.25rem;
+  bottom: 1rem;
+  width: 5.75rem;
+}
+.dash-word-wait .sk {
+  width: 45%;
+}
+.dash-word-wait .sk + .sk {
+  width: 60%;
+  height: 2.5rem;
+  margin-top: 1.5rem;
+}
 .dash-word-credit {
   max-width: 100%;
   margin-top: 0.875rem;

@@ -439,10 +439,31 @@ image tag in `ci.yml` together with `@playwright/test`.
   `/parcours/` is marked too: its desktop shelf waits for `.pcd[data-settled]`
   (`ParcoursDeskHero`), its phone list holds the place of "Reprendre"
   (`.parcours-resume-wait`, sized by `gkPathsGoing`).
+  The greeting, the date, the week and the blocks under the card (paths under
+  way, to discover, to refresh) are drawn before hydration too, by **slots**
+  (`lib/home-kept.ts`): an element whose server HTML is an inline script that
+  fills its own parent, and which React adopts without looking inside. The
+  blocks are kept as the HTML React drew (`gkHomeKept`, bump `v` when their
+  markup or classes change). `homeSlots`, `resumeVars`, `reviewCard` are
+  inlined from their source: no import, no helper outside their body.
+  The painting (`HomePainting.tsx`) starts as a 16-px blurred copy in
+  `phone/home.css` and comes into focus once loaded.
   Each layout (phone dashboard, desktop almanac, tablet tree) is hydrated only
   at the widths that show it (`components/home/ByWidth.tsx`: elsewhere an empty
   `<section dangerouslySetInnerHTML>` adopts the server HTML untouched). Not a
   Suspense + lazy: Fizz outlines a boundary that large to the end of the HTML.
+- **Waits** are silhouettes of what comes, at its size: `.sk` shapes
+  (`assets/css/site/skeleton.css`, light and dark) and the `Sprout`
+  (`components/ui/GrowLoader.tsx`). Réviser's card (`data-rv`, `reviewCard` in
+  `lib/returning.ts`) and the account (`data-account`) are told which one
+  before the first paint; the graph has `GraphSketch.tsx`, a deck `DeckWait`.
+  `tests/loading.spec.js` checks them with every script chunk refused.
+- **Big Anki decks in parts** (`scripts/deck-parts.mjs`, `lib/deck-parts.ts`):
+  a deck over 400 000 characters is also written as an index (ids, no text)
+  and parts of 200 cards, `/anki/<slug>.<hash>.{index,0,1…}.json`, the hash
+  being `parts` in the manifest. `openDeck()` fetches the index, then the parts
+  of today's cards, then the whole file behind (cards without their text yet
+  are `todo`). Any failure falls back to the whole `/anki/<slug>.json`.
 - **`/api/search`**: embedding-only nearest notes for the palette's "Proches
   par le sens" group (`server/routes/search.ts`, needs RAG).
 - **Parler** (`/parler/`, `components/play/LanguagePartner.tsx`, CSS

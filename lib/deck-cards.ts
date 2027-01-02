@@ -22,6 +22,11 @@ export interface DeckCard {
   sb?: number;
   /** Indices into DeckData.tags. */
   tg?: number[];
+  /** Whether the back holds an answer apart from the question (answerPart),
+   *  told by the index of a deck loaded in parts (lib/deck-parts.ts). */
+  ans?: boolean;
+  /** Its text has not been fetched yet. */
+  todo?: true;
 }
 
 export interface DeckData {
@@ -31,6 +36,9 @@ export interface DeckData {
   subs?: string[];
   tags?: string[];
   cards: DeckCard[];
+  /** canReverse and "has audio", told by the index of a deck in parts. */
+  rev?: boolean;
+  audio?: boolean;
 }
 
 /** One card in play: which deck card, which way round, under which id. */
@@ -58,9 +66,14 @@ export const legacyId = (c: DeckCard) => c.h ?? cardId(c.front, c.back);
 
 /** Can this deck be studied the other way round (answers as questions)? */
 export function canReverse(deck: DeckData): boolean {
+  if (deck.rev !== undefined) return deck.rev;
   const sample = deck.cards.slice(0, 50);
   return sample.length > 0 && sample.filter((c) => answerPart(c.back)).length >= sample.length * 0.8;
 }
+
+/** Do its cards carry clips to play? */
+export const hasAudio = (deck: DeckData): boolean =>
+  deck.audio ?? deck.cards.slice(0, 200).some((c) => /pron-btn/.test(c.front + c.back));
 
 /** Plain text of some card HTML (for typed answers and the leech list). */
 export function htmlText(html: string): string {
@@ -98,7 +111,7 @@ export function studyCards(deck: DeckData, cfg: Pick<DeckSettings, "sub" | "tag"
     if (sub >= 0 && c.sb !== sub) return;
     if (tag >= 0 && !c.tg?.includes(tag)) return;
     const id = stableId(c);
-    const reversible = !!answerPart(c.back);
+    const reversible = c.ans ?? !!answerPart(c.back);
     if (dir !== "rev" || !reversible) out.push({ key: id, idx, rev: false });
     if (dir !== "fwd" && reversible) out.push({ key: `${id}~r`, idx, rev: true });
   });
