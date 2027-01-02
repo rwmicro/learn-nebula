@@ -26,8 +26,9 @@ test.describe("Échecs: my games", () => {
     test.setTimeout(90_000);
     await page.goto("/echecs/#parties");
     await expect(page.getByRole("heading", { name: "Ta première partie t’attend" })).toBeVisible();
-    await page.getByRole("button", { name: "Importer une partie" }).click();
-    const sheet = page.getByRole("dialog");
+    await page.getByRole("link", { name: "Importer mes parties" }).click();
+    await page.getByRole("button", { name: "PGN", exact: true }).click();
+    const sheet = page.locator(".chess-import");
     await sheet.getByRole("textbox", { name: "PGN" }).fill("bonjour");
     await expect(sheet.getByRole("status")).toContainText("n’est pas un PGN lisible");
     await sheet.getByRole("textbox", { name: "PGN" }).fill(PGN);
@@ -52,6 +53,43 @@ test.describe("Échecs: my games", () => {
     await expect(page.locator(".chess-problem h2")).toContainText("erreur corrigée");
     await page.reload();
     await expect(page.locator(".chess-problem h2")).not.toContainText("4.Dg5");
+  });
+
+  test("the games of a Lichess name are picked, and never added twice", async ({ page }) => {
+    const game = (id, days, speed, moves) =>
+      JSON.stringify({
+        id,
+        variant: "standard",
+        speed,
+        status: "mate",
+        lastMoveAt: Date.now() - days * 86_400_000,
+        players: { white: { user: { name: "Alix" } }, black: { user: { name: "Noa" } } },
+        winner: "black",
+        moves,
+      });
+    const body = [game("aaaaaaa1", 2, "rapid", "f3 e5 g4 Qh4#"), game("aaaaaaA1", 3, "blitz", "f4 e5 g4 Qh4#"), game("aaaaaaa3", 200, "rapid", "f3 e6 g4 Qh4#")].join("\n");
+    const asked = [];
+    await page.route("https://lichess.org/**", (r) => {
+      asked.push(r.request().url());
+      return r.fulfill({ body, contentType: "application/x-ndjson", headers: { "access-control-allow-origin": "*" } });
+    });
+    await page.goto("/echecs/#importer");
+    await page.getByRole("textbox", { name: "Ton pseudo Lichess" }).fill("alix");
+    await page.getByRole("button", { name: "Chercher mes parties" }).click();
+    // Three months, rapid: one game. Everything: two.
+    await expect(page.locator(".chess-tally")).toContainText("1");
+    await page.getByRole("button", { name: "Tout", exact: true }).click();
+    await page.getByRole("button", { name: "Ajouter 2 parties" }).click();
+    await expect(page.locator(".chess-game-row")).toHaveCount(2);
+    expect(asked[0]).toContain("/api/games/user/alix");
+
+    await page.goto("/echecs/#importer");
+    await page.getByRole("button", { name: "Chercher mes parties" }).click();
+    await page.getByRole("button", { name: "Tout", exact: true }).click();
+    // Only the blitz game is left to offer.
+    await expect(page.getByRole("button", { name: /^Blitz/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Rapide/ })).toHaveCount(0);
+    await expect(page.locator(".chess-tally")).toContainText("1");
   });
 
   test("a game goes move by move, takes a remark, and can be deleted", async ({ page }) => {
@@ -193,4 +231,51 @@ test("Échecs: two browsers play each other, and one comes back from a reload", 
   await expect(guest.locator(".chess-friend-me")).toContainText("À toi");
   await a.close();
   await b.close();
+});
+
+// The server referees these games (server/chess-store.test.ts); here it is a
+// stand-in that answers with what the page sent.
+test("Échecs: by correspondence, a move is tried before it is sent", async ({ page }) => {
+  const id = "abcdefghijklmnopqrstuvwx";
+  const game = { id, state: "on", me: "w", them: "Noa", days: 3, sans: ["e4", "e6"], left: 50_400_000, at: Date.now() - 7_200_000, offer: null, over: null, talk: [] };
+  const sent = [];
+  await page.addInitScript(() => localStorage.setItem("gkAccount", JSON.stringify({ in: true })));
+  await page.route("**/api/**", async (r) => {
+    const path = new URL(r.request().url()).pathname;
+    if (path === "/api/auth/config") return r.fulfill({ json: { enabled: true } });
+    if (path === "/api/chess") return r.fulfill({ json: r.request().method() === "POST" ? { id } : { games: [game] } });
+    if (path !== `/api/chess/${id}`) return r.fulfill({ status: 404, json: {} });
+    if (r.request().method() === "POST") {
+      const act = r.request().postDataJSON();
+      sent.push(act);
+      if (act.act === "play") game.sans = [...game.sans, act.san];
+      if (act.act === "concede") Object.assign(game, { state: "over", over: { how: "resigned", white: 0 } });
+    }
+    return r.fulfill({ json: { game } });
+  });
+
+  await page.goto("/echecs/#ami");
+  await page.getByRole("button", { name: /En différé/ }).click();
+  await expect(page.getByRole("button", { name: "Créer le lien" })).toBeDisabled();
+  await page.getByLabel("Ton prénom").fill("Alix");
+  await expect(page.getByRole("button", { name: "Créer le lien" })).toBeEnabled();
+
+  await page.goto("/echecs/#differe");
+  await expect(page.locator(".chess-mail-left")).toContainText("14 h");
+  await page.getByRole("link", { name: "Jouer mon coup" }).click();
+  await play(page, "d2d3");
+  await expect(page.getByText("Rien n’est parti.")).toBeVisible();
+  await page.getByRole("button", { name: "Reprendre" }).click();
+  expect(sent).toEqual([]);
+  await play(page, "d2d4");
+  await page.getByRole("button", { name: "Envoyer ce coup" }).click();
+  await expect(page.getByRole("heading", { name: "On attend Noa" })).toBeVisible();
+  expect(sent).toEqual([{ act: "play", n: 2, san: "d4" }]);
+
+  // Resigned: the game joins the others.
+  await page.getByRole("button", { name: "Abandonner" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Abandonner" }).click();
+  await expect(page.getByRole("heading", { name: "Défaite" })).toBeVisible();
+  await page.goto("/echecs/#parties");
+  await expect(page.locator(".chess-game-row")).toHaveCount(1);
 });

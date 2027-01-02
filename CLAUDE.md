@@ -508,6 +508,19 @@ image tag in `ci.yml` together with `@playwright/test`.
   Where the browser can't listen (Firefox) the conversation offers it in the
   microphone's place; the ring follows the voice (`--lvl`) because no word
   shows before the button is released. Unticking keeps the files.
+- **Écrire** (`/ecrire/`, `components/play/HanziPractice.tsx` + `HanziPad.tsx`,
+  CSS `assets/css/ecrire.css`): the Chinese characters of the Mandarin,
+  Teochew and Hakka notes, written by hand. hanzi-writer draws and accepts
+  the strokes; `lib/hanzi.ts` (pure, tested) says what a refused one was
+  (drawn too early, backwards, too short) and reads each character's word,
+  reading, meaning and clip out of the notes' tables (`wordsOf`, `bestWords`;
+  pinyin is ignored in Teochew and Hakka notes, it is Mandarin's).
+  `lib/node/hanzi.ts` builds `/hanzi-index.json`; `scripts/build-hanzi.ts`
+  copies the strokes used to `public/hanzi/<code point>.json`, unmodified and
+  with their licence (Arphic PL: keep both), and logs the characters that have
+  none. A new character is traced, then written from memory; states are an
+  `lib/srs.ts` Progress under `gkHanzi`, synced. Ways in: a card under those
+  notes (`lib/hanzi-invite.ts`, `#note=<slug>`) and /parler/ in Mandarin.
 - **Échecs** (`/echecs/`, `components/play/ChessHub.tsx`: "Jouer" =
   `ChessPlay`, "S'entraîner" = `ChessTraining` → `ChessRun` in
   `ChessPuzzle.tsx`; `#entrainer=<motif>` opens a run). Problems are a sample
@@ -521,18 +534,39 @@ image tag in `ci.yml` together with `@playwright/test`.
   (`ChessTask`, `lib/note-quiz.ts`) is played on the board in a review
   (`components/review/ChessCard.tsx`, loaded only for those cards), which
   suggests the grade and never gives it. **Positions to play out**
-  (`#positions`, `#position=<id>`; data and rules in `lib/chess-positions.ts`,
+  (`#positions`, `#position=<id>`; endgames, and middlegames won by keeping the
+  advantage `moves` moves; data and rules in `lib/chess-positions.ts`,
   no chess.js: the notes' `echiquier` widget imports it for its "Jouer cette
   position" link, or `#depuis=<fen>|<moves>` for a game from any other board):
   `use-position.ts` judges each move by one Stockfish search (goal gone = the
   score crosses `CLEAR`, confirmed by a longer search); `book` holds the
   right moves a short search misses. A missed problem and "En faire une
   carte" after a game write them (`lib/client/chess-cards.ts`).
+- **Échecs, the clock** (`#pendule`, `ChessClock.tsx`): a timed game against
+  Stockfish, off by default. Rules in `lib/chess-clock.ts` (tested), shared
+  with the game with a friend; Stockfish spends its own time (`botDelay`), the
+  clock stops when the page is left, and a timed game has no take-back.
+  Sounds are drawn by Web Audio (`lib/client/chess-sound.ts`, no file).
+- **Échecs, import** (`#importer`, `ChessImport.tsx`): the public games of a
+  Lichess or Chess.com name, asked by the browser itself (`connect-src` in
+  `lib/site.ts`), or a PGN. `lib/chess-sites.ts` reads their answers (tested):
+  300 games read, 100 added at once, ids made from the site's so none comes
+  twice. `gkChessSite` (this device) remembers the name, and adds the next ones
+  on each visit to "Mes parties" when asked to.
+- **Échecs, by correspondence** (`#ami=differe`, `#differe`, `#differe=<id>`,
+  `ChessMail.tsx`): one move per 1, 3 or 7 days. Unlike the live game the server
+  keeps it and referees it, so both need an account: `server/routes/chess.ts`,
+  `server/chess-store.ts` (table `chess_mail`, time settled when somebody
+  looks), the shared rules in `lib/chess-mail.ts`. A move is tried on the board
+  and leaves with "Envoyer ce coup". "Me prévenir quand c'est à moi" is its own
+  table (`push_chess`, `server/chess-push.ts`), apart from the daily reminder:
+  a browser has one endpoint for both, so it unsubscribes only when neither
+  wants it (`kept`). Hidden when the server has no accounts.
 - **Échecs, after the game** (CSS `assets/css/echecs-games.css`; every screen
   is a hash of `/echecs/`, routed by `ChessHub`): "Mes parties" (`#parties`,
   `#partie=<id>[.<ply>]`, `#pourquoi=<id>.<ply>`, `#semaine`, `#erreurs`,
   `#plan=<area>`, `#coach`), openings (`#ouvertures`, `#ouverture=<id>`,
-  `#apprendre=<line>`) and a game with a friend (`#ami`, `#ami=<code>`).
+  `#apprendre=<line>`) and a game with a friend (`#ami`, `#ami=<code>`, live).
   Stores: `gkChessGames` and `gkChessLines` (synced, merged in
   `chess-records.ts`, read with `lib/client/chess-games.ts`); `gkChessPlan`
   (today's session) and `gkChessFriend` (the game going on) stay on this device. Pure and tested:

@@ -45,6 +45,7 @@ import {
   type PositionRecords,
   type Train,
 } from "./chess-records";
+import { HANZI_KEY } from "./hanzi-key";
 import { LOG_KEY, mergeLogs, parseLog, type ReviewLog } from "./srs-log";
 
 export const FORMAT = "jardin-progression";
@@ -65,7 +66,8 @@ export type KindId =
   | "chessTrain"
   | "chessPos"
   | "chessGames"
-  | "chessLines";
+  | "chessLines"
+  | "hanzi";
 
 export interface KeySpec {
   kind: KindId;
@@ -108,6 +110,8 @@ export const PROGRESS_KEYS: KeySpec[] = [
   { kind: "chessPos", key: POSITIONS_KEY },
   { kind: "chessGames", key: GAMES_KEY },
   { kind: "chessLines", key: LINES_KEY },
+  // Characters written by hand on /ecrire/, with their SRS state (lib/hanzi.ts).
+  { kind: "hanzi", key: HANZI_KEY },
 ];
 
 export function specFor(key: string): KeySpec | null {
@@ -180,6 +184,7 @@ function sanitize(kind: KindId, value: unknown): unknown {
       const a = parseActivity(value);
       return Object.keys(a).length ? a : null;
     }
+    case "hanzi":
     case "decks": {
       if ((value as { v?: unknown }).v !== 1) return null;
       const p = parseProgress(json);
@@ -502,6 +507,7 @@ export function mergeValue(
         local as Record<string, ReadingEntry>,
         incoming as Record<string, ReadingEntry>,
       );
+    case "hanzi":
     case "decks":
       return mergeProgress(local as Progress, incoming as Progress);
     case "questions":
@@ -576,7 +582,7 @@ function unitsOf(key: string, v: unknown): Record<string, string> {
     for (const [slug, n] of Object.entries(v as Highlights))
       for (const [id, h] of Object.entries(n.items))
         out[`${slug}#${id}`] = JSON.stringify(h);
-  } else if (kind === "decks") {
+  } else if (kind === "decks" || kind === "hanzi") {
     for (const [id, c] of Object.entries((v as Progress).cards))
       out[id] = JSON.stringify(c);
   } else if (kind === "questions") {
@@ -641,6 +647,7 @@ export function planImport(
     chessPos: zero(),
     chessGames: zero(),
     chessLines: zero(),
+    hanzi: zero(),
   };
   const write: Record<string, unknown> = {};
   const remove: string[] = [];

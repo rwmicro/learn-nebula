@@ -1,4 +1,7 @@
 import { partnerInviteHtml, partnerLangOfPath } from "@/lib/partner-invite";
+import { hanziInviteHtml } from "@/lib/hanzi-invite";
+import { hanziLangOfPath } from "@/lib/hanzi";
+import { hanziCount } from "@/lib/node/hanzi";
 import type { Doc, SiblingRef } from "@/lib/node/content";
 import { CUL_DE_LAMPE } from "@/lib/deco-art";
 import {
@@ -261,7 +264,10 @@ export async function SinglePage({
   const offered = new Set([nextUp.next?.slug, nextUp.prev?.slug].filter(Boolean));
   const further = note ? furtherHtml(dependents.filter((d) => !offered.has(d.slug))) : "";
   const partnerLang = note ? partnerLangOfPath(doc.rawPath) : null;
-  const partnerInvite = partnerLang ? partnerInviteHtml(partnerLang) : "";
+  const hanziLang = note ? hanziLangOfPath(doc.rawPath) : null;
+  const partnerInvite =
+    (partnerLang ? partnerInviteHtml(partnerLang) : "") +
+    (hanziLang ? hanziInviteHtml(doc.slug, hanziCount(doc.slug, hanziLang)) : "");
 
   const lessonSteps = (html.match(/class="callout callout-(?:quiz|predict|ex)\b/g) ?? []).length;
 

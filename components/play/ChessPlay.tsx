@@ -17,6 +17,7 @@ import {
   GAME_KEY,
   LEVELS,
   PREFS_KEY,
+  canWinOnTime,
   captured,
   evalLabel,
   evalShare,
@@ -44,8 +45,14 @@ import {
 } from "@/lib/chess-play";
 import { SCENES } from "@/lib/deco-art";
 import { parseFrom } from "@/lib/chess-positions";
+import { MailWaiting } from "./ChessMail";
 import { ChessBoard, PieceIcon } from "./ChessBoard";
 import { Engine, FULL_STRENGTH } from "./chess-engine";
+import { ClockFace, MyClock, TimeSetup } from "./ChessClock";
+import { Sheet } from "./chess-ui";
+import { botDelay, clockLeft, newClock, pressClock, startClock, stopClock, type Clock } from "@/lib/chess-clock";
+import { canVibrate, playChess, tellMove } from "@/lib/client/chess-sound";
+import { keepAwake } from "@/lib/client/wake-lock";
 
 // /echecs/: a game against Stockfish (components/play/chess-engine.ts, in the
 // browser). Three moments:
@@ -54,7 +61,9 @@ import { Engine, FULL_STRENGTH } from "./chess-engine";
 // - the table: the board between the two players (pieces taken, whose move),
 //   the evaluation bar, the moves (browsable), the opening's name, a coach
 //   whose hints go from an idea to the square to the move, take-back, flip,
-//   PGN. A hint, a take-back or a replay makes the game unrated;
+//   PGN. A hint, a take-back or a replay makes the game unrated. With a
+//   clock (ChessClock.tsx, picked on "#pendule") there is no take-back, and
+//   Stockfish takes its time (lib/chess-clock.ts botDelay);
 // - the end: the result, and the game kept in "Mes parties"
 //   (ChessGames.tsx) while Stockfish reads it (chess-analysis.ts).
 
@@ -74,6 +83,8 @@ interface Hint {
   to: string;
   mateIn: number;
   topic: ChessTopic;
+  /** Put away; asking again on the same board shows it back. */
+  hidden?: boolean;
 }
 
 type Notes = Partial<Record<ChessTopic, { href: string; title: string }>>;
@@ -237,6 +248,17 @@ export function ChessPlay({ notes }: { notes: Notes }) {
   const [cursor, setCursor] = useState<number | null>(null);
   const [flipped, setFlipped] = useState(false);
   const [sel, setSel] = useState<Square | null>(null);
+  /** The clock of the game, null without one; the ref is for the engine's
+   *  answers, which outlive a render. */
+  const [clock, setClockState] = useState<Clock | null>(null);
+  const clockRef = useRef<Clock | null>(null);
+  const setClock = useCallback((c: Clock | null) => {
+    clockRef.current = c;
+    setClockState(c);
+  }, []);
+  const [timing, setTiming] = useState(false);
+  const [options, setOptions] = useState(false);
+  const [sure, setSure] = useState(false);
   const [promo, setPromo] = useState<{ from: Square; to: Square } | null>(null);
   const [thinking, setThinking] = useState(false);
   const [ready, setReady] = useState<"idle" | "loading" | "ok" | "error">("idle");
@@ -272,6 +294,19 @@ export function ChessPlay({ notes }: { notes: Notes }) {
     return () => engine.current?.stop();
   }, []);
 
+  // "#pendule": the time to play, its own address so that "back" leaves it.
+  useEffect(() => {
+    const look = () => setTiming(location.hash === "#pendule");
+    look();
+    window.addEventListener("hashchange", look);
+    return () => window.removeEventListener("hashchange", look);
+  }, []);
+
+  const prefsRef = useRef(prefs);
+  useEffect(() => {
+    prefsRef.current = prefs;
+  }, [prefs]);
+
   const savePrefs = (p: Partial<ChessPrefs>) => {
     setPrefs((old) => {
       const next = { ...old, ...p };
@@ -300,6 +335,8 @@ export function ChessPlay({ notes }: { notes: Notes }) {
   const finish = useCallback((score: 0 | 0.5 | 1, key: string) => {
     if (over.current) return;
     over.current = true;
+    if (clockRef.current) setClock(stopClock(clockRef.current, Date.now()));
+    if (prefsRef.current.sound && !game.current.isCheckmate()) playChess("end");
     const before = read(ELO_KEY, parseElo);
     let delta: number | null = null;
     let after = before;
@@ -348,11 +385,13 @@ export function ChessPlay({ notes }: { notes: Notes }) {
     setRec(after);
     setResult({ score, key, delta, elo: after.elo });
     setEndShown(true);
+    setOptions(false);
+    setSure(false);
     setThinking(false);
     setSel(null);
     setHint(null);
     setPhase("over");
-  }, []);
+  }, [setClock]);
 
   const checkEnd = useCallback(() => {
     const g = game.current;
@@ -381,16 +420,28 @@ export function ChessPlay({ notes }: { notes: Notes }) {
   }, [boot, prefs.eval]);
 
   const engineMove = useCallback(async () => {
-    const e = await boot();
-    if (!e) return;
-    const g = game.current;
     const my = gen.current;
     setThinking(true);
+    const e = await boot();
+    if (my !== gen.current || over.current) return;
+    if (!e) {
+      // No engine, no game: its clock must not run out into a win.
+      setThinking(false);
+      if (clockRef.current) setClock(stopClock(clockRef.current, Date.now()));
+      return;
+    }
+    const g = game.current;
     const lv = levelRef.current;
-    const { best } = await e.go(g.fen(), lv, {
+    const asked = Date.now();
+    const c = clockRef.current;
+    const left = c ? clockLeft(c, g.turn(), asked) : 0;
+    const wait = c ? botDelay(left, c.inc, g.history().length, g.moves().length === 1, Math.random()) : 0;
+    const { best } = await e.go(g.fen(), c && lv.movetime ? { ...lv, movetime: Math.max(30, Math.min(lv.movetime, left / 10)) } : lv, {
       ...FULL_STRENGTH,
       ...lv.options,
     });
+    const rest = wait - (Date.now() - asked);
+    if (rest > 0) await new Promise((ok) => setTimeout(ok, rest));
     if (my !== gen.current || over.current) return;
     setThinking(false);
     if (!best) return;
@@ -403,23 +454,66 @@ export function ChessPlay({ notes }: { notes: Notes }) {
     } catch {
       return;
     }
+    if (clockRef.current) setClock(pressClock(clockRef.current, Date.now()));
     setSans(g.history());
+    tellMove(g.history().at(-1)!, false, prefsRef.current);
     if (!checkEnd()) void evaluate();
-  }, [boot, checkEnd, evaluate]);
+  }, [boot, checkEnd, evaluate, setClock]);
 
-  // Keep the game in progress, to pick it up after leaving the page.
+  // Keep the game in progress, to pick it up after leaving the page. The
+  // clock is written stopped: it goes on from there.
+  const keep = useCallback(() => {
+    if (over.current || asideRef.current) return null;
+    const g = {
+      level: levelRef.current.id,
+      color: colorRef.current,
+      start: startRef.current,
+      sans: game.current.history(),
+      unrated: unratedRef.current,
+      clock: clockRef.current && stopClock(clockRef.current, Date.now()),
+    } satisfies SavedGame;
+    write(GAME_KEY, g);
+    return g;
+  }, []);
   useEffect(() => {
-    if (phase !== "play" || asideRef.current) return;
-    write(GAME_KEY, {
-      level: level.id,
-      color,
-      start,
-      sans,
-      unrated,
-    } satisfies SavedGame);
-  }, [phase, level, color, start, sans, unrated]);
+    if (phase !== "play") return;
+    keep();
+    window.addEventListener("pagehide", keep);
+    return () => window.removeEventListener("pagehide", keep);
+  }, [phase, sans, unrated, clock, keep]);
 
-  const begin = (opts: { level: Level; color: "w" | "b"; start: string; sans: string[]; unrated: boolean; aside?: boolean }) => {
+  // Out of time: lost, or a draw when the other side has its king alone.
+  useEffect(() => {
+    if (phase !== "play" || !clock || clock.since === null) return;
+    const side = clock.turn;
+    const id = setTimeout(
+      () => {
+        if (clockRef.current !== clock) return;
+        const mine = side === colorRef.current;
+        if (!canWinOnTime(game.current.fen(), side === "w" ? "b" : "w")) finish(0.5, "chess.flagDraw");
+        else finish(mine ? 0 : 1, mine ? "chess.flagLost" : "chess.flagWon");
+      },
+      clockLeft(clock, side, Date.now()) + 20,
+    );
+    return () => clearTimeout(id);
+  }, [phase, clock, finish]);
+  const timed = phase === "play" && !!clock;
+  useEffect(() => (timed ? keepAwake() : undefined), [timed]);
+
+  /** Back to the setup; the game waits there. */
+  const quit = () => {
+    const g = keep();
+    gen.current++;
+    setClock(null);
+    if (g) setSaved(g.sans.length ? g : null);
+    if (g && !g.sans.length) write(GAME_KEY, null);
+    setThinking(false);
+    setHint(null);
+    setPhase("setup");
+    window.scrollTo({ top: 0, behavior: "instant" });
+  };
+
+  const begin = (opts: { level: Level; color: "w" | "b"; start: string; sans: string[]; unrated: boolean; aside?: boolean; clock?: Clock | null }) => {
     gen.current++;
     asideRef.current = !!opts.aside;
     const g = new Chess(opts.start);
@@ -429,6 +523,8 @@ export function ChessPlay({ notes }: { notes: Notes }) {
     levelRef.current = opts.level;
     colorRef.current = opts.color;
     unratedRef.current = opts.unrated;
+    setClock(opts.clock ? (opts.sans.length ? startClock(opts.clock, Date.now()) : opts.clock) : null);
+    setOptions(false);
     setLevel(opts.level);
     setColor(opts.color);
     setStart(opts.start);
@@ -447,12 +543,10 @@ export function ChessPlay({ notes }: { notes: Notes }) {
     hints.current = 0;
     startRef.current = opts.start;
     setPhase("play");
-    // On a phone the site's header would push the reader's own row under
-    // the tab bar: start with the board's top row at the top instead.
     requestAnimationFrame(() => {
-      const main = document.querySelector(".chess-main");
-      if (main && window.innerWidth < 640) main.scrollIntoView({ block: "start", behavior: "instant" });
-      else window.scrollTo({ top: 0, behavior: "instant" });
+      // On a phone the site's bars are gone; on a computer, past its title.
+      if (window.innerWidth < 980) window.scrollTo({ top: 0, behavior: "instant" });
+      else document.querySelector(".chess-table")?.scrollIntoView({ block: "start", behavior: "instant" });
     });
     if (g.turn() !== opts.color) void engineMove();
     else void evaluate();
@@ -465,8 +559,10 @@ export function ChessPlay({ notes }: { notes: Notes }) {
       start: START,
       sans: [],
       unrated: false,
+      clock: prefs.timed ? newClock(prefs.time) : null,
     });
   };
+  const replayLevel = () => begin({ level, color, start: START, sans: [], unrated: false, clock: clock && newClock(clock) });
 
   const resume = () => {
     if (!saved) return;
@@ -476,6 +572,7 @@ export function ChessPlay({ notes }: { notes: Notes }) {
       start: saved.start,
       sans: saved.sans,
       unrated: saved.unrated,
+      clock: saved.clock,
     });
   };
 
@@ -566,13 +663,15 @@ export function ChessPlay({ notes }: { notes: Notes }) {
     setSel(null);
     setPromo(null);
     setHint(null);
+    if (clockRef.current) setClock(pressClock(clockRef.current, Date.now()));
     setSans(g.history());
+    tellMove(g.history().at(-1)!, true, prefs);
     if (!checkEnd()) void engineMove();
   };
 
   const takeBack = () => {
     const g = game.current;
-    if (!myTurn) return;
+    if (!myTurn || clock) return;
     const mine = g.history().length - (g.turn() === color ? 2 : 1);
     if (mine < 0 || (g.history().length < 2 && color === "w")) return;
     g.undo();
@@ -586,6 +685,7 @@ export function ChessPlay({ notes }: { notes: Notes }) {
 
   const askHint = async () => {
     if (!myTurn || hintBusy) return;
+    if (hint?.hidden) return setHint({ ...hint, hidden: false });
     if (hint && hint.step < 3) {
       setHint({ ...hint, step: (hint.step + 1) as 2 | 3 });
       return;
@@ -678,6 +778,11 @@ export function ChessPlay({ notes }: { notes: Notes }) {
       return 0;
     })();
 
+  // With a clock the reader's own row is the big clock, so the other row is
+  // always Stockfish's, whichever way the board is turned.
+  const top: "w" | "b" = clock && phase === "play" ? botSide : flip ? "w" : "b";
+  const bottom = top === "w" ? "b" : "w";
+  const shownHint = hint && !hint.hidden && live ? hint : null;
   const strip = (side: "w" | "b") => {
     const isBot = side === botSide;
     const took = side === "w" ? taken.w : taken.b;
@@ -688,7 +793,7 @@ export function ChessPlay({ notes }: { notes: Notes }) {
           <PieceIcon piece={(isBot ? botSide : color) + (isBot ? BOT_ICON[level.id] : "k")} />
         </span>
         <span className="chess-player-name">
-          <b>{isBot ? `Stockfish · ${tr(`chess.lv_${level.id}`)}` : tr("chess.you")}</b>
+          <b>{isBot ? `Stockfish, ${tr(`chess.lv_${level.id}`)}` : tr("chess.you")}</b>
           <small>{isBot ? level.elo : (rec?.elo ?? "…")}</small>
         </span>
         <span className="chess-taken" aria-label={tr("chess.taken")}>
@@ -697,8 +802,10 @@ export function ChessPlay({ notes }: { notes: Notes }) {
           ))}
           {lead > 0 && <small>+{lead}</small>}
         </span>
+        {phase === "play" && clock && isBot && <ClockFace clock={clock} side={side} />}
         {phase === "play" &&
           live &&
+          !clock &&
           view.turn() === side &&
           (isBot ? (
             <span className="chess-dots" role="status" aria-label={tr("chess.thinking")}>
@@ -709,13 +816,22 @@ export function ChessPlay({ notes }: { notes: Notes }) {
           ) : (
             <span className="chess-turn">{view.inCheck() ? tr("chess.check") : tr("chess.yourTurn")}</span>
           ))}
+        {phase === "play" && side === top && (
+          <button type="button" className="chess-round-btn chess-quit" aria-label={tr("chess.quit")} onClick={quit}>
+            <ChessIcon name="x" />
+          </button>
+        )}
       </div>
     );
   };
 
   const hintText = (h: Hint) => {
-    const piece = tr(`chess.p_${h.piece}`);
-    if (h.step >= 2) return tr("chess.hintPiece", { piece, sq: h.from });
+    const piece = tr(`chess.my_${h.piece}`);
+    if (h.step === 3) {
+      const s = tr(view.get(h.to as Square) ? "chess.hintTake" : "chess.hintGo", { piece, sq: h.from, to: h.to });
+      return s[0].toLocaleUpperCase(locale) + s.slice(1);
+    }
+    if (h.step === 2) return tr("chess.hintPiece", { piece, sq: h.from });
     switch (h.kind) {
       case "mate":
         return tr("chess.hintMate", { n: h.mateIn });
@@ -734,6 +850,24 @@ export function ChessPlay({ notes }: { notes: Notes }) {
 
   if (phase === "setup") {
     const yours = rec ? levelFor(rec.elo).id : null;
+    if (timing)
+      return (
+        <TimeSetup
+          timed={prefs.timed}
+          time={prefs.time}
+          level={level}
+          icon={`b${BOT_ICON[level.id]}`}
+          yours={yours === level.id}
+          onTimed={(timed) => savePrefs({ timed })}
+          onTime={(time) => savePrefs({ time })}
+          onStart={() => {
+            history.replaceState(null, "", location.pathname + location.search);
+            setTiming(false);
+            newGame();
+          }}
+          tr={tr}
+        />
+      );
     return (
       <div className="chess chess-setup" data-phase="setup" data-pagefind-ignore>
         <div className="chess-setup-board" aria-hidden="true">
@@ -827,6 +961,14 @@ export function ChessPlay({ notes }: { notes: Notes }) {
               </label>
             ))}
           </fieldset>
+          <a className="chess-timepick" href="#pendule">
+            <ChessIcon name="clock" />
+            <span>
+              <b>{tr("chess.clock")}</b>
+              <small>{prefs.timed ? tr("chessFriend.timing", { m: prefs.time.min, s: prefs.time.inc }) : tr("chess.noClock")}</small>
+            </span>
+            <em>{tr("chess.change")}</em>
+          </a>
           <label className="chess-toggle">
             <input type="checkbox" checked={prefs.eval} onChange={(e) => savePrefs({ eval: e.target.checked })} />
             <span>{tr("chess.showEval")}</span>
@@ -834,6 +976,7 @@ export function ChessPlay({ notes }: { notes: Notes }) {
           <button type="button" className="chess-btn chess-btn--pri chess-start" onClick={newGame}>
             {tr("chess.start")}
           </button>
+          <MailWaiting tr={tr} />
           <a className="chess-btn chess-wide chess-tofriend" href="#ami">
             <ChessIcon name="friends" />
             {tr("chessFriend.title")}
@@ -906,11 +1049,26 @@ export function ChessPlay({ notes }: { notes: Notes }) {
       </button>
     );
 
-  const top = flip ? "w" : "b";
-  const bottom = flip ? "b" : "w";
-
   return (
-    <div className="chess chess-table" data-phase={phase} data-pagefind-ignore>
+    <div className={`chess chess-table${phase === "play" ? " chess-solo" : ""}${timed ? " is-timed" : ""}`} data-phase={phase} data-pagefind-ignore>
+      {phase === "play" && (
+        <div className="chess-table-top">
+          <button type="button" className="chess-link is-garden" onClick={quit}>
+            <span aria-hidden="true" className="chess-back-sign">
+              ‹
+            </span>{" "}
+            {tr("chess.quit")}
+          </button>
+          <button type="button" className="chess-btn chess-btn--small" onClick={() => setFlipped((f) => !f)}>
+            <ChessIcon name="flip" />
+            {tr("chess.flip")}
+          </button>
+          <button type="button" className="chess-btn chess-btn--small" onClick={() => setOptions(true)}>
+            <ChessIcon name="more" />
+            {tr("chess.options")}
+          </button>
+        </div>
+      )}
       <div className="chess-main">
         {strip(top)}
         <div className={`chess-boardwrap${prefs.eval ? " has-eval" : ""}`}>
@@ -942,14 +1100,15 @@ export function ChessPlay({ notes }: { notes: Notes }) {
             sel={live ? sel : null}
             targets={targets}
             last={lastMove}
-            pulse={hint && hint.step >= 2 && live ? hint.from : null}
+            pulse={shownHint && shownHint.step >= 2 ? shownHint.from : null}
             arrow={
-              hint && hint.step === 3 && live
-                  ? { from: hint.from, to: hint.to, tone: "hint" }
-                  : null
+              shownHint?.step === 3
+                ? { from: shownHint.from, to: shownHint.to, tone: "hint" }
+                : null
             }
             onTap={phase === "play" ? tap : undefined}
             canDrag={myTurn && !promo ? mine : undefined}
+            buzz={prefs.vibrate}
             onDragStart={(sq) => setSel(sq)}
             onDrop={(from, to) => {
               if (!moveTo(from, to)) setSel(from);
@@ -983,19 +1142,15 @@ export function ChessPlay({ notes }: { notes: Notes }) {
               onReview={() => {
                 location.hash = `#partie=${gameId}`;
               }}
-              onAgain={() => begin({ level, color, start: START, sans: [], unrated: false })}
+              onAgain={replayLevel}
             />
           )}
         </div>
-        {strip(bottom)}
-        {!live && phase === "play" && (
-          <button type="button" className="chess-btn chess-back-live" onClick={() => setCursor(null)}>
-            {tr("chess.backToGame")}
-          </button>
-        )}
+        {!timed && strip(bottom)}
       </div>
 
       <aside className="chess-panel">
+        {timed && <div className="chess-panel-vs">{strip(botSide)}</div>}
         {opening && (
           <p className="chess-opening">
             <span>{opening}</span>
@@ -1026,7 +1181,7 @@ export function ChessPlay({ notes }: { notes: Notes }) {
                   {tr("chess.review")}
                 </a>
               )}
-              <button type="button" className="chess-btn" onClick={() => begin({ level, color, start: START, sans: [], unrated: false })}>
+              <button type="button" className="chess-btn" onClick={replayLevel}>
                 {tr("chess.again")}
               </button>
               <button type="button" className="chess-btn chess-btn--quiet" onClick={() => setPhase("setup")}>
@@ -1037,17 +1192,17 @@ export function ChessPlay({ notes }: { notes: Notes }) {
         )}
 
         {phase === "play" && (
-          <section className="chess-coach">
-            {hint ? (
-              <p className="chess-bubble">
-                {hintText(hint)}
+          <section className={`chess-coach${shownHint ? " has-hint" : ""}`}>
+            {shownHint ? (
+              <p className="chess-bubble" role="status">
+                {hintText(shownHint)}
                 <small>
-                  {notes[hint.topic] && <a href={notes[hint.topic]!.href}>{notes[hint.topic]!.title}</a>}
-                  {tr("chess.hintStep", { n: hint.step })}
+                  {tr(unrated ? "chess.hintStepUnrated" : "chess.hintStep", { n: shownHint.step })}
+                  {notes[shownHint.topic] && <a href={notes[shownHint.topic]!.href}>{notes[shownHint.topic]!.title}</a>}
                 </small>
               </p>
             ) : (
-              <p className="chess-status" role="status">
+              <p className={`chess-status${ready === "error" ? "" : " is-plain"}`} role="status">
                 {ready === "loading"
                   ? tr("chess.loading")
                   : ready === "error"
@@ -1059,20 +1214,6 @@ export function ChessPlay({ notes }: { notes: Notes }) {
                         : tr("chess.thinking")}
               </p>
             )}
-            {prefs.hints && (
-            <div className="chess-btns">
-              <button
-                type="button"
-                className="chess-btn"
-                disabled={!myTurn || hintBusy || hint?.step === 3}
-                onClick={() => void askHint()}
-              >
-                {hint ? tr("chess.hintMore") : tr("chess.hint")}
-              </button>
-            </div>
-            )}
-            {prefs.hints && !hint && !unrated && <small className="chess-note">{tr("chess.hintUnrated")}</small>}
-            {unrated && <small className="chess-note">{tr("chess.unratedNow")}</small>}
           </section>
         )}
 
@@ -1086,56 +1227,132 @@ export function ChessPlay({ notes }: { notes: Notes }) {
           ))}
         </ol>
 
-        <div className="chess-actions">
-          <button
-            type="button"
-            className="chess-icon"
-            aria-label={tr("chess.prev")}
-            disabled={shownPly === 0}
-            onClick={() => {
-              setCursor(Math.max(0, shownPly - 1));
-              }}
-          >
-            ‹
-          </button>
-          <button
-            type="button"
-            className="chess-icon"
-            aria-label={tr("chess.next")}
-            disabled={live}
-            onClick={() => {
-              setCursor(shownPly + 1 >= sans.length ? null : shownPly + 1);
-              }}
-          >
-            ›
-          </button>
-          <button type="button" className="chess-act" onClick={() => setFlipped((f) => !f)}>
-            ⇅ {tr("chess.flip")}
-          </button>
-          {phase === "play" && (
+        {phase === "play" && (
+          <>
+            {clock && (
+              <MyClock
+                clock={clock}
+                side={color}
+                turn={!live ? tr("chess.browsing") : view.turn() !== color ? tr("chessPos.turnBot") : view.inCheck() ? tr("chess.check") : tr("chess.yourTurn")}
+                tr={tr}
+              />
+            )}
+            <div className="chess-play-acts">
+              {!live ? (
+                <button type="button" className="chess-btn chess-btn--pri" onClick={() => setCursor(null)}>
+                  {tr("chess.backToGame")}
+                </button>
+              ) : (
+                <>
+                  {prefs.hints &&
+                    (shownHint?.step === 3 ? (
+                      <button type="button" className="chess-btn" onClick={() => setHint({ ...shownHint, hidden: true })}>
+                        <ChessIcon name="x" />
+                        {tr("chess.hide")}
+                      </button>
+                    ) : (
+                      <button type="button" className={`chess-btn${clock ? "" : " chess-btn--pri"}`} disabled={!myTurn || hintBusy} onClick={() => void askHint()}>
+                        <ChessIcon name="bulb" />
+                        {tr(shownHint ? "chess.hintMore" : "chess.hint")}
+                      </button>
+                    ))}
+                  {!clock && (
+                    <button type="button" className="chess-btn" disabled={!myTurn || sans.length < (color === "w" ? 2 : 3)} onClick={takeBack}>
+                      <ChessIcon name="undo" />
+                      {tr("chessPos.back")}
+                    </button>
+                  )}
+                </>
+              )}
+              <button type="button" className="chess-round-btn chess-more" aria-label={tr("chess.options")} onClick={() => setOptions(true)}>
+                <ChessIcon name="more" />
+              </button>
+              <button type="button" className="chess-link is-danger chess-resign" onBlur={() => setSure(false)} onClick={() => (sure ? finish(0, "chess.resigned") : setSure(true))}>
+                {tr(sure ? "chess.resignSure" : "chess.resign")}
+              </button>
+            </div>
+            {(unrated ? !shownHint : prefs.hints && !hint) && <small className="chess-note">{tr(unrated ? "chess.unratedNow" : clock ? "chess.hintUnratedClock" : "chess.hintUnrated")}</small>}
+          </>
+        )}
+
+        {phase === "over" && (
+          <div className="chess-actions">
+            <button type="button" className="chess-icon" aria-label={tr("chess.prev")} disabled={shownPly === 0} onClick={() => setCursor(Math.max(0, shownPly - 1))}>
+              ‹
+            </button>
             <button
               type="button"
-              className="chess-act"
-              disabled={!myTurn || sans.length < (color === "w" ? 2 : 3)}
-              onClick={takeBack}
+              className="chess-icon"
+              aria-label={tr("chess.next")}
+              disabled={live}
+              onClick={() => setCursor(shownPly + 1 >= sans.length ? null : shownPly + 1)}
             >
-              ↶ {tr("chess.takeBack")}
+              ›
             </button>
-          )}
-          <button type="button" className="chess-act" disabled={!sans.length} onClick={() => void copyPgn()}>
-            {copied ? tr("chess.copied") : tr("chess.pgn")}
-          </button>
-          <label className="chess-act chess-toggle">
-            <input type="checkbox" checked={prefs.eval} onChange={(e) => savePrefs({ eval: e.target.checked })} />
-            <span>{tr("chess.evalShort")}</span>
-          </label>
-          {phase === "play" && (
-            <button type="button" className="chess-act is-quiet" onClick={() => finish(0, "chess.resigned")}>
-              ⚑ {tr("chess.resign")}
+            <button type="button" className="chess-act" onClick={() => setFlipped((f) => !f)}>
+              ⇅ {tr("chess.flip")}
             </button>
-          )}
-        </div>
+            <button type="button" className="chess-act" disabled={!sans.length} onClick={() => void copyPgn()}>
+              {copied ? tr("chess.copied") : tr("chess.pgn")}
+            </button>
+            <label className="chess-act chess-toggle">
+              <input type="checkbox" checked={prefs.eval} onChange={(e) => savePrefs({ eval: e.target.checked })} />
+              <span>{tr("chess.evalShort")}</span>
+            </label>
+          </div>
+        )}
       </aside>
+      {options && phase === "play" && (
+        <Sheet
+          title={tr("chess.options")}
+          closeLabel={tr("chess.endClose")}
+          onClose={() => {
+            setOptions(false);
+            setSure(false);
+          }}
+        >
+          <div>
+            {(
+              [
+                ["sound", "chess.optSound", "chess.optSoundSub"],
+                ...(canVibrate() ? [["vibrate", "chess.optVibrate", "chess.optVibrateSub"]] : []),
+                ["eval", "chess.optEval", "chess.optEvalSub"],
+              ] as ["sound" | "vibrate" | "eval", string, string][]
+            ).map(([key, name, sub]) => (
+              <label key={key} className="chess-switch">
+                <span>
+                  <b>{tr(name)}</b>
+                  <small>{tr(sub)}</small>
+                </span>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  checked={prefs[key]}
+                  onChange={(e) => {
+                    savePrefs({ [key]: e.target.checked });
+                    if (key === "sound" && e.target.checked) playChess("move");
+                    if (key === "vibrate" && e.target.checked) navigator.vibrate(20);
+                  }}
+                />
+              </label>
+            ))}
+          </div>
+          <div className="chess-pair">
+            <button type="button" className="chess-btn" onClick={() => setFlipped((f) => !f)}>
+              <ChessIcon name="flip" />
+              {tr("chess.flip")}
+            </button>
+            <button type="button" className="chess-btn" disabled={!sans.length} onClick={() => void copyPgn()}>
+              <ChessIcon name={copied ? "ok" : "copy"} />
+              {tr(copied ? "chess.copied" : "chess.pgn")}
+            </button>
+          </div>
+          <button type="button" className="chess-link is-danger chess-delete" onClick={() => (sure ? finish(0, "chess.resigned") : setSure(true))}>
+            <ChessIcon name="flag" />
+            {tr(sure ? "chess.resignSure" : "chess.resignGame")}
+          </button>
+        </Sheet>
+      )}
     </div>
   );
 }

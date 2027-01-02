@@ -43,6 +43,9 @@ importers:
       gray-matter:
         specifier: ^4.0.3
         version: 4.0.3
+      hanzi-writer:
+        specifier: 3.7.3
+        version: 3.7.3
       hast-util-from-html:
         specifier: ^2.1.0
         version: 2.1.0
@@ -155,6 +158,9 @@ importers:
       franc-min:
         specifier: ^6.2.0
         version: 6.2.0
+      hanzi-writer-data:
+        specifier: 2.0.1
+        version: 2.0.1
       hastscript:
         specifier: ^9.0.0
         version: 9.0.1
@@ -2562,6 +2568,12 @@ packages:
 
   hachure-fill@0.5.2:
     resolution: {integrity: sha512-3GKBOn+m2LX9iq+JC1064cSFprJY4jL1jCXTcpnfER5HYE2l/4EfWSGzkPa/ZDBmYI0ZOEj5VHV/eKnPGkHuOg==}
+
+  hanzi-writer-data@2.0.1:
+    resolution: {integrity: sha512-nbQwM+MaryGoq7pBMIZLCd3lFq03nXuJuwku1+6UbjL58uU+9OULVcMkoNvNuJSoIV7f1bbPRfD4D/LQa5S7qg==}
+
+  hanzi-writer@3.7.3:
+    resolution: {integrity: sha512-fdOFrb1cXWL/pV/oplJkcdziCvjJzhhf+qoIBm5IpVGxPBZEu4eLB6ZG5RJDbKXyNbNlyx8oIpa3XrcUBcSXpg==}
 
   has-bigints@1.1.0:
     resolution: {integrity: sha512-R3pbpkcIqv2Pm3dUwgjclDRVmWpTJW2DcMzcIhEXEx1oh/CEMObMm3KLmRJOdvhM7o4uQBnwr8pzRK2sJWIqfg==}
@@ -6664,6 +6676,10 @@ snapshots:
   guid-typescript@1.0.9: {}
 
   hachure-fill@0.5.2: {}
+
+  hanzi-writer-data@2.0.1: {}
+
+  hanzi-writer@3.7.3: {}
 
   has-bigints@1.1.0: {}
 

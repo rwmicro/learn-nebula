@@ -80,6 +80,15 @@ describe("how a game goes", () => {
     expect(outcome(at("dame"), state({ end: "won" }))).toBe("won");
   });
 
+  it("wins a middlegame by keeping the advantage long enough", () => {
+    const p = at("clouage");
+    expect(outcome(p, state({ mine: p.moves! - 1 }))).toBeNull();
+    expect(outcome(p, state({ mine: p.moves! }))).toBe("won");
+    expect(outcome(p, state({ mine: p.moves!, good: false }))).toBeNull();
+    expect(outcome(at("centre"), state({ mine: 2, end: "won" }))).toBe("won");
+    expect(onTrack("win", 180, p.clear)).toBe(true);
+  });
+
   it("holds with a draw, or long enough", () => {
     expect(outcome(at("carre"), state({ end: "draw" }))).toBe("won");
     expect(outcome(at("carre"), state({ mine: 40 }))).toBeNull();
@@ -103,7 +112,7 @@ describe("how a game goes", () => {
 
   it("goes on to the next one not won, round the list", () => {
     expect(nextPosition("opposition", new Set(["carre"]))?.id).toBe("passe");
-    expect(nextPosition("tour", new Set())?.id).toBe("opposition");
+    expect(nextPosition("tour", new Set())?.id).toBe("clouage");
     expect(nextPosition("tour", new Set(POSITIONS.map((p) => p.id)))).toBeNull();
   });
 });
