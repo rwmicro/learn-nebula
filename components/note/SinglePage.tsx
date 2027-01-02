@@ -1,3 +1,6 @@
+import { dictationInviteHtml } from "@/lib/dictation-invite";
+import { dictationLangOfPath } from "@/lib/dictation";
+import { dictationCount } from "@/lib/node/dictation";
 import { partnerInviteHtml, partnerLangOfPath } from "@/lib/partner-invite";
 import { hanziInviteHtml } from "@/lib/hanzi-invite";
 import { hanziLangOfPath } from "@/lib/hanzi";
@@ -265,10 +268,12 @@ export async function SinglePage({
   const offered = new Set([nextUp.next?.slug, nextUp.prev?.slug].filter(Boolean));
   const further = note ? furtherHtml(dependents.filter((d) => !offered.has(d.slug))) : "";
   const partnerLang = note ? partnerLangOfPath(doc.rawPath) : null;
+  const dictationLang = note ? dictationLangOfPath(doc.rawPath) : null;
   const hanziLang = note ? hanziLangOfPath(doc.rawPath) : null;
   const partnerInvite =
     (partnerLang ? partnerInviteHtml(partnerLang) : "") +
     (hanziLang ? hanziInviteHtml(doc.slug, hanziCount(doc.slug, hanziLang)) : "") +
+    (dictationLang ? dictationInviteHtml(doc.slug, dictationCount(doc.slug, dictationLang)) : "") +
     (note ? shellInviteHtml(doc.slug) : "");
 
   const lessonSteps = (html.match(/class="callout callout-(?:quiz|predict|ex)\b/g) ?? []).length;

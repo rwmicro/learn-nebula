@@ -4,6 +4,7 @@ import { Entrainer } from "@/components/review/Entrainer";
 import { familyOfFolder } from "@/lib/path-family";
 import { SITE_TITLE } from "@/lib/site";
 import "@/assets/css/defis.css";
+import "@/assets/css/dictee-bird.css";
 
 // noindex: built from the reader's own browser storage.
 export const metadata: Metadata = {

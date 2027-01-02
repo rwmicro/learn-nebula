@@ -538,6 +538,19 @@ image tag in `ci.yml` together with `@playwright/test`.
   none. A new character is traced, then written from memory; states are an
   `lib/srs.ts` Progress under `gkHanzi`, synced. Ways in: a card under those
   notes (`lib/hanzi-invite.ts`, `#note=<slug>`) and /parler/ in Mandarin.
+- **Dictée** (`/dictee/`, `components/play/Dictation.tsx` = the choices,
+  `DictationRun.tsx` = the ten sounds in a full-screen `<dialog>`,
+  `DictationVine.tsx` = the plant; CSS `assets/css/dictee.css`, bird and
+  colours in `dictee-bird.css`): hear a clip of the language notes, write it.
+  `lib/dictation.ts` (pure, tested) reads word, reading, meaning and clip out
+  of the notes' tables (`clipsOf`), picks the ten (`draw`) and judges
+  (`check`: capitals and punctuation never count, a lone accent does;
+  the transcription is accepted where the script isn't Latin, where pieces to
+  put in order are the default). `lib/node/dictation.ts` builds one
+  `/dictee-sons/<lang>.json` per language. Misses become cards of the note's
+  own SRS deck (`lib/client/dictation-cards.ts`). Ways in: S'entraîner and a
+  card under those notes (`lib/dictation-invite.ts`, `#note=<slug>`).
+  Browser tests: `tests/dictee.spec.js`.
 - **Terminal** (`/terminal/`, `components/play/Terminal.tsx`, CSS
   `assets/css/terminal.css`): LFCS missions in a simulated Linux. Three pure
   layers, tested in `lib/shell.test.ts`: `lib/shell-fs.ts` (inodes, modes,

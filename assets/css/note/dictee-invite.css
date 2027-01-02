@@ -1,0 +1,69 @@
+/* The way into /dictee/ under a language note (lib/dictation-invite.ts): the
+   bird stands on the card. Its drawing and colours: ../dictee-bird.css. */
+.dictee-invite {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0.5rem 1.5rem;
+  margin: 5rem 0 1rem;
+  padding: 1.1rem 1.25rem 1.25rem;
+  border: 1.5px solid var(--dc-v2);
+  border-radius: var(--radius-lg);
+  background: var(--dc-vw);
+}
+.dictee-invite .dc-bird {
+  position: absolute;
+  inset-inline-end: 2.5rem;
+  bottom: calc(100% - 0.7rem);
+  width: 5.25rem;
+}
+.dictee-invite-txt {
+  display: grid;
+  gap: 0.15rem;
+  line-height: 1.25;
+}
+.dictee-invite-txt small {
+  color: var(--dc-v);
+  font: 700 0.8125rem var(--font-ui);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.dictee-invite-txt b {
+  font: 600 1.5rem/1.2 var(--font-text);
+}
+.dictee-invite-txt span {
+  color: var(--ink-2);
+  font: 500 0.95rem var(--font-ui);
+}
+.prose .dictee-invite-go,
+.dictee-invite-go {
+  padding: 0.7rem 1.4rem;
+  border-radius: var(--radius-md);
+  background: var(--garden-fill);
+  box-shadow: 0 4px 0 var(--dc-gd);
+  color: var(--garden-fill-ink);
+  font: 700 1.05rem var(--font-text);
+  text-align: center;
+  text-decoration: none;
+}
+.dictee-invite-go:hover {
+  color: var(--garden-fill-ink);
+}
+.dictee-invite-go:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--dc-gd);
+}
+@media (max-width: 639.98px) {
+  .dictee-invite {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dictee-invite-go {
+    margin-top: 0.4rem;
+  }
+}
+@media print {
+  .dictee-invite {
+    display: none;
+  }
+}

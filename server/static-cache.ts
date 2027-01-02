@@ -158,7 +158,7 @@ export function isFresh(
  * names across builds, so they fall through to the default below.
  *
  * The JSON the pages fetch with `?v=<content hash>` (home-data.json,
- * graph-data.json, palette-extra.json, hanzi-index.json) gets a year too when `versioned`: the
+ * graph-data.json, palette-extra.json, hanzi-index.json, dictee-sons/*.json) gets a year too when `versioned`: the
  * hash is in the URL, so a new build asks for a new URL.
  *
  * `/vault/**` (images, PDFs, clips copied from the notes) and `/images/**` keep
@@ -190,7 +190,7 @@ export function cacheControlFor(urlPath: string, versioned = false, status = 200
     /^\/(?:engine|ears)\/[^/]+-[0-9a-f]{7,}\.(?:js|wasm)$/.test(urlPath) ||
     /^\/pagefind\/(?:fragment|index|filter)\//.test(urlPath) ||
     /^\/pagefind\/pagefind\.[a-z-]+_[0-9a-f]+\.pf_meta$/.test(urlPath) ||
-    (versioned && /^\/(?:home-data|graph-data|palette-extra|hanzi-index)\.json$/.test(urlPath))
+    (versioned && /^\/(?:home-data|graph-data|palette-extra|hanzi-index|dictee-sons\/[a-z]+)\.json$/.test(urlPath))
   )
     return IMMUTABLE;
   // The strokes of a Chinese character (/hanzi/, scripts/build-hanzi.ts): the

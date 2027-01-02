@@ -7,6 +7,7 @@ import { dayKey } from "@/lib/srs";
 import { isStarted, loadDeckProgress, storageOk } from "@/lib/client/review-item";
 import { countSaved, loadAllNoteDecks } from "@/lib/note-quiz";
 import { FRAGILE_LAPSES, practicePick, type PracticeMode } from "@/lib/practice";
+import { BIRD } from "@/lib/dictation-art";
 import { AppBack } from "@/components/layout/AppBack";
 
 // /cartes/entrainer/ — "S'entraîner": four extra sessions over what the
@@ -117,6 +118,22 @@ export function Entrainer({ decks }: { decks: { slug: string; langues: boolean }
             </a>
           </li>
         ))}
+        {/* Not a pick of studied cards: its own page (app/dictee/). */}
+        <li className="dc-tile dc-sing">
+          <a href="/dictee/">
+            <span className="defi-ico">
+              {svg(
+                <>
+                  <path d="M3 12h1.5M7 8v8M10.5 5v14M14 9v6" />
+                  <path d="m13.5 20.5.6-2.6 5.3-5.3a1.4 1.4 0 0 1 2 2l-5.3 5.3z" />
+                </>,
+              )}
+            </span>
+            <b>{tr("dictee.title")}</b>
+            <small>{tr("dictee.tileSub")}</small>
+            <span className="dc-tile-bird" dangerouslySetInnerHTML={{ __html: BIRD }} />
+          </a>
+        </li>
       </ul>
       <a className="entrainer-hf" href="/cartes/entrainer/mains-libres/">
         {svg(<path d="M4 15v-2a8 8 0 0 1 16 0v2M4 15h3v5H5.5A1.5 1.5 0 0 1 4 18.5V15ZM20 15h-3v5h1.5a1.5 1.5 0 0 0 1.5-1.5V15Z" />)}
