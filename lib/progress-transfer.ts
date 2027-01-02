@@ -47,6 +47,7 @@ import {
 } from "./chess-records";
 import { HANZI_KEY } from "./hanzi-key";
 import { EXAM_KEY, mergeExams, parseExams, type ExamRecords } from "./path-exam";
+import { SHELL_KEY, mergeShell, parseShell, type ShellDone } from "./shell-progress";
 import { LOG_KEY, mergeLogs, parseLog, type ReviewLog } from "./srs-log";
 
 export const FORMAT = "jardin-progression";
@@ -69,7 +70,8 @@ export type KindId =
   | "chessPos"
   | "chessGames"
   | "chessLines"
-  | "hanzi";
+  | "hanzi"
+  | "shell";
 
 export interface KeySpec {
   kind: KindId;
@@ -116,6 +118,8 @@ export const PROGRESS_KEYS: KeySpec[] = [
   { kind: "chessLines", key: LINES_KEY },
   // Characters written by hand on /ecrire/, with their SRS state (lib/hanzi.ts).
   { kind: "hanzi", key: HANZI_KEY },
+  // Missions done in the Linux terminal (lib/shell-progress.ts).
+  { kind: "shell", key: SHELL_KEY },
 ];
 
 export function specFor(key: string): KeySpec | null {
@@ -221,6 +225,10 @@ function sanitize(kind: KindId, value: unknown): unknown {
     case "chessLines": {
       const l = parseLines(json);
       return isEmptyLines(l) ? null : l;
+    }
+    case "shell": {
+      const d = parseShell(json);
+      return Object.keys(d).length ? d : null;
     }
   }
 }
@@ -543,6 +551,8 @@ export function mergeValue(
       return mergeGames(local as Games, incoming as Games);
     case "chessLines":
       return mergeLines(local as Lines, incoming as Lines);
+    case "shell":
+      return mergeShell(local as ShellDone, incoming as ShellDone);
     case "targets":
       return mergeTargets(
         local as Record<string, string>,
@@ -566,7 +576,8 @@ function unitsOf(key: string, v: unknown): Record<string, string> {
     kind === "reviewLog" ||
     kind === "bookmarks" ||
     kind === "activity" ||
-    kind === "chessPos"
+    kind === "chessPos" ||
+    kind === "shell"
   ) {
     for (const [s, e] of Object.entries(v as Record<string, unknown>))
       out[s] = JSON.stringify(e);
@@ -656,6 +667,7 @@ export function planImport(
     chessGames: zero(),
     chessLines: zero(),
     hanzi: zero(),
+    shell: zero(),
   };
   const write: Record<string, unknown> = {};
   const remove: string[] = [];
