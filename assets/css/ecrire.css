@@ -1,0 +1,578 @@
+/* /ecrire/ (components/play/HanziPractice.tsx, HanziPad.tsx): writing Chinese
+   characters by hand. Three screens: the choice (the next series, the notes,
+   every character), one character at a time (the word, the square, the
+   tools), the summary. On a phone the writing screen fits without scrolling;
+   from 860px the word and the tools sit beside the square. */
+
+.ecrire {
+  padding: 2rem 1rem 4rem;
+  color: var(--ink);
+}
+.ecrire-intro {
+  margin-bottom: 1.5rem;
+}
+/* While writing, the room goes to the square. */
+.ecrire:has(.ec[data-phase="run"]) > :is(.app-back, .ecrire-title, .ecrire-intro) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.ecrire:has(.ec[data-phase="run"]) {
+  padding-top: 1rem;
+}
+
+.ec {
+  /* Hex only: HanziPad hands them to hanzi-writer. */
+  --ec-ink: #26241f;
+  --ec-model: #d9d5cb;
+  --ec-pen: #3f6b4a;
+  --ec-hint: #7fb08c;
+  --ec-good: #2f7a45;
+  --ec-warn: #8a5a00;
+  --ec-bad: #b3412e;
+  --ec-han: "Kaiti SC", "STKaiti", "KaiTi", "BiauKai", "Noto Serif CJK SC", "Songti SC", var(--font-text);
+  font-family: var(--font-ui);
+}
+:root[data-theme="dark"] .ec {
+  --ec-ink: #ece8df;
+  --ec-model: #45423c;
+  --ec-pen: #8cc79a;
+  --ec-hint: #5f9a6e;
+  --ec-good: #6cc488;
+  --ec-warn: #e0b060;
+  --ec-bad: #f08a76;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .ec {
+    --ec-ink: #ece8df;
+    --ec-model: #45423c;
+    --ec-pen: #8cc79a;
+    --ec-hint: #5f9a6e;
+    --ec-good: #6cc488;
+    --ec-warn: #e0b060;
+    --ec-bad: #f08a76;
+  }
+}
+
+/* ---------------------------------------------------------------- buttons */
+
+.ec-go,
+.ec-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: var(--btn-h-sm);
+  padding: 0 1.3rem;
+  border: 1.5px solid transparent;
+  border-radius: var(--btn-radius);
+  font: var(--btn-font);
+  cursor: pointer;
+}
+.ec-go {
+  min-height: var(--btn-h);
+  padding: 0 1.9rem;
+  background: var(--btn-bg);
+  color: var(--btn-ink);
+}
+.ec-ghost {
+  border-color: var(--rule-strong);
+  background: transparent;
+  color: var(--ink);
+  font: 500 1rem var(--font-ui);
+}
+.ec-ghost[aria-pressed="true"] {
+  border-color: var(--garden);
+  background: var(--garden-wash);
+  color: var(--garden);
+}
+.ec :is(.ec-go, .ec-ghost):disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.ec button:focus-visible {
+  outline: 2px solid var(--garden);
+  outline-offset: 2px;
+}
+.ec-link,
+.ec-quit {
+  padding: 0.5rem 0;
+  border: 0;
+  background: none;
+  color: var(--garden);
+  font: 500 0.95rem var(--font-ui);
+  text-align: start;
+  cursor: pointer;
+}
+.ec-quit {
+  color: var(--muted);
+}
+
+/* ------------------------------------------------------------- the choice */
+
+.ec-langs {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+.ec-langs button {
+  display: grid;
+  flex: 1 1 0;
+  gap: 0.05rem;
+  max-width: 13rem;
+  padding: 0.6rem 0.9rem;
+  border: 1.5px solid var(--rule);
+  border-radius: var(--radius-md);
+  background: var(--paper-raised);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  text-align: start;
+  cursor: pointer;
+}
+.ec-langs b {
+  font-size: 1.05rem;
+}
+.ec-langs small {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+.ec-langs [aria-checked="true"] {
+  border-color: var(--garden);
+  background: var(--garden-wash);
+}
+.ec-card {
+  padding: 1.25rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-lg);
+  background: var(--paper-raised);
+}
+.ec-hero h2 {
+  margin: 0;
+  font: 600 1.35rem/1.2 var(--font-text);
+}
+.ec-hero[aria-busy] {
+  display: grid;
+  gap: 1.1rem;
+  min-height: 17rem;
+  align-content: center;
+}
+.ec-next {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.6rem;
+  margin: 0.8rem 0 0.5rem;
+  min-height: 3rem;
+  font: 400 2.1rem/1.35 var(--ec-han);
+}
+.ec-sum {
+  margin: 0 0 0.9rem;
+  font-size: 1.05rem;
+}
+.ec-meter {
+  display: block;
+  height: 0.35rem;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--rule);
+}
+.ec-meter > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--garden);
+}
+.ec-known {
+  margin: 0.4rem 0 1.1rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.ec-h {
+  margin: 1.9rem 0 0.35rem;
+  font: 600 1.2rem/1.25 var(--font-text);
+}
+.ec-hint {
+  margin: 0 0 0.8rem;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+.ec-gridlist {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(2.9rem, 1fr));
+  gap: 0.4rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+.ec-gridlist button {
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: var(--paper-raised);
+  color: var(--ink);
+  font: 400 1.6rem/1 var(--ec-han);
+  cursor: pointer;
+}
+.ec-gridlist button:hover {
+  border-color: var(--garden);
+}
+.ec-gridlist [data-s="known"] {
+  border-color: transparent;
+  background: var(--garden-wash);
+  color: var(--garden);
+}
+.ec-gridlist [data-s="due"] {
+  border-color: var(--ec-warn);
+  color: var(--ec-warn);
+}
+.ec-more {
+  margin-bottom: 1.25rem;
+}
+.ec-notes ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ec-notes button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.4rem 0.75rem;
+  width: 100%;
+  padding: 0.75rem 0.25rem;
+  border: 0;
+  border-bottom: 1px solid var(--rule-soft);
+  background: none;
+  color: var(--ink);
+  font: 400 1rem/1.3 var(--font-ui);
+  text-align: start;
+  cursor: pointer;
+}
+.ec-notes button:hover span {
+  color: var(--garden);
+}
+.ec-notes [aria-pressed="true"] span {
+  color: var(--garden);
+  font-weight: 700;
+}
+.ec-notes small {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.ec-notes .ec-meter {
+  grid-column: 1 / -1;
+  height: 0.2rem;
+}
+.ec-credit {
+  margin: 2rem 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.ec-credit a {
+  color: inherit;
+}
+@media (min-width: 860px) {
+  .ec-cols {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 20rem;
+    gap: 2.5rem;
+  }
+  .ec-notes .ec-h {
+    margin-top: 0.5rem;
+  }
+}
+
+/* ------------------------------------------------------------- one series */
+
+.ec-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin-bottom: 0.75rem;
+  color: var(--muted);
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+.ec-bar progress {
+  flex: 1;
+  height: 0.35rem;
+  border: 0;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  background: var(--rule);
+  appearance: none;
+}
+.ec-bar progress::-webkit-progress-bar {
+  background: var(--rule);
+}
+.ec-bar progress::-webkit-progress-value {
+  background: var(--garden);
+}
+.ec-bar progress::-moz-progress-bar {
+  background: var(--garden);
+}
+
+.ec-write {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: center;
+}
+.ec-word {
+  display: grid;
+  gap: 0.1rem;
+  justify-items: center;
+  width: 100%;
+  text-align: center;
+}
+.ec-word p {
+  margin: 0;
+}
+.ec-step {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.ec-w {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  color: var(--muted);
+  font: 400 2.3rem/1.2 var(--ec-han);
+}
+.ec-w b {
+  color: var(--ink);
+  font-weight: 400;
+}
+.ec-w .is-hidden {
+  width: 1em;
+  height: 1em;
+  margin: 0.1em 0.08em;
+  border: 2px dashed var(--rule-strong);
+  border-radius: var(--radius-xs);
+}
+.ec-about {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+}
+.ec-read {
+  font-size: 1.1rem;
+  line-height: 1.3;
+}
+.ec-read i {
+  color: var(--muted);
+}
+.ec-listen {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1.5px solid var(--rule-strong);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+.ec-listen svg {
+  width: 1.3rem;
+  height: 1.3rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* The square: as wide as the screen, and never so tall that the tools under
+   it leave it. */
+.ec-board {
+  width: min(100%, 30rem, 100dvh - 23.5rem);
+  min-width: 14rem;
+}
+.ec-pad {
+  position: relative;
+  aspect-ratio: 1;
+  border: 1.5px solid var(--rule-strong);
+  border-radius: var(--radius-md);
+  background: var(--paper-raised);
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: crosshair;
+}
+.ec-pad-off {
+  display: grid;
+  place-content: center;
+  gap: 1rem;
+  padding: 1rem;
+  text-align: center;
+  cursor: default;
+}
+.ec-grid {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--rule);
+  stroke-width: 1;
+  stroke-dasharray: 5 5;
+}
+.ec-draw {
+  position: absolute;
+  inset: 0;
+}
+.ec-draw svg {
+  display: block;
+}
+/* Two lines kept: a long remark must not move the tools under the finger. */
+.ec-say {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 2.9em;
+  margin: 0.6rem 0 0;
+  font-size: 1.05rem;
+  line-height: 1.35;
+}
+.ec-say small {
+  flex: none;
+  color: var(--muted);
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+.ec-say.is-bad span,
+.ec-say.is-again span {
+  color: var(--ec-bad);
+}
+.ec-say.is-good span {
+  color: var(--ec-good);
+}
+.ec-say.is-hard span {
+  color: var(--ec-warn);
+}
+.ec-tools,
+.ec-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: var(--btn-h);
+}
+@media (max-width: 639.98px) {
+  /* The "Moi" button sits at the top right. */
+  .ec-bar {
+    padding-inline-end: 3.6rem;
+  }
+  .ecrire:has(.ec[data-phase="run"]) {
+    padding-bottom: 6rem;
+  }
+  .ec-write {
+    gap: 0.4rem;
+  }
+  .ec-tools {
+    width: 100%;
+    flex-wrap: nowrap;
+  }
+  .ec-tools > * {
+    flex: 1;
+    padding-inline: 0.5rem;
+  }
+}
+@media (min-width: 860px) {
+  .ec-write {
+    grid-template: "board word" 1fr "board tools" auto / auto 20rem;
+    justify-content: center;
+    gap: 1rem 3rem;
+    margin-top: 1rem;
+  }
+  .ec-board {
+    grid-area: board;
+    width: min(30rem, 100dvh - 15rem);
+    min-width: 20rem;
+  }
+  .ec-word {
+    grid-area: word;
+    align-self: center;
+    justify-items: start;
+    text-align: start;
+  }
+  .ec-w {
+    justify-content: start;
+    font-size: 3.4rem;
+  }
+  .ec-read {
+    font-size: 1.25rem;
+  }
+  .ec-about {
+    justify-content: start;
+    margin-top: 0.5rem;
+  }
+  .ec-read > :is(b, span) {
+    display: block;
+  }
+  .ec-read i {
+    display: none;
+  }
+  .ec-tools {
+    grid-area: tools;
+    justify-content: start;
+    width: 100%;
+    margin-bottom: 3.6rem;
+  }
+}
+
+/* ------------------------------------------------------------ the summary */
+
+.ec-end {
+  max-width: 40rem;
+  margin: 0 auto;
+}
+.ec-end h2 {
+  margin: 0 0 0.3rem;
+  font: 600 1.5rem/1.2 var(--font-text);
+}
+.ec-chars {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+  gap: 0.5rem;
+  margin: 1rem 0 1.25rem;
+  padding: 0;
+  list-style: none;
+}
+.ec-chars li {
+  display: grid;
+  justify-items: center;
+  padding: 0.6rem 0.3rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  text-align: center;
+}
+.ec-chars b {
+  font: 400 2.1rem/1.2 var(--ec-han);
+}
+.ec-chars small {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ec-chars span {
+  color: var(--ec-good);
+  font-size: 0.88rem;
+}
+.ec-chars .is-hard span {
+  color: var(--ec-warn);
+}
+.ec-chars .is-again span {
+  color: var(--ec-bad);
+}
