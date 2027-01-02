@@ -293,7 +293,7 @@ body:has(.admin-panel.is-console) footer {
   align-items: baseline;
   justify-content: space-between;
   gap: 0.5rem 1rem;
-  margin-bottom: 1.5rem;
+  margin-bottom: 1rem;
 }
 
 .admin-card {
@@ -491,20 +491,32 @@ body:has(.admin-panel.is-console) footer {
     top: 0;
     z-index: 5;
     margin-inline: -1rem;
-    padding: 0.4rem 1rem;
+    padding: 0.3rem 0.5rem;
     border-bottom: 1px solid var(--rule);
     background: var(--paper);
   }
   .admin-tablist {
-    flex-direction: row;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .admin-tablist::-webkit-scrollbar {
-    display: none;
+    /* All six sections at once, like the site's own tab bar: a strip that
+       scrolled hid "Site" with nothing to say so. */
+    display: grid;
+    grid-template-columns: repeat(6, auto);
+    gap: 0;
   }
   .admin-tabbtn {
-    flex-shrink: 0;
+    position: relative;
+    justify-content: center;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.15rem 0.2rem;
+    font-size: 0.75rem;
+  }
+  .admin-tabbtn-count {
+    position: absolute;
+    top: 0;
+    right: 0;
+    min-width: 1.1rem;
+    padding: 0 0.25rem;
+    font-size: 0.65rem;
+    line-height: 1.5;
   }
   .admin-tabbtn-key,
   .admin-side-help {
@@ -560,6 +572,9 @@ body:has(.admin-panel.is-console) footer {
 /* ---------------------------------------------------------------- tables */
 
 .admin-table-wrap {
+  /* Holds the sr-only caption, which otherwise escapes the scroll and widens
+     the page on a phone. */
+  position: relative;
   max-height: 32rem;
   overflow: auto;
   border: 1px solid var(--rule-soft);
@@ -926,4 +941,128 @@ body:has(.admin-panel.is-console) footer {
    took more height than most cards). */
 html body:has(.admin-console) > footer.site-foot.gf {
   display: none;
+}
+
+/* ------------------------------------------------- dashboard, account gains */
+
+#admin-panel-accueil {
+  display: block;
+}
+#admin-panel-accueil[hidden] {
+  display: none;
+}
+.admin-allclear {
+  margin: 0 0 0.6rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+.admin-tileline strong {
+  color: var(--ink);
+}
+/* The rebuild button, in the "version en ligne" card. */
+.admin-subsection {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--rule-soft);
+}
+.admin-account-open {
+  text-align: start;
+  text-decoration: underline;
+  text-decoration-color: var(--rule-strong);
+  text-underline-offset: 2px;
+  overflow-wrap: anywhere;
+}
+.admin-account-open:hover {
+  text-decoration-color: currentColor;
+}
+.admin-table tr.admin-row-detail,
+.admin-table tr.admin-row-detail:hover {
+  background: var(--wash);
+}
+.admin-account-detail {
+  padding: 0.4rem 0.2rem 0.6rem;
+}
+.admin-gains {
+  max-width: 34rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.admin-gains li {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  padding: 0.2rem 0;
+}
+
+/* A phone is where most of the moderating happens: 44px to tap. */
+@media (max-width: 48rem) {
+  .admin-tabpanel :is(button, summary, .admin-check, input[type="search"], input[type="text"]) {
+    min-height: 2.75rem;
+  }
+  .admin-tabpanel :is(button, .admin-btn-sm) {
+    padding-inline: 0.75rem;
+  }
+  .admin-tabpanel button[aria-label^="Actualiser"],
+  .admin-tabpanel button[aria-label^="Recharger"],
+  .admin-tabpanel button[aria-label^="Rev"],
+  .admin-tabpanel button[aria-label^="Rafraîchir"] {
+    min-width: 2.75rem;
+  }
+  .admin-tabpanel .admin-table thead button,
+  .admin-tabpanel .admin-account-open {
+    padding-inline: 0;
+  }
+  .admin-tabpanel input[type="checkbox"] {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+  .admin-tile {
+    min-height: 2.75rem;
+  }
+  /* What can wait, one line each; the links that say "nothing" stay text. */
+  .admin-tileline.is-later {
+    margin-block: 0.75rem;
+  }
+  .admin-tileline.is-later a {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 2.75rem;
+    border-bottom: 1px solid var(--rule-soft);
+    border-radius: 0;
+  }
+  .admin-tileline.is-later .admin-tileline-sep {
+    display: none;
+  }
+}
+
+/* The site bar on /admin: one slim row (name, tools), without the masthead's
+   wordmark and links, so the work starts at the top of the screen. :has()
+   twice to outweigh site-bar-wide.css, which draws that masthead. */
+@media (min-width: 1024px) {
+  html:root body:has(.admin-panel):has(.admin-panel) .site-bar {
+    margin-bottom: 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  html:root body:has(.admin-panel):has(.admin-panel) .site-bar .site-bar-inner {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: "brand tools";
+  }
+  html:root body:has(.admin-panel):has(.admin-panel) .site-bar .site-bar-brand {
+    justify-self: start;
+    padding: 0.5rem 0;
+  }
+  html:root body:has(.admin-panel):has(.admin-panel) .site-bar .site-bar-brand .site-bar-name {
+    font-size: 1.6rem;
+  }
+  html:root body:has(.admin-panel):has(.admin-panel) .site-bar .site-bar-tools {
+    justify-self: end;
+    margin-inline: 0;
+  }
+  html:root body:has(.admin-panel):has(.admin-panel) .site-bar .site-bar-inner .site-bar-nav,
+  html:root body:has(.admin-panel):has(.admin-panel) .site-bar .site-bar-date {
+    display: none;
+  }
 }

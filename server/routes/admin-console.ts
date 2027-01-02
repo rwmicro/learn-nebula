@@ -5,6 +5,8 @@
 //   GET  /activity?days=30     → { days, questions, comments, signups, active } per day (Europe/Paris)
 //   GET  /events?limit=        → { events }: the admin journal, newest first
 //   POST /comments/:id/reply   → { body } → the owner's answer, published at once
+//   GET  /new-comments         → { count, latest }: published, not seen here yet
+//   POST /comments/seen        → { upTo } → { changed }
 //   GET  /prereq-ignored       → { keys }: prerequisite suggestions dismissed in /admin
 //   PUT  /prereq-ignored       → { keys } → same shape back
 //   POST /webhook-test         → pings COMMENT_WEBHOOK_URL with a test line
@@ -21,6 +23,8 @@ import {
   database,
   getSetting,
   insertAuthorReply,
+  markCommentsSeen,
+  newComments,
   setSetting,
 } from "../db.ts";
 import { askUsage } from "./ask.ts";
@@ -79,6 +83,32 @@ adminConsoleRoute.get("/events", (c) => {
   } catch (e) {
     console.error("admin: journal read failed", e);
     return c.json({ error: "Journal indisponible." }, 503);
+  }
+});
+
+adminConsoleRoute.get("/new-comments", (c) => {
+  try {
+    return c.json(newComments());
+  } catch (e) {
+    console.error("admin: new comments read failed", e);
+    return c.json({ error: "Base de commentaires indisponible." }, 503);
+  }
+});
+
+adminConsoleRoute.post("/comments/seen", async (c) => {
+  let payload: { upTo?: unknown };
+  try {
+    payload = await c.req.json();
+  } catch {
+    return c.json({ error: "Requête invalide." }, 400);
+  }
+  const upTo = Number(payload?.upTo);
+  if (!Number.isInteger(upTo) || upTo <= 0) return c.json({ error: "Requête invalide." }, 400);
+  try {
+    return c.json({ changed: markCommentsSeen(upTo) });
+  } catch (e) {
+    console.error("admin: mark seen failed", e);
+    return c.json({ error: "Base de commentaires indisponible." }, 503);
   }
 });
 
@@ -150,7 +180,7 @@ adminConsoleRoute.post("/webhook-test", async (c) => {
     const r = await fetch(env.commentWebhookUrl, {
       method: "POST",
       headers: { "content-type": "text/plain; charset=utf-8" },
-      body: "Test depuis /admin : les notifications de commentaires arrivent bien.",
+      body: "Test depuis /admin : les notifications arrivent bien.",
       signal: AbortSignal.timeout(10_000),
     });
     audit(c, "webhook.test", `HTTP ${r.status}`);

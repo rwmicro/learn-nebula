@@ -9,6 +9,7 @@ import { getIp } from "../http.ts";
 import { Quota } from "../ratelimit.ts";
 import { sameOrigin } from "../session.ts";
 import { recordClientError, recordErrorReport } from "../db.ts";
+import { notifyOwner, preview } from "../notify.ts";
 import { normaliseClientError, normaliseReport } from "../../lib/feedback.ts";
 
 // A page that throws in a loop would otherwise write on every frame; the
@@ -62,5 +63,6 @@ reportRoute.post("/", async (c) => {
     console.error("report: write failed", err);
     return c.json({ error: "Enregistrement impossible." }, 503);
   }
+  notifyOwner(`Passage signalé sur ${r.slug} — « ${preview(r.passage)} » : ${preview(r.remark)}`);
   return c.body(null, 204);
 });

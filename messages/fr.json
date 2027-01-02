@@ -1082,7 +1082,8 @@
       "review": "Révision",
       "active": "Journée active",
       "streak": "Palier de série",
-      "purchase": "Achat"
+      "purchase": "Achat",
+      "correction": "Correction"
     },
     "howTitle": "Comment gagner des pièces",
     "ruleRead": "Note lue jusqu’au bout : 5 pièces (10 notes par jour au plus)",

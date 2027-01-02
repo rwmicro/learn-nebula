@@ -1082,7 +1082,8 @@
       "review": "Pengulangan",
       "active": "Hari aktif",
       "streak": "Tonggak runtunan",
-      "purchase": "Pembelian"
+      "purchase": "Pembelian",
+      "correction": "Koreksi"
     },
     "howTitle": "Cara mendapatkan koin",
     "ruleRead": "Catatan dibaca sampai habis: 5 koin (paling banyak 10 catatan sehari)",

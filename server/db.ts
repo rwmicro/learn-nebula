@@ -19,6 +19,8 @@ export interface CommentRow {
   created_at: number;
   /** 1 = written by the site's owner from /admin (shown with a badge). */
   author?: number;
+  /** 0 = published but not seen by the owner yet (admin list). */
+  seen?: number;
   /** The comment this one answers, and its author's name (public list). */
   reply_to?: number | null;
   reply_to_name?: string | null;
@@ -156,6 +158,9 @@ function migrateComments(d: Database.Database): void {
   const cols = new Set((d.prepare("PRAGMA table_info(comments)").all() as { name: string }[]).map((c) => c.name));
   if (!cols.has("author")) d.exec("ALTER TABLE comments ADD COLUMN author INTEGER NOT NULL DEFAULT 0");
   if (!cols.has("reply_to")) d.exec("ALTER TABLE comments ADD COLUMN reply_to INTEGER");
+  // 0 = the owner hasn't seen it in /admin yet. Default 1, so the comments
+  // from before this column don't all come up as new; insertComment writes 0.
+  if (!cols.has("seen")) d.exec("ALTER TABLE comments ADD COLUMN seen INTEGER NOT NULL DEFAULT 1");
 }
 
 function get(): Database.Database {
@@ -210,7 +215,7 @@ export function approvedPage(opts: { q?: string; limit: number; offset: number }
   const total = (d.prepare(`SELECT count(*) AS n FROM comments ${where}`).get(params) as { n: number }).n;
   const comments = d
     .prepare(
-      `SELECT id, slug, name, body, created_at, author, reply_to FROM comments ${where} ` +
+      `SELECT id, slug, name, body, created_at, author, reply_to, seen FROM comments ${where} ` +
         "ORDER BY created_at DESC, id DESC LIMIT @limit OFFSET @offset",
     )
     .all({ ...params, limit: opts.limit, offset: opts.offset }) as CommentRow[];
@@ -225,7 +230,7 @@ export function insertComment(
 ): void {
   get()
     .prepare(
-      "INSERT INTO comments (slug, name, body, status, created_at) VALUES (?, ?, ?, ?, ?)",
+      "INSERT INTO comments (slug, name, body, status, created_at, seen) VALUES (?, ?, ?, ?, ?, 0)",
     )
     .run(slug, name, body, status, Date.now());
 }
@@ -241,11 +246,25 @@ export function insertAuthorReply(parentId: number, name: string, body: string):
       "INSERT INTO comments (slug, name, body, status, created_at, author, reply_to) VALUES (?, ?, ?, 'approved', ?, 1, ?)",
     )
     .run(parent.slug, name, body, Date.now(), parentId);
+  d.prepare("UPDATE comments SET seen = 1 WHERE id = ?").run(parentId);
   return Number(r.lastInsertRowid);
 }
 
 export function setStatus(id: number, status: "approved"): void {
-  get().prepare("UPDATE comments SET status = ? WHERE id = ?").run(status, id);
+  get().prepare("UPDATE comments SET status = ?, seen = 1 WHERE id = ?").run(status, id);
+}
+
+/** Published comments the owner hasn't seen yet, and the newest one's id (what
+ *  "tout marquer comme vu" goes up to, so a comment landing meanwhile stays new). */
+export function newComments(): { count: number; latest: number } {
+  return get()
+    .prepare("SELECT count(*) AS count, coalesce(max(id), 0) AS latest FROM comments WHERE status = 'approved' AND seen = 0")
+    .get() as { count: number; latest: number };
+}
+
+export function markCommentsSeen(upTo: number): number {
+  return get().prepare("UPDATE comments SET seen = 1 WHERE status = 'approved' AND seen = 0 AND id <= ?").run(upTo)
+    .changes;
 }
 
 /** Like (or take back the like on) a published comment, once per voter.
@@ -272,7 +291,7 @@ export function moderateMany(ids: number[], action: "approve" | "delete"): numbe
   const d = get();
   const stmt =
     action === "approve"
-      ? d.prepare("UPDATE comments SET status = 'approved' WHERE id = ?")
+      ? d.prepare("UPDATE comments SET status = 'approved', seen = 1 WHERE id = ?")
       : d.prepare("DELETE FROM comments WHERE id = ?");
   const run = d.transaction((list: number[]) => {
     let n = 0;

@@ -1,9 +1,10 @@
 "use client";
 
-// Top-of-page dashboard, built from DASHBOARD_TILES (config.tsx). Every tile
+// The "À traiter" section, built from DASHBOARD_TILES (config.tsx). Every tile
 // reads its count through an invisible probe that publishes it to a tiny
-// store; only counts above zero get a big tile, the rest fold into one line
-// ("rien à faire : …", and what couldn't be read). The sidebar lights its
+// store; only urgent counts above zero get a big tile. What can wait is one
+// line of links with their numbers, and the rest folds into two quiet ones
+// ("rien à signaler : …", and what couldn't be read). The sidebar lights its
 // attention dots from the same store without fetching anything itself.
 
 import { useEffect, useSyncExternalStore, type MouseEvent } from "react";
@@ -42,12 +43,12 @@ export function resetTileCounts() {
   listeners.forEach((l) => l());
 }
 
-/** Per tab, the sum of its tiles above zero (absent = nothing to do). */
+/** Per tab, the sum of its urgent tiles above zero (absent = nothing to do). */
 export function useTabAttention(): Map<TabId, number> {
   const c = useTileCounts();
   const out = new Map<TabId, number>();
   for (const t of DASHBOARD_TILES) {
-    const n = c[t.id] ?? 0;
+    const n = t.later ? 0 : (c[t.id] ?? 0);
     if (n > 0) out.set(t.tab, (out.get(t.tab) ?? 0) + n);
   }
   return out;
@@ -61,7 +62,8 @@ export function Dashboard({
   onJump: (tab: TabId, target: string) => void;
 }) {
   const c = useTileCounts();
-  const hot = DASHBOARD_TILES.filter((t) => (c[t.id] ?? 0) > 0);
+  const hot = DASHBOARD_TILES.filter((t) => !t.later && (c[t.id] ?? 0) > 0);
+  const later = DASHBOARD_TILES.filter((t) => t.later && (c[t.id] ?? 0) > 0);
   const calm = DASHBOARD_TILES.filter((t) => c[t.id] === 0);
   const unknown = DASHBOARD_TILES.filter((t) => c[t.id] === null || c[t.id] === undefined);
   return (
@@ -88,7 +90,11 @@ export function Dashboard({
           ))}
         </ul>
       )}
-      <TileLine label={hot.length ? "Rien à faire" : "Tout est à jour, rien à faire"} tiles={calm} onJump={onJump} />
+      {hot.length === 0 && Object.keys(c).length > 0 && unknown.length < DASHBOARD_TILES.length && (
+        <p className="admin-allclear">Rien d&apos;urgent.</p>
+      )}
+      <TileLine label="Quand tu as le temps" tiles={later} counts={c} onJump={onJump} />
+      <TileLine label="Rien à signaler" tiles={calm} onJump={onJump} />
       <TileLine label="Pas encore lu" tiles={unknown} onJump={onJump} muted />
     </nav>
   );
@@ -97,21 +103,24 @@ export function Dashboard({
 function TileLine({
   label,
   tiles,
+  counts,
   onJump,
   muted = false,
 }: {
   label: string;
   tiles: DashboardTile[];
+  /** Given: each label starts with its number. */
+  counts?: Record<string, number | null>;
   onJump: (tab: TabId, target: string) => void;
   muted?: boolean;
 }) {
   if (!tiles.length) return null;
   return (
-    <p className={`admin-tileline ${muted ? "is-muted" : ""}`}>
+    <p className={`admin-tileline ${muted ? "is-muted" : ""} ${counts ? "is-later" : ""}`}>
       <span className="admin-tileline-label">{label} :</span>{" "}
       {tiles.map((t, i) => (
         <span key={t.id}>
-          {i > 0 && ", "}
+          {i > 0 && <span className="admin-tileline-sep">, </span>}
           <a
             href={`#${t.tab}`}
             onClick={(e: MouseEvent) => {
@@ -120,7 +129,14 @@ function TileLine({
             }}
             className={`rounded underline-offset-2 hover:underline ${FOCUS_RING}`}
           >
-            {t.label}
+            {counts ? (
+              <>
+                <strong className="tabular-nums">{(counts[t.id] ?? 0).toLocaleString("fr-FR")}</strong>{" "}
+                {counts[t.id] === 1 && t.labelOne ? t.labelOne : t.label}
+              </>
+            ) : (
+              t.label
+            )}
           </a>
         </span>
       ))}

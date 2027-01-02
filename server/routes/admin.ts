@@ -12,6 +12,8 @@
 //                             the aggregates plus every account (e-mail, sign-up,
 //                             last seen, coins), most recently active first,
 //                             and coinAlert24h (the "à vérifier" threshold)
+//   GET /api/admin/accounts/:id → its last 30 days of coins, by day and kind
+//   POST /api/admin/accounts/:id/check { withdraw? } → clear the flag (and take the coins back)
 //   …plus the tools in admin-tools.ts (search misses, rebuild, prereq PR,
 //   retrieval bench, facts to check) and admin-console.ts (LLM usage, activity
 //   charts, journal, owner replies, ignored prerequisites, webhook test),
@@ -27,7 +29,7 @@ import { MAX_WORDS, sanitizeWords } from "../blocked-words.ts";
 import { adminToolsRoute } from "./admin-tools.ts";
 import { adminConsoleRoute } from "./admin-console.ts";
 import { database } from "../db.ts";
-import { accountList, accountStats } from "../account-store.ts";
+import { accountGains, accountList, accountStats, checkAccount } from "../account-store.ts";
 
 export const adminRoute = new Hono();
 
@@ -76,6 +78,36 @@ adminRoute.get("/accounts", (c) => {
     return c.json({ ...accountStats(db), list: accountList(db), coinAlert24h: env.coinAlert24h });
   } catch (e) {
     console.error("admin: account stats failed", e);
+    return c.json({ error: "Base indisponible." }, 503);
+  }
+});
+
+adminRoute.get("/accounts/:id{[0-9]+}", (c) => {
+  try {
+    const gains = accountGains(database(), Number(c.req.param("id")));
+    return gains ? c.json(gains) : c.json({ error: "Compte introuvable." }, 404);
+  } catch (e) {
+    console.error("admin: account read failed", e);
+    return c.json({ error: "Base indisponible." }, 503);
+  }
+});
+
+adminRoute.post("/accounts/:id{[0-9]+}/check", async (c) => {
+  let payload: { withdraw?: unknown };
+  try {
+    payload = await c.req.json();
+  } catch {
+    return c.json({ error: "Requête invalide." }, 400);
+  }
+  const id = Number(c.req.param("id"));
+  const withdraw = payload?.withdraw === true;
+  try {
+    const taken = checkAccount(database(), id, withdraw);
+    if (taken === null) return c.json({ error: "Compte introuvable." }, 404);
+    audit(c, withdraw ? "account.withdraw" : "account.check", withdraw ? `compte #${id}, ${taken} pièces` : `compte #${id}`);
+    return c.json({ ok: true, taken });
+  } catch (e) {
+    console.error("admin: account check failed", e);
     return c.json({ error: "Base indisponible." }, 503);
   }
 });
