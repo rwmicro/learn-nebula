@@ -7,7 +7,7 @@ import { Hono, type Context } from "hono";
 import { stream } from "hono/streaming";
 import { env, canGenerate } from "../env.ts";
 import { Cooldown, InFlight, Quota } from "../ratelimit.ts";
-import { getIp, ndLine } from "../http.ts";
+import { asText, getIp, jsonBody, ndLine } from "../http.ts";
 import { search, scopePrefix, ragState, askTopK, ASK_MIN_SCORE } from "../rag.ts";
 import { anthropicDeltas, chatConfig, openaiChatDeltas } from "../llm.ts";
 import { logQuestion, type RetrievalStats } from "../db.ts";
@@ -27,12 +27,13 @@ const MAX_QUESTION = 1000;
 const MAX_SELECTION = 4000;
 const MAX_TOKENS = 1024;
 
-const REPLY_LANGS = new Set(["fr", "en", "es", "zh", "id"]);
+const REPLY_LANGS = new Set(["fr", "en", "es", "zh", "ar", "id"]);
 const DEFAULT_Q: Record<string, string> = {
   fr: "Explique ce passage.",
   en: "Explain this passage.",
   es: "Explica este pasaje.",
   zh: "解释这段内容。",
+  ar: "اشرح هذا المقطع.",
   id: "Jelaskan bagian ini.",
 };
 
@@ -70,6 +71,10 @@ const quota = new Quota(env.askHourly, 3_600_000);
 const daily = env.askDaily > 0 ? new Quota(env.askDaily, 86_400_000) : null;
 const DAILY_KEY = "ask:all";
 const inflight = new InFlight();
+// /api/ask/context only embeds the question, like /api/search: the caps above
+// guard the paid LLM, and made a question asked again within 3 seconds (after
+// « Arrêter », or a quick follow-up) answer « Trop de questions ».
+const contextQuota = new Quota(20, 60_000);
 
 /** Calls counted against the daily backstop over the last 24 h, for /admin
  *  (null limit = no cap configured, so nothing is counted). */
@@ -97,6 +102,15 @@ function admit(c: Context): { ip: string } | { res: Response } {
     return { res: c.json({ error: "Une requête est déjà en cours." }, 429) };
   }
   inflight.add(ip);
+  return { ip };
+}
+
+/** The guard of /api/ask/context: nothing paid behind it. */
+function admitContext(c: Context): { ip: string } | { res: Response } {
+  const ip = getIp(c);
+  if (ip !== "anon" && contextQuota.exceeded(`context:${ip}`)) {
+    return { res: c.json({ error: "Trop de requêtes — réessaie dans un instant." }, 429) };
+  }
   return { ip };
 }
 
@@ -158,16 +172,6 @@ function sourcePassage(text: string): { crumb?: string; excerpt?: string } {
   return { ...(crumb ? { crumb } : {}), ...(excerpt ? { excerpt } : {}) };
 }
 
-type AskPayload = {
-  question?: string;
-  selection?: string;
-  locale?: string;
-  scope?: string;
-  lang?: string;
-  socratic?: boolean;
-  /** "large": the reader's own provider reads more excerpts. */
-  budget?: string;
-};
 type Prepared = {
   ip: string;
   system: string;
@@ -178,26 +182,25 @@ type Prepared = {
 /** Everything /api/ask does before generating: validation, the cost guards,
  *  retrieval, the questions log and the prompt. Shared with /api/ask/context,
  *  which hands the prompt to the browser's own model instead. */
-async function prepareAsk(c: Context): Promise<Prepared | { res: Response }> {
-  let payload: AskPayload;
-  try {
-    payload = await c.req.json();
-  } catch {
-    return { res: c.json({ error: "Requête invalide." }, 400) };
-  }
+async function prepareAsk(c: Context, guard = admit): Promise<Prepared | { res: Response }> {
+  // question, selection, locale, scope, lang, socratic, and budget ("large":
+  // the reader's own provider reads more excerpts).
+  const payload = await jsonBody(c);
+  if (!payload) return { res: c.json({ error: "Requête invalide." }, 400) };
 
-  const replyLang = REPLY_LANGS.has(payload.locale ?? "") ? payload.locale! : "fr";
+  const locale = asText(payload.locale);
+  const replyLang = REPLY_LANGS.has(locale) ? locale : "fr";
   // The question's language as the browser detected it (LanguageDetector),
   // checked against an allow-list; "" = let the model follow the question.
   const lang = replyLangHint(payload.lang);
   const socratic = payload.socratic === true;
-  const selection = (payload.selection ?? "").trim().slice(0, MAX_SELECTION);
+  const selection = asText(payload.selection).trim().slice(0, MAX_SELECTION);
   const question = (
-    (payload.question ?? "").trim() || (selection ? DEFAULT_Q[replyLang] : "")
+    asText(payload.question).trim() || (selection ? DEFAULT_Q[replyLang] : "")
   ).slice(0, MAX_QUESTION);
   if (!question) return { res: c.json({ error: "Question manquante." }, 400) };
 
-  const gate = admit(c);
+  const gate = guard(c);
   if ("res" in gate) return gate;
   const { ip } = gate;
 
@@ -284,9 +287,8 @@ askRoute.post("/", async (c) => {
 // The same retrieval and prompt, without generating: the browser runs its own
 // model (lib/client/local-llm.ts) on them, so this works with no LLM backend at all.
 askRoute.post("/context", async (c) => {
-  const p = await prepareAsk(c);
+  const p = await prepareAsk(c, admitContext);
   if ("res" in p) return p.res;
-  inflight.delete(p.ip);
   c.header("cache-control", "no-store");
   return c.json({ system: p.system, user: p.userContent, sources: p.sources });
 });
@@ -300,15 +302,11 @@ askRoute.post("/explain", async (c) => {
   if (!canGenerate()) {
     return c.json({ error: "Assistant non configuré (aucun backend LLM)." }, 503);
   }
-  let payload: { passage?: string; explanation?: string; title?: string; lang?: string };
-  try {
-    payload = await c.req.json();
-  } catch {
-    return c.json({ error: "Requête invalide." }, 400);
-  }
-  const passage = String(payload.passage ?? "").trim().slice(0, MAX_EXPLAIN_PASSAGE);
-  const explanation = String(payload.explanation ?? "").trim().slice(0, MAX_EXPLAIN_TEXT);
-  const title = String(payload.title ?? "").replace(/\s+/g, " ").trim().slice(0, MAX_EXPLAIN_TITLE);
+  const payload = await jsonBody(c);
+  if (!payload) return c.json({ error: "Requête invalide." }, 400);
+  const passage = asText(payload.passage).trim().slice(0, MAX_EXPLAIN_PASSAGE);
+  const explanation = asText(payload.explanation).trim().slice(0, MAX_EXPLAIN_TEXT);
+  const title = asText(payload.title).replace(/\s+/g, " ").trim().slice(0, MAX_EXPLAIN_TITLE);
   if (!passage || !explanation) return c.json({ error: "Passage ou explication manquant." }, 400);
 
   const gate = admit(c);

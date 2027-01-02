@@ -403,7 +403,10 @@ image tag in `ci.yml` together with `@playwright/test`.
   WebGPU in a module worker, `public/js/local-llm-worker.js` →
   `local-llm.worker.js`, ort runtime self-hosted in `public/ort/` by
   `scripts/copy-ort.mjs`, weights from Hugging Face, hence `https://*.hf.co` in
-  `connect-src`; consent sheet, then a settings page to delete it). The server
+  `connect-src`; consent sheet, then a settings page to delete it). The
+  weights are stored in 8 MB parts as they arrive (`lib/model-parts.ts`, the
+  worker's `env.customCache`): iOS cuts the download when the app is left, so
+  it resumes from the last part; never go back to one big cache entry. The server
   only retrieves: `/api/ask/context` (same retrieval and prompt as `/api/ask`,
   no LLM backend). **`SERVER_LLM_OFFERED = false`**: the server's own
   generation (`/api/ask`, `/api/ask/explain`, `/api/translate`) and its client

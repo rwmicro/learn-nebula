@@ -302,7 +302,7 @@ export function LanguagePartner({ notes }: { notes: Partial<Record<PartnerLang, 
   const [route, setRoute] = useState<AiRoute | null>(null);
   const [mode, setMode] = useState<ListenMode>("none");
   const [dl, setDl] = useState<{ pct: number } | null>(null);
-  const [corrector, setCorrector] = useState<{ supported: boolean; on: boolean; dl: number | null }>({
+  const [corrector, setCorrector] = useState<{ supported: boolean; on: boolean; dl: number | null; why?: string }>({
     supported: false,
     on: false,
     dl: null,
@@ -336,6 +336,9 @@ export function LanguagePartner({ notes }: { notes: Partial<Record<PartnerLang, 
   const listening = useRef<Listening | null>(null);
   const speaking = useRef<Speaking | null>(null);
   const abort = useRef<AbortController | null>(null);
+  /** The conversation going on: what comes back from a model for one the
+   *  reader has left (a download, a correction) is dropped. */
+  const talkId = useRef(0);
   const turnsRef = useRef<Turn[]>([]);
   const log = useRef<HTMLOListElement | null>(null);
   const pressAt = useRef(0);
@@ -401,6 +404,7 @@ export function LanguagePartner({ notes }: { notes: Partial<Record<PartnerLang, 
       listening.current?.cancel();
       speaking.current?.stop();
       abort.current?.abort();
+      talkId.current = -1;
     },
     [],
   );
@@ -445,8 +449,9 @@ export function LanguagePartner({ notes }: { notes: Partial<Record<PartnerLang, 
       const ok = await loadLocalModel();
       off();
       setDl(null);
+      if (!ok) return null;
       setRoute("local");
-      return ok ? "local" : null;
+      return "local";
     }
     return null;
   };
@@ -461,9 +466,17 @@ export function LanguagePartner({ notes }: { notes: Partial<Record<PartnerLang, 
     return h;
   };
 
+  /** After a failure: Nano may have just been set aside, or the model's files
+   *  be gone. « Réessayer » then takes the engine that is left, or the same
+   *  one again when there is no other (one crash is often just that). */
+  const askRouteAgain = () => void aiRoute(lang).then((r) => r !== "none" && setRoute(r));
+
   const partnerAnswers = async (list: Turn[]) => {
+    const talk = talkId.current;
     const r = await ensureModel();
+    if (talk !== talkId.current) return; // left while the model loaded
     if (!r) {
+      askRouteAgain();
       setFailWhy(localModelError());
       setFailed(true);
       setState("idle");
@@ -494,10 +507,12 @@ export function LanguagePartner({ notes }: { notes: Partial<Record<PartnerLang, 
     } catch {
       return; // aborted: the scene was left
     }
+    if (talk !== talkId.current) return;
     const reply = raw ? parseReply(raw) : null;
     if (!reply?.line) {
       setTurns(list);
       setFailWhy(r === "local" ? localModelError() : r === "provider" ? providerError() : "");
+      askRouteAgain();
       setFailed(true);
       setState("idle");
       return;
@@ -513,6 +528,7 @@ export function LanguagePartner({ notes }: { notes: Partial<Record<PartnerLang, 
 
   const correct = async (idx: number, said: string) => {
     if (!corrector.on) return;
+    const talk = talkId.current;
     let raw: string | null = null;
     try {
       raw = await promptLocal({ model: CORRECTOR, system: correctorSystem(lang, locale), prompt: said, maxTokens: 70 });
@@ -520,7 +536,7 @@ export function LanguagePartner({ notes }: { notes: Partial<Record<PartnerLang, 
       return;
     }
     const c = raw ? parseCorrection(raw, said) : null;
-    if (!c) return;
+    if (!c || talk !== talkId.current) return;
     setTurns((ts) =>
       ts.map((tu, i) => (i === idx ? { ...tu, diff: wordDiff(said, c.fixed), fixed: c.fixed, why: c.why, via: "corrector" } : tu)),
     );
@@ -547,6 +563,7 @@ export function LanguagePartner({ notes }: { notes: Partial<Record<PartnerLang, 
   // --- starting and leaving a scene -------------------------------------------
 
   const startTalk = async () => {
+    talkId.current++;
     unlockAudio();
     speaking.current?.stop();
     setPhase("talk");
@@ -566,6 +583,7 @@ export function LanguagePartner({ notes }: { notes: Partial<Record<PartnerLang, 
     listening.current = null;
     speaking.current?.stop();
     abort.current?.abort();
+    talkId.current++;
     setState("idle");
     setInterim("");
     if (to === "review") {
@@ -1000,22 +1018,27 @@ export function LanguagePartner({ notes }: { notes: Partial<Record<PartnerLang, 
                 onChange={(e) => {
                   const on = e.target.checked;
                   setCorrectorEnabled(on);
-                  setCorrector((c) => ({ ...c, on }));
+                  setCorrector((c) => ({ ...c, on, why: undefined }));
                   if (on) {
                     const off = onLoadProgress(
                       (p) => setCorrector((c) => ({ ...c, dl: Math.floor((p.loaded / Math.max(1, p.total)) * 100) })),
                       CORRECTOR,
                     );
-                    void loadLocalModel(CORRECTOR).then(() => {
+                    void loadLocalModel(CORRECTOR).then((ok) => {
                       off();
-                      setCorrector((c) => ({ ...c, dl: null }));
+                      // Failed: unticked, with the reason, not a tick for a
+                      // corrector that never corrects.
+                      if (!ok && correctorEnabled()) {
+                        setCorrectorEnabled(false);
+                        setCorrector((c) => ({ ...c, on: false, dl: null, why: localModelError() || "?" }));
+                      } else setCorrector((c) => ({ ...c, dl: null }));
                     });
                   } else void deleteCorrector();
                 }}
               />
               <span>
                 {tr("parler.corrector", { n: CORRECTOR.gb.toLocaleString(locale) })}
-                <small>{corrector.dl !== null ? tr("parler.downloading", { p: corrector.dl }) : tr("parler.correctorHint")}</small>
+                <small>{corrector.dl !== null ? tr("parler.downloading", { p: corrector.dl }) : corrector.why ? tr("chat.dlFailed", { why: corrector.why }) : tr("parler.correctorHint")}</small>
               </span>
             </label>
           </div>
@@ -1431,6 +1454,10 @@ export function LanguagePartner({ notes }: { notes: Partial<Record<PartnerLang, 
             {tr("parler.retry")}
           </button>
           {failWhy && <small className="pt-error-why">{tr("parler.failedWhy", { why: failWhy })}</small>}
+          {/* « Réessayer » would now download it: say so first. */}
+          {route === "download" && (
+            <small className="pt-error-why">{tr("parler.needsDownload", { n: localModel().gb.toLocaleString(locale) })}</small>
+          )}
         </p>
       )}
       {dl && <p className="pt-device">{tr("parler.downloading", { p: dl.pct })}</p>}

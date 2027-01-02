@@ -17,6 +17,7 @@ import {
   TextStreamer,
   InterruptableStoppingCriteria,
 } from "@huggingface/transformers";
+import { partsCache } from "../../lib/model-parts.ts";
 
 // The models lib/client/local-llm.ts may ask for: the assistant's (Qwen3.5-2B, or
 // LFM2-700M on iOS) and the optional corrector of /parler/ (Qwen3.5-4B).
@@ -36,6 +37,25 @@ env.backends.onnx.wasm.wasmPaths = {
 // /ort/ files are cached by the browser like any static file.
 env.useWasmCache = false;
 env.allowLocalModels = false;
+// The weights are kept part by part as they arrive, so a download that was
+// cut (an iPhone leaving the app) goes on from there.
+env.useCustomCache = true;
+env.customCache = partsCache(() => caches.open("transformers-cache"), {
+  // Transformers.js gives no progress in Firefox for what comes from a cache.
+  onProgress: /firefox/i.test(navigator.userAgent) ? partProgress : undefined,
+});
+const partsSeen = new Map(); // url → {loaded, total}
+function partProgress(url, loaded, total) {
+  partsSeen.set(url, { loaded, total });
+  const model = [...MODELS].find((m) => url.includes(`/${m}/`));
+  const sum = { loaded: 0, total: 0 };
+  for (const [u, p] of partsSeen)
+    if (u.includes(`/${model}/`)) {
+      sum.loaded += p.loaded;
+      sum.total += p.total;
+    }
+  self.postMessage({ type: "progress", model, ...sum });
+}
 
 // One pipeline per model asked for (the corrector loads beside the assistant).
 const generators = new Map();
@@ -62,7 +82,7 @@ function load(dtype, model) {
     dtype,
     device: "webgpu",
     progress_callback(p) {
-      if (p.status === "progress_total" && p.total > 0) {
+      if (p.status === "progress_total" && p.total > 0 && !partsSeen.size) {
         self.postMessage({ type: "progress", model: id, loaded: p.loaded, total: p.total });
       }
     },

@@ -205,15 +205,20 @@ export interface DownloadClock {
   loaded0: number;
 }
 
+/** More than this at once was read from the device (a resumed download), not
+ *  downloaded. */
+const FROM_DISK = 4_000_000;
+
 /** Restarts the clock when a new download begins (fewer bytes than the last
- *  sample), and starts it on the first sample. */
+ *  sample) and while the part already on the device is read back; starts it
+ *  on the first sample. */
 export function tickDownload(
   clock: DownloadClock | null,
   last: number,
   loaded: number,
   now: number,
 ): DownloadClock {
-  if (!clock || loaded < last) return { t0: now, loaded0: loaded };
+  if (!clock || loaded < last || loaded - last > FROM_DISK) return { t0: now, loaded0: loaded };
   return clock;
 }
 

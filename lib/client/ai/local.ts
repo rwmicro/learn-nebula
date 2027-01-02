@@ -3,7 +3,7 @@
 
 import type { Engine } from "../../ai-engines";
 import {
-  loadLocalModel,
+  loadLocalModelOrAbort,
   localModelCached,
   localModelEnabled,
   localModelError,
@@ -42,10 +42,11 @@ export const localEngine: Engine<"local"> = {
   },
   async openSeries(opts) {
     const off = onLoadProgress((p) => p.total > 0 && opts.onLoad?.(Math.min(1, p.loaded / p.total)));
-    const ok = await loadLocalModel();
-    off();
-    if (opts.signal?.aborted) throw new DOMException("Aborted", "AbortError");
-    if (!ok) return null;
+    try {
+      if (!(await loadLocalModelOrAbort(opts.signal))) return null;
+    } finally {
+      off();
+    }
     return {
       run: (prompt, o) => promptLocal({ system: opts.system, prompt, maxTokens: o?.maxTokens, signal: o?.signal }),
       close() {},
