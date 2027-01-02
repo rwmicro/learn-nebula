@@ -451,6 +451,14 @@ image tag in `ci.yml` together with `@playwright/test`.
   opt-in second model (`CORRECTOR`, Qwen3.5-4B, in the same worker beside
   the main one) rewrites it in its own prompt (`CORRIGE/POURQUOI`). Cards
   go to the language's "Situations" note deck.
+  Ears: the browser's SpeechRecognition, or, opt-in (`gk-device-ears`),
+  TinyASR on the device (`lib/tiny-asr.ts`: models per language, pinned
+  Hugging Face revision; `lib/client/device-ears.ts`: microphone;
+  `public/js/device-ears-worker.js` → `device-ears.worker.js`; the library's
+  own WebAssembly builds in `public/ears/`, Apache 2.0, named by commit: bump
+  them with the revision). When it is on, a failed load is an error, never a
+  silent return to the browser's cloud service. The expressions are not given
+  to it as context: it would hear what the reader should have said.
 - **Échecs** (`/echecs/`, `components/play/ChessHub.tsx`: "Jouer" =
   `ChessPlay`, "S'entraîner" = `ChessTraining` → `ChessRun` in
   `ChessPuzzle.tsx`; `#entrainer=<motif>` opens a run). Problems are a sample

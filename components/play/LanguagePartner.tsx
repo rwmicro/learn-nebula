@@ -72,6 +72,8 @@ import {
   type ListenMode,
   type Speaking,
 } from "@/lib/client/partner-voice";
+import { earsOn, earsSupported, releaseEars, setEars } from "@/lib/client/device-ears";
+import { EARS_MB } from "@/lib/tiny-asr";
 import { normaliseSpoken } from "@/lib/speech-match";
 import { scrollMotion } from "@/lib/client/scroll-motion";
 
@@ -300,7 +302,7 @@ export function LanguagePartner({ notes }: { notes: Partial<Record<PartnerLang, 
   const [reached, setReached] = useState<[boolean, boolean]>([false, false]);
   const [hint, setHint] = useState<0 | 1 | 2 | 3>(0);
   const [hintsUsed, setHintsUsed] = useState(0);
-  const [state, setState] = useState<"idle" | "listening" | "thinking" | "speaking">("idle");
+  const [state, setState] = useState<"idle" | "listening" | "hearing" | "thinking" | "speaking">("idle");
   const [interim, setInterim] = useState("");
   const [typing, setTyping] = useState(false);
   const [draft, setDraft] = useState("");
@@ -314,6 +316,10 @@ export function LanguagePartner({ notes }: { notes: Partial<Record<PartnerLang, 
   const [canNatural, setCanNatural] = useState(false);
   /** The natural voice downloading (0–100), while a line waits for it. */
   const [voicePct, setVoicePct] = useState<number | null>(null);
+  /** TinyASR (lib/client/device-ears.ts): possible here, turned on, and its
+   *  model downloading (0–100). */
+  const [ears, setEarsState] = useState({ supported: false, on: false });
+  const [earsPct, setEarsPct] = useState<number | null>(null);
   /** No system voice for the language (Arabic, Hindi on many phones). */
   const [noVoice, setNoVoice] = useState(false);
   /** Why the partner last failed to answer (the model's own message). */
@@ -327,6 +333,8 @@ export function LanguagePartner({ notes }: { notes: Partial<Record<PartnerLang, 
   const turnsRef = useRef<Turn[]>([]);
   const log = useRef<HTMLOListElement | null>(null);
   const pressAt = useRef(0);
+  /** Changes when what is being read must no longer be sent. */
+  const hearingRun = useRef(0);
 
   const { lang, level, scene, swapped } = prefs;
   const data = PARTNER_DATA[lang];
@@ -347,6 +355,7 @@ export function LanguagePartner({ notes }: { notes: Partial<Record<PartnerLang, 
       setProgress(parseProgress(localStorage.getItem(PARTNER_KEY)));
       setHistory(parseHistory(localStorage.getItem(HISTORY_KEY)));
       setNatural(naturalVoiceOn());
+      setEarsState({ supported: earsSupported(), on: earsOn() });
     } catch {
       /* storage blocked */
     }
@@ -389,6 +398,7 @@ export function LanguagePartner({ notes }: { notes: Partial<Record<PartnerLang, 
       listening.current?.cancel();
       speaking.current?.stop();
       abort.current?.abort();
+      releaseEars();
     },
     [],
   );
@@ -412,6 +422,14 @@ export function LanguagePartner({ notes }: { notes: Partial<Record<PartnerLang, 
   const hearNow = (text: string, rate: number) => {
     unlockAudio();
     hear(text, rate);
+  };
+
+  /** Get the ears ready for the language, showing TinyASR's download. */
+  const prepareEars = async (): Promise<ListenMode> => {
+    const m = await prepareListening(tag, (p) => setEarsPct(p < 100 ? p : null));
+    setEarsPct(null);
+    setMode(m);
+    return m;
   };
 
   // --- the model --------------------------------------------------------------
@@ -539,11 +557,12 @@ export function LanguagePartner({ notes }: { notes: Partial<Record<PartnerLang, 
     setShown(new Set());
     setFailed(false);
     setWord(null);
-    if (canListen()) void prepareListening(tag).then(setMode);
+    if (canListen()) void prepareEars();
     await partnerAnswers([]);
   };
 
   const leave = (to: Phase) => {
+    hearingRun.current++;
     listening.current?.cancel();
     listening.current = null;
     speaking.current?.stop();
@@ -576,13 +595,15 @@ export function LanguagePartner({ notes }: { notes: Partial<Record<PartnerLang, 
   // --- push to talk -----------------------------------------------------------
 
   const startListening = () => {
-    if (state === "thinking" || listening.current) return;
+    if (state === "thinking" || state === "hearing" || listening.current) return;
     speaking.current?.stop();
     setWord(null);
     setMicError(null);
     // The recogniser may stop by itself (Safari after a silence, or on an
     // error): what was heard is sent as if the button had been released.
     const l = listen(tag, mode === "none" ? "cloud" : mode, setInterim, (error) => {
+      // TinyASR's model failed: known only after the button was released.
+      if (error === "model") return setMicError(error);
       if (listening.current !== l) return;
       if (error) {
         listening.current = null;
@@ -607,14 +628,20 @@ export function LanguagePartner({ notes }: { notes: Partial<Record<PartnerLang, 
     const l = listening.current;
     if (!l) return;
     listening.current = null;
+    const run = ++hearingRun.current;
     if (!send) {
       l.cancel();
       setState("idle");
       setInterim("");
       return;
     }
+    // TinyASR reads the line once it is over: a moment, or the time left of
+    // its download. The button waits with it.
+    setState("hearing");
     const alts = await l.stop();
     setInterim("");
+    // The scene was left, or the line cancelled, meanwhile.
+    if (hearingRun.current !== run) return;
     setState("idle");
     if (alts[0]) await say(alts[0]);
   };
@@ -689,10 +716,11 @@ export function LanguagePartner({ notes }: { notes: Partial<Record<PartnerLang, 
   const repeat = async (i: number, e: SceneExpr) => {
     unlockAudio();
     if (listening.current) return;
-    const m = await prepareListening(tag);
+    const m = await prepareEars();
+    if (listening.current) return;
     const l = listen(tag, m === "none" ? "cloud" : m, undefined, (error) => {
-      if (listening.current !== l || !error) return;
-      listening.current = null;
+      if (!error || (error !== "model" && listening.current !== l)) return;
+      if (listening.current === l) listening.current = null;
       setWarm((w) => ({ ...w, [i]: "close" }));
       setMicError(error);
     });
@@ -701,6 +729,7 @@ export function LanguagePartner({ notes }: { notes: Partial<Record<PartnerLang, 
     setWarm((w) => ({ ...w, [i]: "listening" }));
     // A short line: listen for its length plus a margin, then judge.
     const ms = 1800 + e.t.length * 90;
+    await l.started;
     setTimeout(async () => {
       if (listening.current !== l) return;
       listening.current = null;
@@ -787,9 +816,14 @@ export function LanguagePartner({ notes }: { notes: Partial<Record<PartnerLang, 
           )}
         </p>
       )}
+      {earsPct !== null && (
+        <p className="pt-device" role="status">
+          {tr("parler.earsLoading", { p: earsPct })}
+        </p>
+      )}
       {micError && (
         <p className="pt-notice" role="alert">
-          {tr("parler.micError", { e: micError })}
+          {micError === "model" ? tr("parler.earsFailed") : tr("parler.micError", { e: micError })}
         </p>
       )}
     </>
@@ -992,6 +1026,30 @@ export function LanguagePartner({ notes }: { notes: Partial<Record<PartnerLang, 
             <span>
               {tr("parler.naturalVoice")}
               <small>{tr("parler.naturalVoiceHint")}</small>
+            </span>
+          </label>
+        )}
+
+        {ears.supported && (
+          <label className="pt-swap">
+            <input
+              type="checkbox"
+              checked={ears.on}
+              onChange={(e) => {
+                const on = e.target.checked;
+                setEars(on);
+                setEarsState((c) => ({ ...c, on }));
+                setMicError(null);
+                if (on) void prepareEars();
+                else {
+                  setEarsPct(null);
+                  void listenMode(tag).then(setMode);
+                }
+              }}
+            />
+            <span>
+              {tr("parler.ears")}
+              <small>{earsPct !== null ? tr("parler.earsLoading", { p: earsPct }) : tr("parler.earsHint", { n: EARS_MB })}</small>
             </span>
           </label>
         )}
@@ -1298,7 +1356,7 @@ export function LanguagePartner({ notes }: { notes: Partial<Record<PartnerLang, 
 
   // --- the conversation -------------------------------------------------------
 
-  const busy = state === "thinking";
+  const busy = state === "thinking" || state === "hearing";
   return (
     <div className="pt pt-talk">
       <div className="pt-top">
@@ -1553,13 +1611,15 @@ export function LanguagePartner({ notes }: { notes: Partial<Record<PartnerLang, 
         <p className="pt-mic-label">
           {state === "listening"
             ? tr("parler.releaseToSend")
-            : state === "thinking"
-              ? tr("parler.thinking", { name: who })
-              : state === "speaking"
-                ? tr("parler.speaking", { name: who })
-                : canListen()
-                  ? tr("parler.holdToTalk")
-                  : ""}
+            : state === "hearing"
+              ? tr("parler.hearing")
+              : state === "thinking"
+                ? tr("parler.thinking", { name: who })
+                : state === "speaking"
+                  ? tr("parler.speaking", { name: who })
+                  : canListen()
+                    ? tr("parler.holdToTalk")
+                    : ""}
           {state === "listening" && (
             <button type="button" className="pt-link" onClick={() => void stopListening(false)}>
               {tr("parler.cancel")}

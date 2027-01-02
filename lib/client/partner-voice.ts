@@ -1,14 +1,16 @@
 // The ears and the voice of /parler/'s partner (components/play/LanguagePartner.tsx).
 //
-// Listening: the browser's speech recognition, on the device when it has the
-// language pack (Chrome's `processLocally`, installed once on a click), else
+// Listening: TinyASR on the device when the reader turned it on
+// (lib/client/device-ears.ts), else the browser's speech recognition, on the
+// device when it has the language pack (Chrome's `processLocally`, installed once on a click), else
 // the browser's own service (Google in Chrome, Apple in Safari): the page
-// says which. Firefox has none: the keyboard stays.
+// says which. Firefox has none: the keyboard stays, until TinyASR is on.
 //
 // Speaking: the natural voice (Piper, lib/client/piper-voice.ts) when the reader
 // turned it on in a note ("Voix naturelle") and the language has one, else
 // the best system voice. Both feature-detect and never throw.
 
+import { earsOn, listenOnDevice, loadEars } from "./device-ears";
 import { piperSupported, piperVoiceFor, readWithPiper, type PiperReading } from "./piper-voice";
 
 type SR = {
@@ -37,16 +39,18 @@ function recogniser(): SR | null {
 }
 
 export function canListen(): boolean {
-  return recogniser() !== null;
+  return earsOn() || recogniser() !== null;
 }
 
-/** "local": on the device; "cloud": the browser's service; "none". */
-export type ListenMode = "local" | "cloud" | "none";
+/** "tiny": TinyASR on the device; "local": the browser's own recognition, on
+ *  the device; "cloud": the browser's service; "none". */
+export type ListenMode = "tiny" | "local" | "cloud" | "none";
 
 const modes = new Map<string, Promise<ListenMode>>();
 
 /** How `tag` would be recognised here, without installing anything. */
 export function listenMode(tag: string): Promise<ListenMode> {
+  if (earsOn()) return Promise.resolve("tiny");
   const R = recogniser();
   if (!R) return Promise.resolve("none");
   if (!modes.has(tag))
@@ -65,9 +69,16 @@ export function listenMode(tag: string): Promise<ListenMode> {
   return modes.get(tag)!;
 }
 
-/** Install the language pack when the browser offers one (call it from a
- *  click: install() wants a user activation). Resolves the mode to use. */
-export async function prepareListening(tag: string): Promise<ListenMode> {
+/** Fetch TinyASR's model for the language (`onProgress`: 0–100), or install
+ *  the browser's language pack when it offers one (call it from a click:
+ *  install() wants a user activation). Resolves the mode to use. */
+export async function prepareListening(tag: string, onProgress?: (pct: number) => void): Promise<ListenMode> {
+  if (earsOn()) {
+    // Stays "tiny" when it fails: the voice never goes to the browser's
+    // service behind the reader's back. The line then ends in an error.
+    await loadEars(tag, onProgress);
+    return "tiny";
+  }
   const R = recogniser();
   if (!R) return "none";
   if ((await listenMode(tag)) === "local") return "local";
@@ -90,6 +101,8 @@ export interface Listening {
   stop(): Promise<string[]>;
   /** Stop and drop what was heard. */
   cancel(): void;
+  /** Resolves once the microphone is on, where that takes a moment. */
+  started?: Promise<void>;
 }
 
 /** iOS routes Web Audio to the earpiece, quietly, once the microphone was
@@ -114,6 +127,10 @@ export function listen(
   onInterim?: (text: string) => void,
   onEnd?: (error: string | null) => void,
 ): Listening | null {
+  if (mode === "tiny") {
+    audioSession("play-and-record");
+    return listenOnDevice(tag, onEnd);
+  }
   const R = recogniser();
   if (!R || mode === "none") return null;
   let r: SRInstance;

@@ -476,3 +476,103 @@ test("the language is picked from a list, the coming ones greyed", async ({
   );
   expect(saved.lang).toBe("de");
 });
+
+test.describe("Parler: TinyASR, the recognition on the device", () => {
+  // The site's service worker would fetch the script past page.route().
+  test.use({ serviceWorkers: "block" });
+
+  // The worker is a stand-in (no 30 MB model here): it answers one line, if
+  // it was asked for the right model and language with a real recording.
+  const worker = (fail) => `
+    onmessage = (e) => {
+      const m = e.data;
+      if (${fail}) return postMessage({ type: "error", id: m.id, message: "offline" });
+      if (m.type === "load") return postMessage({ type: "ready", id: m.id });
+      // A second of quiet is added around the recording.
+      const heard = m.file === "en-es-it-pt" && m.code === "es" && m.pcm.length > 16000;
+      postMessage({ type: "text", id: m.id, text: heard ? "¿Dónde está la estación?" : "" });
+    };`;
+
+  /** No recognition in the browser (Firefox), and a microphone that hums. */
+  async function firefoxLike(page, { fail = false } = {}) {
+    await page.route("**/js/device-ears.worker.js", (r) =>
+      r.fulfill({ contentType: "text/javascript", body: worker(fail) }),
+    );
+    await page.addInitScript(() => {
+      delete window.SpeechRecognition;
+      delete window.webkitSpeechRecognition;
+      window.SpeechRecognition = undefined;
+      window.webkitSpeechRecognition = undefined;
+      window.__mics = [];
+      const getUserMedia = async () => {
+        const ctx = new AudioContext();
+        const osc = ctx.createOscillator();
+        const out = ctx.createMediaStreamDestination();
+        osc.connect(out);
+        osc.start();
+        window.__mics.push(out.stream.getTracks()[0]);
+        return out.stream;
+      };
+      Object.defineProperty(navigator, "mediaDevices", {
+        value: { getUserMedia },
+        configurable: true,
+      });
+    });
+  }
+  const option = (page) =>
+    page.getByRole("checkbox", { name: /Reconnaissance vocale sur l'appareil/ });
+
+  test("turned on, it gives a microphone to a browser without recognition", async ({
+    page,
+    isMobile,
+  }) => {
+    await firefoxLike(page);
+    await page.goto("/parler/");
+    await expect(option(page)).not.toBeChecked();
+    await option(page).check();
+    await enterTalk(page);
+    await expect(option(page)).toHaveCount(0);
+
+    await tapMic(page, isMobile);
+    await expect(page.locator(".pt-mic")).toHaveClass(/is-live/);
+    await page.waitForTimeout(600);
+    await tapMic(page, isMobile);
+    await expect(page.locator(".pt-turn.is-me .pt-bubble")).toContainText(
+      "¿dónde está la estación?",
+    );
+    await expect(page.locator(".pt-goal.is-done")).toHaveCount(1);
+    await expect(page.locator(".pt-turn.is-partner")).toHaveCount(2);
+    // The microphone is let go after the line.
+    expect(
+      await page.evaluate(() => window.__mics.map((t) => t.readyState)),
+    ).toEqual(["ended"]);
+  });
+
+  test("a model that can't load says so, and the keyboard still works", async ({
+    page,
+    isMobile,
+  }) => {
+    await firefoxLike(page, { fail: true });
+    await page.goto("/parler/");
+    await option(page).check();
+    await enterTalk(page);
+    await tapMic(page, isMobile);
+    await page.waitForTimeout(600);
+    await tapMic(page, isMobile);
+    await expect(page.locator(".pt-notice[role=alert]")).toContainText(
+      "n'a pas pu se charger",
+    );
+    await expect(page.locator(".pt-turn.is-me")).toHaveCount(0);
+    await expect(page.locator(".pt-mic")).toBeEnabled();
+  });
+
+  test("off by default: the keyboard only, without recognition", async ({
+    page,
+  }) => {
+    await firefoxLike(page);
+    await page.goto("/parler/");
+    await startButton(page).click();
+    await page.getByRole("button", { name: "Aller dans la rue" }).click();
+    await expect(page.locator(".pt-nomic")).toBeVisible();
+  });
+});
