@@ -41,6 +41,7 @@ import {
   type NoteState,
   type PlacementAnswer,
 } from "@/lib/client/path-study";
+import { EXAM_KEY, loadExams, type ExamRecord } from "@/lib/path-exam";
 import type { PathQuizItem } from "@/lib/node/path-extras";
 import { ReviewSession, type Graded, type ReviewItem } from "@/components/review/ReviewSession";
 
@@ -75,10 +76,13 @@ export function ParcoursStudy({
   items,
   levels,
   nextPath,
+  exam = false,
 }: {
   pathSlug: string;
   notes: StudyNoteView[];
   items: PathQuizItem[];
+  /** The path has a final test (lib/path-exam.ts examOpen). */
+  exam?: boolean;
   /** The path's levels (lib/path-levels.ts), as note slugs; [] for a path
    *  short enough to stay one. */
   levels: string[][];
@@ -91,6 +95,7 @@ export function ParcoursStudy({
   const [known, setKnown] = useState<KnownStore>({});
   const [target, setTargetState] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
+  const [examDone, setExamDone] = useState<ExamRecord | null>(null);
   const [dialog, setDialog] = useState<"placement" | "review" | null>(null);
   // A level review: its number, else the whole path ("Réviser ce parcours").
   const [reviewLevel, setReviewLevel] = useState<number | null>(null);
@@ -108,13 +113,14 @@ export function ParcoursStudy({
     setKnown(r.known);
     const tg = loadTarget(pathSlug);
     setTargetState(tg && bySlug.has(tg) ? tg : null);
+    setExamDone(loadExams()[pathSlug] ?? null);
     setReady(true);
   }, [notes, pathSlug, bySlug]);
 
   useEffect(() => {
     reload();
     const onStorage = (e: StorageEvent) => {
-      if (isStudyKey(e.key)) reload();
+      if (isStudyKey(e.key) || e.key === EXAM_KEY) reload();
     };
     window.addEventListener("storage", onStorage);
     for (const ev of [CHANGE_EVENT, STUDY_EVENT, QUIZ_EVENT, "pageshow"]) window.addEventListener(ev, reload);
@@ -449,6 +455,21 @@ export function ParcoursStudy({
             )}
           </button>
         )}
+        {exam && (
+          <a className="parcours-tool" data-tool="exam" href={`/parcours/${pathSlug}/test/`}>
+            <span className="pt-long">{tr("pathExam.tool")}</span>
+            <span className="pt-short" aria-hidden="true">{tr("pathExam.toolShort")}</span>
+            {examDone && (
+              <span
+                className="parcours-tool-count"
+                title={tr(examDone.pass ? "pathExam.badge" : "pathExam.best", { n: examDone.best, total: examDone.of })}
+              >
+                {examDone.pass && "✓ "}
+                {examDone.best}/{examDone.of}
+              </span>
+            )}
+          </a>
+        )}
         <a className="parcours-tool" data-tool="sheet" href={`/parcours/${pathSlug}/fiche/`}>
           <span className="pt-long">{tr("parcours.sheet")}</span>
           <span className="pt-short" aria-hidden="true">{tr("road.sheet")}</span>
@@ -534,6 +555,7 @@ export function ParcoursStudy({
           nextNote={nextNote && started ? nextNote : null}
           nextLevel={levelOfNext >= 0 ? levelOfNext + 1 : null}
           nextPath={next ? null : nextPath}
+          examHref={exam && !next && !examDone?.pass ? `/parcours/${pathSlug}/test/` : null}
           tr={tr}
           time={time}
           onClose={dismiss}
@@ -601,6 +623,7 @@ function LevelDone({
   nextNote,
   nextLevel,
   nextPath,
+  examHref,
   tr,
   time,
   onClose,
@@ -612,6 +635,8 @@ function LevelDone({
   nextNote: StudyNoteView | null;
   nextLevel: number | null;
   nextPath: { slug: string; name: string; count: number } | null;
+  /** The path is over and its final test not passed yet. */
+  examHref: string | null;
   tr: Tr;
   time: (min: number) => string;
   onClose: () => void;
@@ -683,6 +708,11 @@ function LevelDone({
             {nextLevel && nextLevel !== level ? tr("parcours.levelNext", { n: nextLevel }) : tr("parcours.continue")}
           </span>
           <span className="parcours-cta-title">{nextNote.title}</span>
+          <span aria-hidden="true">→</span>
+        </a>
+      ) : examHref ? (
+        <a className="parcours-cta" href={examHref} onClick={onClose}>
+          <span className="parcours-cta-title">{tr("pathExam.tool")}</span>
           <span aria-hidden="true">→</span>
         </a>
       ) : nextPath ? (

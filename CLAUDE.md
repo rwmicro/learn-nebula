@@ -197,6 +197,12 @@ image tag in `ci.yml` together with `@playwright/test`.
   **`/parcours/<slug>/fiche/`** (printable revision sheet: definitions,
   `[!important]` key points via `lib/path-sheet.ts`, quiz questions, answers on
   the last page) are pure build-time pages.
+- **Final test of a path** (`/parcours/<slug>/test/`, `components/paths/PathExam.tsx`,
+  pure rules in `lib/path-exam.ts`): 20 `[!quiz]` questions spread over the
+  path, answered without help, then marked (choices by themselves, the rest by
+  the reader), the notes to read again, and a badge from 80 % (`gkPathExam`,
+  synced; shown on the path and in Jalons). Only paths with ≥ 10 questions over
+  ≥ a quarter of their notes have the page and its links (`examOpen`).
 - **Cyber widgets** (pack `cyber`, `public/js/cyber/*.js` → `widgets-cyber.bundle.js`,
   CSS `assets/css/widgets-cyber.css`): `echange` (protocol step by step),
   `pare-feu`, `cors`, `nat`, `tunnel-ssh`, `jwt` (real HS256 via Web Crypto),

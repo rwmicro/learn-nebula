@@ -348,6 +348,12 @@ export function loadAllNoteDecks(store: Store): Record<string, NoteDeck> {
 
 // --- Build-time extraction (path revision, /parcours/<slug>/) --------------
 
+/** One answer of a multiple-choice card: its label (HTML), right or wrong. */
+export interface QuizChoice {
+  t: string;
+  ok: boolean;
+}
+
 /** One `[!quiz]` card as rendered in a note's HTML. */
 export interface QuizItem {
   /** Question id (lib/node/markdown/callouts.ts quizId), the key in the note's entry. */
@@ -356,6 +362,20 @@ export interface QuizItem {
   domId: string;
   q: string;
   a: string;
+  /** A multiple-choice card's answers, in order. */
+  choices?: QuizChoice[];
+}
+
+/** The answer buttons of a multiple-choice card (callouts.ts choicesEl). */
+function extractChoices(block: string): QuizChoice[] {
+  const out: QuizChoice[] = [];
+  for (const part of block.split(/(?=<button\b[^>]*\bclass="quiz-choice")/).slice(1)) {
+    const label = part.match(
+      /<span class="quiz-choice-text">([\s\S]*?)<\/span>\s*(?:<span\b[^>]*\bclass="quiz-why"|<\/button>)/,
+    );
+    if (label) out.push({ t: label[1].trim(), ok: /^<button\b[^>]*\bdata-ok="1"/.test(part) });
+  }
+  return out;
 }
 
 /** The end of the element whose start tag ends at `from` (exclusive index of
@@ -383,7 +403,7 @@ const attr = (tag: string, name: string) =>
  */
 export function extractQuizItems(html: string): QuizItem[] {
   const out: QuizItem[] = [];
-  const start = /<div\b[^>]*\bclass="callout callout-quiz"[^>]*>/g;
+  const start = /<div\b[^>]*\bclass="callout callout-quiz(?: [^"]*)?"[^>]*>/g;
   for (let m = start.exec(html); m; m = start.exec(html)) {
     const tag = m[0];
     const bodyStart = m.index + tag.length;
@@ -401,11 +421,13 @@ export function extractQuizItems(html: string): QuizItem[] {
       const aEnd = closeDiv(block, from);
       if (aEnd > 0) a = block.slice(from, aEnd).replace(/<\/div\s*>$/i, "");
     }
+    const choices = extractChoices(block);
     out.push({
       id,
       domId: attr(tag, "id") || `q-${id}`,
       q: q.trim().slice(0, MAX_HTML),
       a: a.trim().slice(0, MAX_HTML),
+      ...(choices.length ? { choices } : {}),
     });
   }
   return out;

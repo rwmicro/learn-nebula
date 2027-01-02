@@ -133,6 +133,7 @@ export function PathRoad({
   family,
   discipline,
   levels,
+  exam = false,
 }: {
   pathSlug: string;
   pathName: string;
@@ -140,6 +141,8 @@ export function PathRoad({
   /** The vault folder of the path (English), which can pick its drawings. */
   discipline: string;
   levels: RoadLevel[];
+  /** The path has a final test (lib/path-exam.ts examOpen). */
+  exam?: boolean;
 }) {
   const locale = useLocale();
   const tr = (k: string, v?: Record<string, string | number>) => t(k, v, locale);
@@ -391,8 +394,8 @@ export function PathRoad({
                 <span>{tr("road.endReading")}</span>
               </div>
             </div>
-            <a className="road-end-go" href="/cartes/aujourdhui/">
-              {tr("road.endGo")}
+            <a className="road-end-go" href={exam ? `/parcours/${pathSlug}/test/` : "/cartes/aujourdhui/"}>
+              {tr(exam ? "pathExam.tool" : "road.endGo")}
             </a>
           </div>
         </div>

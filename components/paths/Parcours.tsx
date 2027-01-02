@@ -40,6 +40,7 @@ import { paintingFor, paintingForPath, paintingKey, paintingText, type Painting 
 import { DeskFrise, DeskHead, DeskLevelHead, NoteTitle } from "@/components/paths/ParcoursDetailDesk";
 import { ParcoursLevelsDesk } from "@/components/paths/ParcoursLevelsDesk";
 import { srcSet } from "@/lib/responsive-image";
+import { examOpen } from "@/lib/path-exam";
 
 /** A family's painting (lib/paintings.ts), as the backdrop of a heading:
  *  decorative, its credit carried by the caption next to it. */
@@ -341,6 +342,8 @@ export function ParcoursPage({
     quiz: extras.notes[n.slug]?.quiz ?? [],
   }));
   const hasQuiz = new Set(study.filter((n) => n.quiz.length).map((n) => n.slug));
+  // Too few questions (lib/path-exam.ts): no test, and no way to one.
+  const exam = examOpen(study.map((n) => n.quiz.length));
   const totalMinutes = study.reduce((sum, n) => sum + n.minutes, 0);
   const levels = pathLevels(path.notes);
   const figure = (
@@ -467,6 +470,7 @@ export function ParcoursPage({
         items={extras.items}
         levels={levels.length > 1 ? levels.map((l) => path.notes.slice(l.from, l.to).map((n) => n.slug)) : []}
         nextPath={path.next ?? null}
+        exam={exam}
       />
       </div>
       <div className="parcours-main">
@@ -486,6 +490,7 @@ export function ParcoursPage({
         pathName={path.name}
         family={pathFamily(path.discipline)}
         discipline={path.discipline}
+        exam={exam}
         levels={levels.map((lv) => {
           const notes = path.notes.slice(lv.from, lv.to);
           return {

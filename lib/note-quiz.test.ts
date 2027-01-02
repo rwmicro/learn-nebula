@@ -226,6 +226,20 @@ describe("extractQuizItems (build)", () => {
     expect(items[2].domId).toBe(`q-${items[2].id}-2`);
     expect(items[1].a).toContain("Oui.");
   });
+  it("keeps a multiple-choice card, with its answers", async () => {
+    const { html } = await renderMarkdown(
+      "> [!quiz] Combien vaut $1+1$ ?\n> - [ ] $3$\n>   Trop.\n> - [x] **Deux**\n> - [ ] Un\n>\n> Indice : compte.\n\n> [!quiz] Ouverte ?\n> Oui.",
+    );
+    const [choice, open] = extractQuizItems(html);
+    expect(choice.choices!.map((c) => c.ok)).toEqual([false, true, false]);
+    expect(choice.choices![0].t).toContain("katex");
+    expect(choice.choices![0].t).not.toContain("Trop");
+    expect(choice.choices![1].t).toBe("<strong>Deux</strong>");
+    expect(choice.choices![2].t).toBe("Un");
+    expect(choice.a).toContain("Deux");
+    expect(choice.a).not.toContain("compte");
+    expect(open.choices).toBeUndefined();
+  });
   it("returns nothing for a note without quiz", () => {
     expect(extractQuizItems("<p>rien</p>")).toEqual([]);
   });
