@@ -383,6 +383,88 @@
   color: var(--muted);
   font-size: 0.82rem;
 }
+/* A download under way: its words over a bar. */
+.pt-dl {
+  display: grid;
+  gap: 0.35rem;
+  max-width: 22rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+.pt-dl progress {
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border: 0;
+  border-radius: 3px;
+  background: var(--rule);
+  overflow: hidden;
+}
+.pt-dl progress::-webkit-progress-bar {
+  background: var(--rule);
+}
+.pt-dl progress::-webkit-progress-value {
+  background: var(--garden-fill);
+}
+.pt-dl progress::-moz-progress-bar {
+  background: var(--garden-fill);
+}
+.pt-mic-label .pt-dl {
+  width: min(18rem, 100%);
+  margin-inline: auto;
+}
+.pt-swap .pt-dl {
+  margin-top: 0.15rem;
+}
+/* "Turn the microphone on", where the browser can't listen by itself. */
+.pt-ears-offer {
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+  max-width: 17rem;
+  text-align: center;
+}
+.pt-warmup .pt-ears-offer {
+  justify-items: start;
+  max-width: none;
+  margin-bottom: 1rem;
+  text-align: start;
+}
+.pt-ears-offer small {
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+.pt-ears-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.4rem 1.1rem;
+  border: 0;
+  border-radius: var(--btn-radius);
+  background: var(--garden-fill);
+  color: var(--garden-fill-ink);
+  font: 600 1rem/1.2 var(--font-ui);
+  cursor: pointer;
+}
+.pt-ears-go svg {
+  flex: none;
+  width: 1.2rem;
+  height: 1.2rem;
+}
+.pt-ears-del {
+  margin-block-start: 0.5rem;
+  margin-inline-start: 1.75rem;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--btn-radius);
+  background: none;
+  color: var(--ink-2);
+  font: 500 0.85rem var(--font-ui);
+  cursor: pointer;
+}
 .pt-corrector {
   margin-top: 1.25rem;
   padding-top: 0.25rem;
@@ -945,6 +1027,14 @@
     opacity: 0.55;
   }
 }
+/* TinyASR shows no words while the reader speaks: the ring follows their
+   voice instead (--lvl, 0 to 1), so that it is clear they are heard. */
+.pt-mic.is-live.has-level {
+  animation: none;
+  box-shadow:
+    0 0 0 calc(3px + var(--lvl, 0) * 6px) color-mix(in srgb, var(--pt-live) 45%, transparent),
+    0 0 0 calc(5px + var(--lvl, 0) * 15px) color-mix(in srgb, var(--pt-live) 20%, transparent);
+}
 @keyframes pt-ring {
   0% {
     box-shadow: 0 0 0 0 rgb(194 65 12 / 0.45);
@@ -1134,7 +1224,7 @@
   line-height: 1.45;
 }
 .pt-talk .pt-notice {
-  margin: 0.5rem 0 0;
+  margin: 0.5rem 0 0.4rem;
 }
 .pt-error-why {
   display: block;

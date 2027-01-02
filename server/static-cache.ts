@@ -186,7 +186,8 @@ export function cacheControlFor(urlPath: string, versioned = false, status = 200
     urlPath.startsWith("/og/") ||
     // The chess engine's files carry their build's hash in the name
     // (stockfish-17.1-lite-single-03e3232.wasm, 7 MB): never re-asked for.
-    /^\/engine\/[^/]+-[0-9a-f]{7,}\.(?:js|wasm)$/.test(urlPath) ||
+    // Same for the ears of /parler/ (ears/tinyasr-82df8aa.wasm).
+    /^\/(?:engine|ears)\/[^/]+-[0-9a-f]{7,}\.(?:js|wasm)$/.test(urlPath) ||
     /^\/pagefind\/(?:fragment|index|filter)\//.test(urlPath) ||
     /^\/pagefind\/pagefind\.[a-z-]+_[0-9a-f]+\.pf_meta$/.test(urlPath) ||
     (versioned && /^\/(?:home-data|graph-data|palette-extra)\.json$/.test(urlPath))
