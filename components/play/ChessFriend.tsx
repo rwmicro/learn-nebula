@@ -2,10 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ADDED,
   FRIEND_KEY,
-  MINUTES,
-  SAY_MAX,
   again,
   boardOf,
   clockText,
@@ -32,12 +29,16 @@ import {
 import { START, captured, openingOf, sanFor } from "@/lib/chess-play";
 import { moveNumber } from "@/lib/chess-review";
 import { DuoLink, duoSupported, fetchIce, openRoom, type DuoError, type DuoRoom, type IceInfo } from "@/lib/client/duo-rtc";
+import { authConfig } from "@/lib/client/account-client";
 import { newGameId, saveGame } from "@/lib/client/chess-games";
+import { readPrefs, tellMove } from "@/lib/client/chess-sound";
 import { keepAwake } from "@/lib/client/wake-lock";
 import { recordActivity } from "@/lib/personal";
-import { encodeQr, qrPath } from "@/lib/qr";
 import { analyse } from "./chess-analysis";
 import { ChessBoard, PieceIcon } from "./ChessBoard";
+import { AddedChoice, MinuteDial } from "./ChessClock";
+import { MailSetup } from "./ChessMail";
+import { ShareLink, TalkSheet, useShare } from "./ChessShare";
 import { ChessIcon } from "./chess-icons";
 import { squareName } from "./chess-labels";
 import { BackLink, Crop, Sheet, useTop, type Tr } from "./chess-ui";
@@ -69,24 +70,6 @@ function save(s: SavedFriend | null) {
   }
 }
 
-function Qr({ text, label }: { text: string; label: string }) {
-  const qr = useMemo(() => {
-    try {
-      return encodeQr(text, "M");
-    } catch {
-      return null;
-    }
-  }, [text]);
-  if (!qr) return null;
-  const n = qr.size + 8;
-  return (
-    <svg className="chess-qr" viewBox={`0 0 ${n} ${n}`} role="img" aria-label={label} shapeRendering="crispEdges">
-      <rect width={n} height={n} fill="#fff" />
-      <path d={qrPath(qr, 4)} fill="#000" />
-    </svg>
-  );
-}
-
 /** The network's side of it: shown before connecting, on both ends. */
 function Privacy({ ice, relay, onRelay, tr }: { ice: IceInfo | null; relay: boolean; onRelay: (on: boolean) => void; tr: Tr }) {
   return (
@@ -105,11 +88,14 @@ function Privacy({ ice, relay, onRelay, tr }: { ice: IceInfo | null; relay: bool
   );
 }
 
-export function ChessFriend({ code, tr, locale }: { code: string | null; tr: Tr; locale: string }) {
-  return code ? <Room key={code} code={code} tr={tr} locale={locale} /> : <Invite tr={tr} />;
+export function ChessFriend({ code, mail, tr, locale }: { code: string | null; mail: boolean; tr: Tr; locale: string }) {
+  return code ? <Room key={code} code={code} tr={tr} locale={locale} /> : <Invite mail={mail} tr={tr} locale={locale} />;
 }
 
-function Invite({ tr }: { tr: Tr }) {
+/** Live, or by correspondence where the server has accounts (ChessMail.tsx). */
+function Invite({ mail, tr, locale }: { mail: boolean; tr: Tr; locale: string }) {
+  const [accounts, setAccounts] = useState(mail);
+  const [slow, setSlow] = useState(mail);
   const [min, setMin] = useState<number>(10);
   const [inc, setInc] = useState<number>(5);
   const [color, setColor] = useState<"w" | "b" | "random">("w");
@@ -124,10 +110,11 @@ function Invite({ tr }: { tr: Tr }) {
     setSaved(load());
     let live = true;
     void fetchIce().then((i) => live && setIce(i));
+    void authConfig().then((c) => live && setAccounts(c.enabled || mail));
     return () => {
       live = false;
     };
-  }, []);
+  }, [mail]);
   const create = async () => {
     setState("busy");
     const time: TimeControl = { min, inc, host: color === "random" ? (Math.random() < 0.5 ? "w" : "b") : color };
@@ -136,8 +123,42 @@ function Invite({ tr }: { tr: Tr }) {
     save({ code: r.code, key: r.key, at: Date.now(), game: null, relay });
     location.hash = `#ami=${r.code}`;
   };
-  const i = (MINUTES as readonly number[]).indexOf(min);
   const off = ice !== null && (!ice.ok || !duoSupported());
+  const live = (
+    <>
+      {accounts && <h3 className="chess-mid">{tr("chessFriend.howLong")}</h3>}
+      <MinuteDial value={min} onChange={setMin} tr={tr} />
+      <p className="chess-dial-sub">
+        <b>{tr("chessFriend.each")}</b>
+        <small>{tr("chessFriend.atMost", { n: min * 2 })}</small>
+      </p>
+      <AddedChoice value={inc} onChange={setInc} tr={tr} />
+      <fieldset className="chess-side-pick">
+        <legend>{tr("chessFriend.yourColor")}</legend>
+        {(["w", "random", "b"] as const).map((c) => (
+          <label key={c} className={`is-${c}`}>
+            <input type="radio" name="chess-side" checked={color === c} onChange={() => setColor(c)} />
+            <span aria-hidden="true">
+              {c !== "b" && <PieceIcon piece="wk" />}
+              {c !== "w" && <PieceIcon piece="bk" />}
+            </span>
+            {tr(c === "w" ? "chess.whites" : c === "b" ? "chess.blacks" : "chess.random")}
+          </label>
+        ))}
+      </fieldset>
+      <button type="button" className="chess-btn chess-btn--pri chess-wide" disabled={state === "busy" || off} onClick={() => void create()}>
+        <ChessIcon name="link" />
+        {tr("chessFriend.create")}
+      </button>
+      {(state === "error" || off) && (
+        <p className="chess-error" role="alert">
+          {tr(off ? "chessFriend.unavailable" : "chessFriend.noRoom")}
+        </p>
+      )}
+      <p className="chess-quiet">{tr("chessFriend.unrated")}</p>
+      <Privacy ice={ice} relay={relay} onRelay={setRelay} tr={tr} />
+    </>
+  );
   return (
     <div className="chess chess-run chess-page chess-narrow" ref={top} data-pagefind-ignore>
       <div className="chess-page-top">
@@ -163,56 +184,22 @@ function Invite({ tr }: { tr: Tr }) {
           </button>
         </p>
       )}
-      <h2 className="chess-xl2">{tr("chessFriend.howLong")}</h2>
-      <fieldset className="chess-dial">
-        <legend className="sr-only">{tr("chessFriend.each")}</legend>
-        {MINUTES.map((m, k) => (
-          <label key={m} data-far={Math.min(2, Math.abs(k - i))}>
-            <input type="radio" name="chess-min" checked={min === m} onChange={() => setMin(m)} />
-            {m}
-          </label>
-        ))}
-      </fieldset>
-      <p className="chess-dial-sub">
-        <b>{tr("chessFriend.each")}</b>
-        <small>{tr("chessFriend.atMost", { n: min * 2 })}</small>
-      </p>
-      <fieldset className="chess-choice is-row">
-        <legend>{tr("chessFriend.added")}</legend>
-        {ADDED.map((s) => (
-          <button key={s} type="button" aria-pressed={inc === s} onClick={() => setInc(s)}>
-            {tr("chessFriend.sec", { n: s })}
-          </button>
-        ))}
-      </fieldset>
-      <fieldset className="chess-side-pick">
-        <legend>{tr("chessFriend.yourColor")}</legend>
-        {(["w", "random", "b"] as const).map((c) => (
-          <label key={c} className={`is-${c}`}>
-            <input type="radio" name="chess-side" checked={color === c} onChange={() => setColor(c)} />
-            <span aria-hidden="true">
-              {c !== "b" && <PieceIcon piece="wk" />}
-              {c !== "w" && <PieceIcon piece="bk" />}
-            </span>
-            {tr(c === "w" ? "chess.whites" : c === "b" ? "chess.blacks" : "chess.random")}
-          </label>
-        ))}
-      </fieldset>
-      <button type="button" className="chess-btn chess-btn--pri chess-wide" disabled={state === "busy" || off} onClick={() => void create()}>
-        <ChessIcon name="link" />
-        {tr("chessFriend.create")}
-      </button>
-      {(state === "error" || off) && (
-        <p className="chess-error" role="alert">
-          {tr(off ? "chessFriend.unavailable" : "chessFriend.noRoom")}
-        </p>
+      <h2 className="chess-xl2">{tr(accounts ? "chessFriend.title" : "chessFriend.howLong")}</h2>
+      {accounts && (
+        <div className="chess-ways">
+          {[false, true].map((x) => (
+            <button key={String(x)} type="button" aria-pressed={slow === x} onClick={() => setSlow(x)}>
+              <ChessIcon name={x ? "cal" : "bolt"} />
+              <b>{tr(x ? "chessMail.mail" : "chessMail.live")}</b>
+              <small>{tr(x ? "chessMail.mailSub" : "chessMail.liveSub")}</small>
+            </button>
+          ))}
+        </div>
       )}
-      <p className="chess-quiet">{tr("chessFriend.unrated")}</p>
-      <Privacy ice={ice} relay={relay} onRelay={setRelay} tr={tr} />
+      {slow ? <MailSetup tr={tr} locale={locale} /> : live}
     </div>
   );
 }
-
 const ERRORS: Record<DuoError, string> = { gone: "gone", expired: "gone", full: "full", rate: "noRoom", network: "lost", failed: "failed" };
 
 function Room({ code, tr, locale }: { code: string; tr: Tr; locale: string }) {
@@ -228,9 +215,7 @@ function Room({ code, tr, locale }: { code: string; tr: Tr; locale: string }) {
   const [cursor, setCursor] = useState<number | null>(null);
   const [talk, setTalk] = useState<{ mine: boolean; x: string }[]>([]);
   const [said, setSaid] = useState<string | null>(null);
-  const [text, setText] = useState("");
   const [sheet, setSheet] = useState<"talk" | "resign" | null>(null);
-  const [copied, setCopied] = useState(false);
   const [lastId, setLastId] = useState<string | null>(null);
   const top = useTop(`${linked || !!game} ${!!game?.over}`);
 
@@ -248,6 +233,7 @@ function Room({ code, tr, locale }: { code: string; tr: Tr; locale: string }) {
     setGameState(next);
     setNow(Date.now());
     if (next.sans.length !== before?.sans.length) setCursor(null);
+    if (before && next.sans.length === before.sans.length + 1) tellMove(next.sans.at(-1)!, turnOf(before) === next.me, readPrefs());
     mine.current = { ...mine.current, at: Date.now(), game: pause(next, Date.now()) };
     save(mine.current);
     // Over: into "Mes parties", once, and read by Stockfish.
@@ -430,24 +416,7 @@ function Room({ code, tr, locale }: { code: string; tr: Tr; locale: string }) {
     setGame(next);
   });
 
-  const url = typeof location === "undefined" ? "" : `${location.origin}/echecs/#ami=${code}`;
-  const share = async () => {
-    try {
-      if (navigator.share) await navigator.share({ url, title: tr("chessFriend.shareTitle") });
-      else await copy();
-    } catch {
-      /* closed without sharing */
-    }
-  };
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      /* the link stays selectable */
-    }
-  };
+  const sharing = useShare(`#ami=${code}`, tr);
   const accept = () => {
     const time = parseTime(room?.ref);
     if (!time || !go.current.ice) return;
@@ -535,23 +504,7 @@ function Room({ code, tr, locale }: { code: string; tr: Tr; locale: string }) {
           </button>
         </div>
         {room.role === "host" ? (
-          <>
-            <h2 className="chess-xl2">{tr("chessFriend.sendLink")}</h2>
-            <Qr text={url} label={tr("chessFriend.qr")} />
-            <p className="chess-url" dir="ltr">
-              {url.replace(/^https?:\/\//, "")}
-            </p>
-            <div className="chess-duo">
-              <button type="button" className="chess-btn chess-btn--pri" onClick={() => void share()}>
-                <ChessIcon name="next" />
-                {tr("chessFriend.share")}
-              </button>
-              <button type="button" className="chess-btn" onClick={() => void copy()}>
-                <ChessIcon name={copied ? "ok" : "copy"} />
-                {tr(copied ? "chess.copied" : "chessFriend.copy")}
-              </button>
-            </div>
-          </>
+          <ShareLink link={sharing} tr={tr} />
         ) : (
           <h2 className="chess-xl2">{tr("chessFriend.joining")}</h2>
         )}
@@ -605,42 +558,19 @@ function Room({ code, tr, locale }: { code: string; tr: Tr; locale: string }) {
     );
   };
 
-  function say(x: string) {
-    const v = x.trim().slice(0, SAY_MAX);
-    if (!v || !linked) return;
-    link.current?.send({ t: "say", x: v });
-    setTalk((s) => [...s, { mine: true, x: v }]);
-    setText("");
-  }
   const talkSheet = sheet === "talk" && (
-    <Sheet title={tr("chessFriend.message")} closeLabel={tr("chess.endClose")} onClose={() => setSheet(null)}>
-      <div className="chess-talk" role="log">
-        {talk.map((x, i) => (
-          <p key={i} className={x.mine ? "chess-asked" : "chess-told"}>
-            {x.x}
-          </p>
-        ))}
-      </div>
-      <p className="chess-suggest">
-        {(["say1", "say2", "say3", "say4"] as const).map((k) => (
-          <button key={k} type="button" className="chess-chip-btn" disabled={!linked} onClick={() => say(tr(`chessFriend.${k}`))}>
-            {tr(`chessFriend.${k}`)}
-          </button>
-        ))}
-      </p>
-      <form
-        className="chess-ask"
-        onSubmit={(e) => {
-          e.preventDefault();
-          say(text);
-        }}
-      >
-        <input value={text} maxLength={SAY_MAX} placeholder={tr("chessFriend.yourMessage")} aria-label={tr("chessFriend.yourMessage")} onChange={(e) => setText(e.target.value)} />
-        <button type="submit" className="chess-round-btn is-pri" aria-label={tr("chessCoach.send")} disabled={!linked || !text.trim()}>
-          <ChessIcon name="next" />
-        </button>
-      </form>
-    </Sheet>
+    <TalkSheet
+      talk={talk}
+      ready={linked}
+      quick={["chessFriend.say1", "chessFriend.say2", "chessFriend.say3", "chessFriend.say4"]}
+      onSay={(x) => {
+        link.current?.send({ t: "say", x });
+        setTalk((s) => [...s, { mine: true, x }]);
+        return true;
+      }}
+      onClose={() => setSheet(null)}
+      tr={tr}
+    />
   );
 
   if (over) {
@@ -778,9 +708,9 @@ function Room({ code, tr, locale }: { code: string; tr: Tr; locale: string }) {
               <h2 className="chess-xl2">{tr("chessFriend.awayTitle")}</h2>
               <p className="chess-idea">{tr("chessFriend.awayText")}</p>
               <div className="chess-pair">
-                <button type="button" className="chess-btn" onClick={() => void share()}>
+                <button type="button" className="chess-btn" onClick={() => void sharing.share()}>
                   <ChessIcon name="link" />
-                  {tr(copied ? "chess.copied" : "chessFriend.resend")}
+                  {tr(sharing.copied ? "chess.copied" : "chessFriend.resend")}
                 </button>
                 <button type="button" className="chess-btn" disabled={wait > 0} onClick={() => setGame(finish(game, { white: 0.5, how: "left" }))}>
                   <ChessIcon name="half" />

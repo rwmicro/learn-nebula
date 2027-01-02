@@ -329,7 +329,7 @@ function Game({
                   <small>
                     {!g.state.good
                       ? tr("chessPos.goneSub")
-                      : p.tasks.includes("hold")
+                      : p.moves && !p.tasks.includes("within")
                         ? tr("chessPos.held", { n: g.state.mine, m: p.moves ?? 0 })
                         : tr(p.goal === "win" ? "chessPos.stillWinSub" : "chessPos.stillHoldSub")}
                   </small>

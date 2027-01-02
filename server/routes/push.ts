@@ -3,7 +3,12 @@
 //   GET    /api/push/config                   → { enabled, publicKey? }
 //   GET    /api/push/subscribe?endpoint=…      → { hour } | 404 (signed in)
 //   POST   /api/push/subscribe { subscription, hour, tz, locale } → { ok }
-//   DELETE /api/push/subscribe { endpoint }    → { ok }
+//   DELETE /api/push/subscribe { endpoint }    → { ok, kept }
+//   GET, POST, DELETE /api/push/chess          the same for "it is your move"
+//                                              (chess by correspondence), no hour
+//
+// `kept`: the browser still has the other kind of notification on, so it
+// must not give its subscription up.
 //
 // Signed-in readers only (the reminder counts their synced cards), same-site
 // Origin on writes like every account route. VAPID unset → 503 / enabled:false.
@@ -15,7 +20,7 @@ import { Quota } from "../ratelimit.ts";
 import { validTimezone } from "../accounts.ts";
 import { currentUser, noStore, sameOrigin } from "../session.ts";
 import { parseSubscription, pushLocale, validHour } from "../push.ts";
-import { deleteSubscription, subscriptionFor, upsertSubscription } from "../push-store.ts";
+import { addChessPush, deleteSubscription, dropChessPush, hasChessPush, subscriptionFor, upsertSubscription } from "../push-store.ts";
 
 export const pushRoute = new Hono();
 pushRoute.use("*", sameOrigin, noStore);
@@ -60,17 +65,54 @@ pushRoute.post("/subscribe", async (c) => {
   return ok ? c.json({ ok: true }) : c.json({ error: "too-many" }, 409);
 });
 
+async function endpointIn(c: Context): Promise<string | null> {
+  try {
+    const { endpoint } = (await c.req.json()) as { endpoint?: unknown };
+    return typeof endpoint === "string" && endpoint && endpoint.length <= 1024 ? endpoint : null;
+  } catch {
+    return null;
+  }
+}
+
 pushRoute.delete("/subscribe", async (c) => {
   const uid = currentUser(c);
   if (!uid) return unauthenticated(c);
-  let endpoint = "";
+  const endpoint = await endpointIn(c);
+  if (!endpoint) return c.json({ error: "invalid" }, 400);
+  deleteSubscription(database(), endpoint, uid);
+  return c.json({ ok: true, kept: hasChessPush(database(), endpoint, uid) });
+});
+
+pushRoute.get("/chess", (c) => {
+  if (!pushConfigured()) return disabled(c);
+  const uid = currentUser(c);
+  if (!uid) return unauthenticated(c);
+  const endpoint = c.req.query("endpoint") ?? "";
+  return c.json({ on: !!endpoint && hasChessPush(database(), endpoint, uid) });
+});
+
+pushRoute.post("/chess", async (c) => {
+  if (!pushConfigured()) return disabled(c);
+  const uid = currentUser(c);
+  if (!uid) return unauthenticated(c);
+  if (quota.exceeded(`u:${uid}`)) return c.json({ error: "rate-limited" }, 429);
+  let body: { subscription?: unknown; locale?: unknown };
   try {
-    const b = (await c.req.json()) as { endpoint?: unknown };
-    endpoint = typeof b.endpoint === "string" ? b.endpoint : "";
+    body = await c.req.json();
   } catch {
     return c.json({ error: "invalid" }, 400);
   }
-  if (!endpoint || endpoint.length > 1024) return c.json({ error: "invalid" }, 400);
-  deleteSubscription(database(), endpoint, uid);
-  return c.json({ ok: true });
+  const sub = parseSubscription(body?.subscription);
+  if (!sub) return c.json({ error: "invalid" }, 400);
+  const ok = addChessPush(database(), { ...sub, userId: uid, locale: pushLocale(body.locale) });
+  return ok ? c.json({ ok: true }) : c.json({ error: "too-many" }, 409);
+});
+
+pushRoute.delete("/chess", async (c) => {
+  const uid = currentUser(c);
+  if (!uid) return unauthenticated(c);
+  const endpoint = await endpointIn(c);
+  if (!endpoint) return c.json({ error: "invalid" }, 400);
+  dropChessPush(database(), endpoint, uid);
+  return c.json({ ok: true, kept: !!subscriptionFor(database(), endpoint, uid) });
 });

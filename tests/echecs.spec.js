@@ -139,6 +139,25 @@ test.describe("Échecs: training", () => {
   });
 });
 
+test.describe("Échecs: the clock", () => {
+  test("a timed game starts from its screen, and the time runs out", async ({ page }) => {
+    await page.goto("/echecs/#pendule");
+    await page.getByRole("button", { name: "Avec pendule" }).click();
+    await page.getByRole("button", { name: "Commencer", exact: true }).click();
+    await expect(page.locator(".chess-table")).toBeVisible();
+    await expect(page.locator(".chess-solo.is-timed")).toBeVisible();
+
+    // A saved game with a second left, mine to play.
+    await page.goto("about:blank");
+    await page.addInitScript(
+      ([game]) => location.protocol.startsWith("http") && localStorage.setItem("gkChessGame", JSON.stringify(game)),
+      [{ level: "facile", color: "w", start: START, sans: ["e4", "e5"], unrated: false, clock: { min: 3, inc: 0, left: { w: 1500, b: 90_000 }, turn: "w", since: null } }],
+    );
+    await page.goto("/echecs/#reprendre");
+    await expect(page.getByText("Temps écoulé : perdu.").first()).toBeVisible({ timeout: 15_000 });
+  });
+});
+
 test.describe("Échecs: positions to play out", () => {
   const yourTurn = (page) =>
     expect(page.locator(".chess-player .chess-chip")).toHaveText("À toi", { timeout: 30_000 });

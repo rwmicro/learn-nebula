@@ -655,6 +655,7 @@
 }
 
 .chess-moves {
+  direction: ltr; /* "1.d4 d5" reads the same way in Arabic */
   position: relative; /* offsetLeft of a move, for the sideways scroll */
   display: grid;
   grid-template-columns: 2.2rem 1fr 1fr;
@@ -1797,4 +1798,263 @@ a.chess-btn {
   justify-content: center;
   text-align: center;
   text-decoration: none;
+}
+
+/* ------------------------------------------- the game, and its few controls */
+
+/* From 980px the way out and the settings sit above the table; below, the
+   cross is in the opponent's row and the settings behind "⋯". */
+.chess-table-top,
+.chess-panel-vs {
+  display: none;
+}
+.chess-play-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.chess-play-acts .chess-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+.chess-bubble small {
+  flex-wrap: wrap;
+  gap: 0.1rem 0.6rem;
+}
+.chess-taken + .chess-time {
+  margin-inline-start: auto;
+}
+.chess-time {
+  direction: ltr;
+  color: var(--ink-2);
+  font: 700 1.75rem / 1 var(--font-text);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.chess-time.is-on {
+  color: var(--ink);
+}
+.chess-time.is-on.is-low {
+  color: var(--lost-ink);
+}
+.chess-player .chess-quit {
+  margin-inline-start: 0.5rem;
+}
+.chess-player:not(:has(.chess-turn, .chess-dots, .chess-time)) .chess-quit {
+  margin-inline-start: auto;
+}
+.chess-myclock {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0.75rem 1rem;
+}
+.chess-myclock time {
+  direction: ltr;
+  justify-self: start;
+  color: var(--ink-2);
+  font: 700 5.5rem / 0.85 var(--font-text);
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: -0.02em;
+}
+.chess-myclock time.is-on {
+  color: var(--ink);
+}
+.chess-myclock.is-low time.is-on {
+  color: var(--lost-ink);
+}
+.chess-myclock > span:not(.chess-bar) {
+  display: grid;
+  justify-items: end;
+  gap: 0.2rem;
+  text-align: end;
+}
+.chess-myclock strong {
+  color: var(--garden);
+  font: 700 1.5rem / 1.1 var(--font-text);
+}
+.chess-myclock small {
+  color: var(--muted);
+}
+.chess-myclock .chess-bar {
+  --tone: var(--garden-fill);
+  grid-column: 1 / -1;
+}
+.chess-myclock.is-low .chess-bar {
+  --tone: var(--lost);
+}
+
+@media (min-width: 980px) {
+  .chess-table-top {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: -0.75rem;
+  }
+  .chess-table-top .chess-link {
+    margin-inline-end: auto;
+  }
+  .chess-solo :is(.chess-quit, .chess-more) {
+    display: none;
+  }
+  .chess-resign {
+    margin-inline-start: auto;
+  }
+  .chess-solo.is-timed .chess-main > .chess-player {
+    display: none;
+  }
+  .chess-panel-vs {
+    display: block;
+    margin-top: -0.5rem;
+    border-bottom: 1px solid var(--rule);
+  }
+  .chess-panel-vs .chess-time {
+    font-size: 2.6rem;
+  }
+  /* The whole board under the site's bar, the row above and both players. */
+  .chess-solo {
+    --board: min(42rem, 100svh - 14.5rem);
+    grid-template-columns: minmax(0, var(--board)) minmax(21rem, 30rem);
+    scroll-margin-top: 1rem;
+  }
+  .chess-solo.is-timed {
+    --board: min(44rem, 100svh - 7.5rem);
+  }
+  .chess-solo .chess-main {
+    width: 100%;
+  }
+}
+@media (max-width: 979.98px) {
+  .chess-table {
+    gap: 0.6rem;
+  }
+  .chess-solo .chess-resign {
+    display: none;
+  }
+  /* Right under the board: the moves (or the hint in their place), the
+     clock, what can be done. The opening comes after. */
+  .chess-solo .chess-panel {
+    gap: 0.75rem;
+  }
+  .chess-solo .chess-moves,
+  .chess-solo .chess-coach {
+    order: -3;
+  }
+  .chess-solo .chess-myclock {
+    order: -2;
+  }
+  .chess-solo .chess-play-acts {
+    order: -1;
+    flex-wrap: nowrap;
+  }
+  .chess-solo .chess-play-acts .chess-btn {
+    flex: 1;
+    min-height: 3rem;
+    padding-inline: 0.5rem;
+  }
+  .chess-solo .chess-more {
+    flex: none;
+    width: 3.25rem;
+    height: 3rem;
+    border-radius: var(--radius-pill);
+  }
+  .chess-solo .chess-moves {
+    min-height: 2.25rem;
+    padding-block: 0;
+    border: 0;
+  }
+  .chess-solo .chess-moves:empty {
+    display: block;
+  }
+  .chess-solo .has-hint ~ .chess-moves {
+    display: none;
+  }
+  /* "Your move" is already said in the player's row. */
+  .chess-solo .chess-coach:has(.is-plain) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .chess-solo .chess-bubble {
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: 1.35rem;
+    line-height: 1.25;
+  }
+}
+/* On a phone the game has the screen to itself, as in an app: the site's own
+   bars come back when it is over or left. */
+@media (max-width: 639.98px) {
+  :root:has(.chess-solo) {
+    --gk-tabbar-h: 0px;
+  }
+  body:has(.chess-solo) :is(.site-bar, .tabbar, .app-back, .site-foot),
+  body:has(.chess-timesetup) .tabbar {
+    display: none;
+  }
+  body:has(.chess-solo):not(:has(.na-chrome)):not(:has(.home-masthead)) {
+    padding-block: env(safe-area-inset-top, 0px) 0;
+  }
+  .echecs:has(.chess-solo) {
+    padding-block: 0 1rem;
+  }
+  .chess-solo .chess-player {
+    min-height: 3.35rem;
+  }
+  .chess-solo.is-timed .chess-panel {
+    gap: 0.6rem;
+  }
+  .chess-solo.is-timed {
+    gap: 0.25rem;
+  }
+  /* Short screens: the board and the buttons together, whatever it takes. */
+  .chess-solo .chess-myclock time {
+    font-size: clamp(3rem, 100svh - 100vw - 13.25rem, 5.5rem);
+  }
+}
+
+/* ------------------------------------------------------ the time, picked */
+
+.chess-timepick,
+.chess-timesetup-vs {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+.chess-timepick {
+  margin: 0 0 1.25rem;
+  padding: 0.7rem 0.9rem;
+  border: 1.5px solid var(--rule);
+  border-radius: var(--radius-md);
+  background: var(--paper-raised);
+}
+.chess-timepick:hover {
+  border-color: var(--rule-strong);
+}
+.chess-timepick span {
+  display: grid;
+  line-height: 1.25;
+}
+.chess-timepick small {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.chess-timepick em,
+.chess-timesetup-vs a {
+  margin-inline-start: auto;
+  color: var(--link);
+  font-style: normal;
+  text-decoration: underline;
+}
+.chess-timesetup-vs {
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--rule);
 }

@@ -6,9 +6,9 @@
  * reloaded page picks the game up. No server sees a move.
  */
 import { Chess, type Color } from "chess.js";
+import { isClockTime } from "./chess-clock";
 
-export const MINUTES = [3, 5, 10, 15, 30] as const;
-export const ADDED = [0, 5, 10] as const;
+export { CLOCK_MINUTES as MINUTES, CLOCK_ADDED as ADDED } from "./chess-clock";
 export const SAY_MAX = 200;
 const PLIES = 600;
 
@@ -24,7 +24,7 @@ export function parseTime(ref: string | null | undefined): TimeControl | null {
   const m = /^(\d{1,2})-(\d{1,2})-([wb])$/.exec(ref ?? "");
   if (!m) return null;
   const t = { min: Number(m[1]), inc: Number(m[2]), host: m[3] as Color };
-  return (MINUTES as readonly number[]).includes(t.min) && (ADDED as readonly number[]).includes(t.inc) ? t : null;
+  return isClockTime(t) ? t : null;
 }
 
 export type FriendEnd = "mate" | "draw" | "stalemate" | "agreed" | "resigned" | "flag" | "left";
@@ -160,7 +160,8 @@ export function finish(f: Friend, over: Over): Friend {
   };
 }
 
-function ending(c: Chess): Over | null {
+/** How a finished position ended, null while the game goes on. */
+export function ending(c: Chess): Over | null {
   if (!c.isGameOver()) return null;
   if (c.isCheckmate()) return { white: c.turn() === "w" ? 0 : 1, how: "mate" };
   return { white: 0.5, how: c.isStalemate() ? "stalemate" : "draw" };
@@ -192,7 +193,7 @@ export function move(f: Friend, san: string, ms: number, now: number): Friend {
 }
 
 /** Out of time: lost, or a draw against a bare king. */
-export function flagged(f: Friend, side: Color): Over {
+export function flagged(f: Pick<Friend, "sans">, side: Color): Over {
   const rest = boardOf(f.sans)
     .board()
     .flat()
