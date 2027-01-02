@@ -43,7 +43,7 @@
     "gray-matter": "^4.0.3",
     "hanzi-writer": "3.7.3",
     "hast-util-from-html": "^2.1.0",
-    "hono": "^4.13.16",
+    "hono": "^4.13.26",
     "katex": "^0.18.2",
     "mdast-util-to-string": "^4.0.0",
     "nodemailer": "^10.3.0",
