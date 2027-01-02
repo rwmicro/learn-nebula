@@ -184,49 +184,58 @@
 
 /* ------------------------------------------------------------------ setup */
 
-/* The languages below 1024px: "hello" in each of the nine, the chosen one
-   filled. */
+/* The languages below 1024px: a bubble saying "hello" over the language's
+   name, the chosen one filled. */
 .pt-hello {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0.55rem 0.5rem;
-  margin: 0;
-  padding: 0.4rem 0 0.6rem;
+  gap: 0.75rem 0.9rem;
+  padding: 0.2rem 0 0.25rem;
 }
 .pt-hello button {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.pt-hello button:focus-visible {
+  border-radius: var(--radius-sm);
+  outline: 2px solid var(--color-garden);
+  outline-offset: 3px;
+}
+.pt-hello-b {
   position: relative;
-  min-height: 2.25rem;
-  padding: 0.3rem 0.85rem;
-  border: 1px solid var(--rule);
+  padding: 0.4rem 0.85rem;
+  border: 1.5px solid var(--muted);
   border-radius: var(--radius-md);
   background: var(--paper-raised);
-  color: var(--ink-2);
+  color: var(--ink);
   font: 500 1rem/1.3 var(--font-text);
-  cursor: pointer;
+  white-space: nowrap;
   rotate: calc((var(--i) - 4) * 0.6deg);
-  animation: pt-hello-float 5s ease-in-out calc(var(--i) * -0.6s) infinite;
   transition:
     background 0.25s,
     color 0.25s,
     border-color 0.25s,
-    scale 0.25s;
+    scale 0.15s;
 }
-/* The touch area, 44px tall, past the bubble's own edge. */
-.pt-hello button::before {
-  content: "";
-  position: absolute;
-  inset: -0.3rem -0.1rem;
+.pt-hello button:active .pt-hello-b {
+  scale: 0.94;
 }
-.pt-hello button:focus-visible {
-  outline: 2px solid var(--color-garden);
-  outline-offset: 2px;
+.pt-hello-n {
+  font: 500 0.82rem/1.2 var(--font-ui);
+  white-space: nowrap;
 }
 /* The tail, on alternate sides. */
-.pt-hello button::after {
+.pt-hello-b::after {
   content: "";
   position: absolute;
-  bottom: -0.32rem;
+  bottom: -0.35rem;
   left: 0.9rem;
   width: 0.55rem;
   height: 0.55rem;
@@ -236,37 +245,28 @@
   background: inherit;
   transform: rotate(45deg) skew(10deg, 10deg);
 }
-.pt-hello button:nth-child(even)::after {
+.pt-hello button:nth-child(even) .pt-hello-b::after {
   left: auto;
   right: 0.9rem;
 }
-.pt-hello button.is-on {
+.pt-hello .is-on {
+  color: var(--garden);
+}
+.pt-hello .is-on .pt-hello-b {
   border-color: var(--garden-fill);
   background: var(--garden-fill);
   color: var(--garden-fill-ink);
-  font-weight: 600;
-  scale: 1.12;
-  z-index: 1;
 }
+.pt-hello .is-on .pt-hello-n {
+  font-weight: 700;
+}
+/* Two rows on a 390px phone. */
 @media (max-width: 639.98px) {
   .pt-hello {
-    gap: 0.65rem 0.3rem;
-    margin: 0;
-    padding: 0.2rem 0 0.4rem;
+    gap: 0.7rem 0.3rem;
   }
-  /* Two rows on a 390px phone. */
-  .pt-hello button {
+  .pt-hello-b {
     padding-inline: 0.55rem;
-  }
-}
-@keyframes pt-hello-float {
-  50% {
-    translate: 0 -3px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .pt-hello button {
-    animation: none;
   }
 }
 .pt-scene-ico {
@@ -280,14 +280,8 @@
   stroke-linejoin: round;
 }
 
-/* The chosen language's name, beside "Langue": the bubbles only say hello. */
-.pt-h-now {
-  margin-left: 0.35rem;
-  color: var(--garden);
-  letter-spacing: 0;
-  text-transform: none;
-  font-size: 0.95rem;
-}
+/* "Langue" over the tiles, "Choisis ta langue" over the bubbles. */
+.pt-h-wide,
 .pt-intro-short {
   display: none;
 }
@@ -1286,9 +1280,13 @@
   }
   .pt-setup .pt-intro,
   .pt-setup .pt-hello,
-  .pt-setup .pt-h-now,
+  .pt-setup .pt-h-pick,
   .pt-setup .pt-soon {
     display: none;
+  }
+
+  .pt-setup .pt-h-wide {
+    display: inline;
   }
 
   /* The band */

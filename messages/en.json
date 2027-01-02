@@ -3008,6 +3008,7 @@
     "intro": "A spoken conversation with a partner, in an everyday scene. It all runs on your device: the model, the voice and the listening.",
     "introShort": "A scene spoken aloud, on your device.",
     "language": "Language",
+    "pickLanguage": "Pick your language",
     "lang_es": "Spanish",
     "lang_en": "English",
     "lang_de": "German",

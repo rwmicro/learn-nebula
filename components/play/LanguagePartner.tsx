@@ -128,8 +128,8 @@ function SceneIcon({ s }: { s: SceneChoice }) {
   );
 }
 
-/** Below 1024px: the languages as bubbles, each saying hello in its own; a
- *  touch picks one. */
+/** Below 1024px: the languages as bubbles, each saying hello in its own over
+ *  the language's name; a touch picks one. */
 function HelloBubbles({ lang, label, name, onPick }: { lang: PartnerLang; label: string; name: (l: PartnerLang) => string; onPick: (l: PartnerLang) => void }) {
   return (
     <div className="pt-hello" role="radiogroup" aria-label={label}>
@@ -139,14 +139,14 @@ function HelloBubbles({ lang, label, name, onPick }: { lang: PartnerLang; label:
           type="button"
           role="radio"
           aria-checked={l === lang}
-          aria-label={name(l)}
           className={l === lang ? "is-on" : undefined}
           style={{ "--i": i } as React.CSSProperties}
           onClick={() => onPick(l)}
         >
-          <span lang={l} dir={l === "ar" ? "rtl" : undefined}>
+          <span className="pt-hello-b" lang={l} dir={l === "ar" ? "rtl" : undefined}>
             {HELLO[l]}
           </span>
+          <span className="pt-hello-n">{name(l)}</span>
         </button>
       ))}
     </div>
@@ -884,7 +884,8 @@ export function LanguagePartner({ notes }: { notes: Partial<Record<PartnerLang, 
         </p>
 
         <h2 className="pt-h">
-          {tr("parler.language")} <span className="pt-h-now">{langName}</span>
+          <span className="pt-h-wide">{tr("parler.language")}</span>
+          <span className="pt-h-pick">{tr("parler.pickLanguage")}</span>
         </h2>
         <HelloBubbles lang={lang} label={tr("parler.language")} name={(l) => tr(`parler.lang_${l}`)} onPick={pickLang} />
         {/* From 1024px the bubbles give way to tiles, the greeting in its script. */}

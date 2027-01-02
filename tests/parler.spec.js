@@ -480,19 +480,18 @@ test("the language is picked by touching its bubble (a tile from 1024px)", async
   page,
   isMobile,
 }) => {
-  // The bubbles float a little, which Playwright waits out before a click.
-  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/parler/");
   const picks = page.locator(
     ":is(.pt-hello, .pt-langs) [role=radio]:visible",
   );
   await expect(picks).toHaveCount(9);
+  // Each says hello over its language's name.
   const german = picks.filter({ hasText: "Hallo!" });
+  await expect(german).toContainText("Allemand");
   await german.click();
   await expect(german).toHaveAttribute("aria-checked", "true");
-  // The bubbles only say hello: the heading names the language.
   if (isMobile) {
-    await expect(page.locator(".pt-h-now")).toHaveText("Allemand");
+    await expect(page.getByText("Choisis ta langue")).toBeVisible();
     await expect(page.locator(".pt-soon")).toContainText("Roumain");
   }
   await expect(page.locator(".pt-summary")).toContainText("Allemand");
