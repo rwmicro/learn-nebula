@@ -6,6 +6,7 @@ import { PRACTICE_MODES, type PracticeMode } from "@/lib/practice";
 import { t } from "@/lib/i18n";
 import { SITE_TITLE } from "@/lib/site";
 import "@/assets/css/cartes.css";
+import "@/assets/css/hands-free.css";
 
 type Params = { params: Promise<{ mode: string }> };
 

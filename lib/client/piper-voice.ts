@@ -245,3 +245,46 @@ export async function readWithPiper(opts: {
     },
   };
 }
+
+/**
+ * `chunks` as one piece of sound, for a caller that plays it itself (the
+ * hands-free review, lib/client/hands-free-audio.ts, which needs an <audio>
+ * rather than Web Audio). Null when the voice can't load or a chunk fails.
+ */
+export async function synthesizePiper(opts: {
+  lang: string;
+  chunks: string[];
+  voice?: string;
+  onProgress?: (pct: number) => void;
+}): Promise<{ parts: Float32Array[]; rate: number } | null> {
+  const path = opts.voice || piperVoiceFor(opts.lang);
+  const rate = await loadPiperVoice(opts.lang, opts.onProgress, opts.voice);
+  const w = worker;
+  if (!rate || !w) return null;
+  return new Promise((resolve) => {
+    const ids = new Map<number, number>();
+    const parts: Float32Array[] = [];
+    const done = (ok: boolean) => {
+      w.removeEventListener("message", onMsg);
+      w.removeEventListener("error", onErr);
+      resolve(ok ? { parts, rate } : null);
+    };
+    const onErr = () => done(false);
+    const onMsg = (e: MessageEvent<Out>) => {
+      const m = e.data;
+      if ((m.type !== "audio" && m.type !== "error") || !ids.has(m.id)) return;
+      if (m.type === "error") return done(false);
+      parts[ids.get(m.id)!] = m.pcm;
+      ids.delete(m.id);
+      if (!ids.size) done(true);
+    };
+    if (!opts.chunks.length) return resolve({ parts, rate });
+    w.addEventListener("message", onMsg);
+    w.addEventListener("error", onErr);
+    opts.chunks.forEach((text, i) => {
+      const id = nextId++;
+      ids.set(id, i);
+      w.postMessage({ type: "speak", id, text, rate: 1, path });
+    });
+  });
+}
