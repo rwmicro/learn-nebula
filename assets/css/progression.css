@@ -509,40 +509,41 @@
   body:has(.moi) .site-bar .account-login {
     display: none;
   }
-  .moi-set-ico {
-    display: grid;
-    place-items: center;
-    flex: none;
-    width: 2.25rem;
-    height: 2.25rem;
-    margin-right: 0.3125rem;
-    border-radius: var(--radius-sm);
-    background: var(--wash-2);
-    color: var(--ink-2);
-  }
-  .moi-set-ico svg {
-    width: 1.1875rem;
-    height: 1.1875rem;
-  }
-  .moi .moi-set + .moi-set::before {
-    left: 3.9375rem;
-  }
-  .moi .moi-set--btn {
-    width: 100%;
-    border: 0;
-    background: none;
-    color: inherit;
-    font: inherit;
-    text-align: start;
-    text-decoration: none;
-    cursor: pointer;
-  }
-  .moi-set--btn > span small {
-    display: block;
-    margin-top: 0.125rem;
-    font: 400 0.84375rem/1.3 var(--font-ui);
-    color: var(--ink-2);
-  }
+}
+/* A tablet shows the same rows (from 1024px the masthead holds them). */
+.moi-set-ico {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  margin-right: 0.3125rem;
+  border-radius: var(--radius-sm);
+  background: var(--wash-2);
+  color: var(--ink-2);
+}
+.moi-set-ico svg {
+  width: 1.1875rem;
+  height: 1.1875rem;
+}
+.moi .moi-set + .moi-set::before {
+  left: 3.9375rem;
+}
+.moi .moi-set--btn {
+  width: 100%;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+.moi-set--btn > span small {
+  display: block;
+  margin-top: 0.125rem;
+  font: 400 0.84375rem/1.3 var(--font-ui);
+  color: var(--ink-2);
 }
 
 /* The first visit's seed packet (lib/deco-art.ts). */
@@ -607,6 +608,7 @@
   .moi > .moi-plot {
     grid-column: 1;
     grid-row: 2;
+    align-self: stretch;
     margin: 0;
   }
   .moi > .moi-aside {
@@ -615,6 +617,17 @@
     gap: 1rem;
     grid-column: 2;
     grid-row: 2;
+  }
+  /* A newcomer has no words of the week yet: the seed packet stands there. */
+  .moi > .moi-fresh {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: stretch;
+    box-sizing: border-box;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
   }
   .moi-aside > * {
     margin: 0;

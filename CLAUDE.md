@@ -284,6 +284,11 @@ image tag in `ci.yml` together with `@playwright/test`.
   `@import`: that hands the files to Tailwind, which rewrites them. Fluid type via `clamp()` + `cqi`
   container units. `app/not-found.tsx` is a global boundary — must NOT import
   route-scoped CSS.
+- **Page widths** live in `assets/css/site/page-widths.css`: from 1024px the
+  tool pages share `min(75rem, 100vw - 4rem)`, the reading pages
+  `--measure-text`, and 640–1023px is one 46rem column. Add a new page to a
+  group there rather than giving it its own `max-width`. A box wider than
+  `<body>` centred with `left: 50%` needs its `[dir="rtl"]` mirror.
 - **Dark theme, written twice**: every `:root[data-theme="dark"] X` rule
   (the reader picked dark) needs its twin `@media (prefers-color-scheme: dark)
   { :root:not([data-theme="light"]) X }` (the OS asks, nothing picked) with

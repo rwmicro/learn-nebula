@@ -465,6 +465,42 @@
   .themes-phone-list li[hidden] {
     display: none;
   }
+  /* The first rows of the chosen sort, until "Afficher les N thèmes" or a
+     search asks for more. */
+  .themes-page:has(#themes-s-freq:checked):not(:has(#themes-all:checked))
+    .themes-groups:not([data-filtering]) .themes-phone-list li[data-rest~="freq"],
+  .themes-page:has(#themes-s-alpha:checked):not(:has(#themes-all:checked))
+    .themes-groups:not([data-filtering]) .themes-phone-list li[data-rest~="alpha"] {
+    display: none;
+  }
+  .themes-all {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: var(--btn-h-sm);
+    margin-top: 0.75rem;
+    border: 1px solid var(--rule-strong);
+    border-radius: var(--btn-radius);
+    font: 600 1rem var(--font-ui);
+    cursor: pointer;
+  }
+  .themes-all input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .themes-all:has(:focus-visible) {
+    outline: 2px solid var(--link);
+    outline-offset: 2px;
+  }
+  .themes-all:has(:checked),
+  .themes-groups[data-filtering] .themes-all {
+    display: none;
+  }
   .themes-row-icon {
     flex: none;
     display: grid;

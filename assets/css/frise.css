@@ -317,16 +317,20 @@
   }
 }
 
-/* From 1100px, at the masthead's width: the periods in two columns
+/* From 1024px, at the masthead's width: the periods in two columns
    (revue UI desktop 2026-12-04). A period's title stays with its first
    entries. */
-@media (min-width: 1100px) {
+@media (min-width: 1024px) {
   .frise-body {
     column-count: 2;
     column-gap: 3rem;
   }
   .frise-era-title {
     break-after: avoid;
+  }
+  /* Both columns start at the same height. */
+  .frise-era:first-child > .frise-era-title {
+    margin-top: 0;
   }
   .frise-entry {
     break-inside: avoid;

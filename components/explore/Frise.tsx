@@ -83,7 +83,7 @@ export function Frise({ entries, before }: { entries: TimelineEntry[]; before?: 
               </label>
             ))}
           </div>
-          {/* Two columns from 1100px (frise.css). */}
+          {/* Two columns from 1024px (frise.css). */}
           <div className="frise-body">
           {eras.map((era) => (
             <section
@@ -121,7 +121,7 @@ export function Frise({ entries, before }: { entries: TimelineEntry[]; before?: 
                         {e.year < 0 && <small {...i18nProps("frise.bceShort")}>{t("frise.bceShort")}</small>}
                       </span>
                       <span className="frise-year">
-                        <Year year={e.year} />
+                        <Year year={e.year} until={e.yearEnd} />
                         {e.yearEnd !== undefined && (
                           <>
                             –<wbr />
@@ -154,7 +154,7 @@ export function Frise({ entries, before }: { entries: TimelineEntry[]; before?: 
                           )}
                           {e.yearEnd !== undefined ? (
                             <>
-                              <Year year={e.year} /> – <Year year={e.yearEnd} />
+                              <Year year={e.year} until={e.yearEnd} /> – <Year year={e.yearEnd} />
                             </>
                           ) : (
                             (e.period ?? <Year year={e.year} />)
@@ -206,7 +206,9 @@ function roman(n: number): string {
 }
 
 /** A year, "300 av. J.-C." before year one, following the locale. */
-function Year({ year }: { year: number }) {
+function Year({ year, until }: { year: number; until?: number }) {
+  // "3100–30 av. J.-C.": a span that ends before our era names it once.
+  if (year < 0 && until !== undefined && until < 0) return <>{-year}</>;
   if (year >= 0) return <>{year}</>;
   const vars = { year: Math.abs(year) };
   return <span {...i18nProps("frise.bce", vars)}>{t("frise.bce", vars)}</span>;

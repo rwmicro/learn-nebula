@@ -23,6 +23,10 @@ const TOPS = [
  *  dwarf every real theme); their pages stay, the cloud leaves them out. */
 const CLOUD_HIDDEN = new Set(["sciences-sociales", "sciences-appliquees"]);
 
+/** Themes listed on a phone before "Afficher les N thèmes": all of them (450)
+ *  made a page of 34 screens. */
+const PHONE_ROWS = 40;
+
 /** Size step of a tag in the cloud, from its note count. */
 function tier(n: number): number {
   return n >= 40 ? 4 : n >= 15 ? 3 : n >= 6 ? 2 : 1;
@@ -123,10 +127,17 @@ export function ThemesIndex({
       <div className="themes-groups" data-themes-groups>
         <section className="themes-phone-list" data-themes-group>
           <ul>
-            {flat.map((g) => (
-              <ThemeRow key={g.slug} tag={g} order={alpha.get(g.slug) ?? 0} />
+            {flat.map((g, i) => (
+              <ThemeRow key={g.slug} tag={g} rank={i} order={alpha.get(g.slug) ?? 0} />
             ))}
           </ul>
+          {/* The list stops at PHONE_ROWS until this is ticked (themes.css). */}
+          {flat.length > PHONE_ROWS && (
+            <label className="themes-all">
+              <input type="checkbox" id="themes-all" />
+              <span {...i18nProps("themes.showAll", { n: flat.length })}>{t("themes.showAll", { n: flat.length })}</span>
+            </label>
+          )}
         </section>
         {groups.map(({ discipline, list }) => {
           const common = list.filter((g) => g.notes.length > MIN_COMMON);
@@ -163,14 +174,16 @@ export function ThemesIndex({
 
 /** A theme on phones: an icon in its main discipline's family colour, its
  *  name, how many notes and which disciplines (up to three by name). */
-function ThemeRow({ tag, order }: { tag: TagGroup; order: number }) {
+function ThemeRow({ tag, rank, order }: { tag: TagGroup; rank: number; order: number }) {
+  // Past the cut in one sort, in the other, or in both.
+  const rest = [rank >= PHONE_ROWS && "freq", order >= PHONE_ROWS && "alpha"].filter(Boolean).join(" ");
   const votes = new Map<string, number>();
   for (const n of tag.notes) if (n.discipline) votes.set(n.discipline, (votes.get(n.discipline) ?? 0) + 1);
   const ranked = [...votes.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([d]) => d);
   const fam = ranked[0] ? familyOfFolder(`x/${ranked[0]}`) : null;
   const countKey = tag.notes.length === 1 ? "themes.countOne" : "themes.count";
   return (
-    <li data-name={tag.name} data-family={fam ?? undefined} style={{ "--o-alpha": order } as CSSProperties}>
+    <li data-name={tag.name} data-family={fam ?? undefined} data-rest={rest || undefined} style={{ "--o-alpha": order } as CSSProperties}>
       <span className="themes-row-icon" aria-hidden="true">
         <FamilyIcon family={fam} />
       </span>

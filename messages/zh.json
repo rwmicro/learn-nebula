@@ -508,6 +508,7 @@
     "phoneIntro": "贯穿多个学科的主题。",
     "sortAria": "排序主题",
     "sortFreq": "最常见",
+    "showAll": "显示全部 {n} 个主题",
     "sortAlpha": "A 到 Z",
     "nDisciplines": "{n} 个学科",
     "filterCountOne": "{n} 个主题",
