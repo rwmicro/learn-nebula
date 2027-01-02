@@ -6,7 +6,7 @@
    the next (51 to 505 px at 1440, 18 to 204 px at 820).
    - wide: the site bar's width and place (75rem), for the pages that are
      lists, tools or columns: Notes, Échecs, Carte, Thèmes, Défis, Duel,
-     Progression, Frise, Jardin, Écrire (Réviser, Parler and a parcours already were);
+     Progression, Frise, Jardin, Écrire, Terminal (Réviser, Parler and a parcours already were);
    - reading: one centred column (--measure-text), for the pages that are
      read: Compte, Données, a discipline;
    - from 640 to 1023px, every one of them in that same column.
@@ -24,7 +24,8 @@
       .progression,
       .frise-page,
       .jardin-page,
-      .ecrire
+      .ecrire,
+      .terminal
     ) {
     max-width: none;
     width: min(75rem, calc(100vw - 4rem));
@@ -57,6 +58,7 @@
       .donnees-page,
       .parler,
       .ecrire,
+      .terminal,
       .cartes-index,
       .note-review
     ) {

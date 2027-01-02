@@ -94,6 +94,7 @@ const MORE = [
   "/cartes/",
   ...MENU_MORE.map((l) => l.href),
   "/duel/",
+  "/terminal/",
   "/compte/",
 ];
 
