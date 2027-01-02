@@ -175,7 +175,7 @@ jobs:
       # This is where the WCAG contrast failure in .callout-warning would have
       # been caught — axe covers the whole page, not just what changed.
       - name: Browser tests (functional + accessibility)
-        run: pnpm exec playwright test tests/functional.spec.js tests/a11y.spec.js tests/parler.spec.js tests/ecrire.spec.js tests/terminal.spec.js tests/echecs.spec.js tests/read-aloud.spec.js tests/translate.spec.js tests/locale.spec.js tests/chat.spec.js tests/note-toolbar.spec.js tests/tabbar-more.spec.js tests/loading.spec.js tests/note-changes.spec.js
+        run: pnpm exec playwright test tests/functional.spec.js tests/a11y.spec.js tests/parler.spec.js tests/ecrire.spec.js tests/terminal.spec.js tests/echecs.spec.js tests/read-aloud.spec.js tests/translate.spec.js tests/locale.spec.js tests/chat.spec.js tests/note-toolbar.spec.js tests/tabbar-more.spec.js tests/loading.spec.js tests/note-changes.spec.js tests/hands-free.spec.js
 
       - name: Upload Playwright report on failure
         if: failure()

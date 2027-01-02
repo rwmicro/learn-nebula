@@ -31,6 +31,7 @@ import {
   voiceOptions,
 } from "../../lib/read-aloud";
 import { createPlayer } from "../../lib/read-aloud-player";
+import { speakSystem, systemSynth } from "../../lib/client/system-voice";
 
 const NATURAL_KEY = "gk-piper";
 
@@ -56,11 +57,7 @@ function loadPiper() {
   if (!btn || window.__gkReadAloud) return;
   // audio.js stops handing the clicks over once this is set.
   window.__gkReadAloud = true;
-  const synth =
-    window.speechSynthesis &&
-    typeof window.SpeechSynthesisUtterance === "function"
-      ? window.speechSynthesis
-      : null;
+  const synth = systemSynth();
   const naturalOk =
     typeof WebAssembly === "object" &&
     typeof Worker === "function" &&
@@ -176,119 +173,6 @@ function loadPiper() {
             : s === "loading"
               ? tt("noteActions.audioLoading", { n: pct ?? 0 })
               : tt("noteActions.audioListen");
-  }
-
-  // ------------------------------------------------------- the system voice
-  // Chrome on a computer silently stops SpeechSynthesis after ~15 seconds; a
-  // periodic pause/resume keeps it alive there. Only there: Safari (iOS too)
-  // and Android Chrome can stall for good on that pause/resume.
-  const ua = navigator.userAgent;
-  const needsKeepAlive =
-    /Chrome\//.test(ua) && !/Android|Mobile|Edg\//.test(ua);
-  let keepAliveId = null;
-  function stopKeepAlive() {
-    if (keepAliveId) clearInterval(keepAliveId);
-    keepAliveId = null;
-  }
-  function startKeepAlive() {
-    stopKeepAlive();
-    if (!needsKeepAlive) return;
-    keepAliveId = setInterval(() => {
-      if (btn.dataset.state !== "playing") return stopKeepAlive();
-      synth.pause();
-      synth.resume();
-    }, 13000);
-  }
-
-  // One passage with an installed voice. Chrome silently truncates a single
-  // utterance past ~32k characters, and long ones fail silently on some
-  // engines (Android, iOS): the text goes in chunks, which SpeechSynthesis
-  // queues seamlessly.
-  //
-  // Why it could never start, handled here:
-  // - a cancel() just before speak() makes Safari drop the new utterance:
-  //   cancel only what is actually queued;
-  // - Chrome keeps speechSynthesis paused across pages (a reading paused,
-  //   then the note left) and queues every new utterance behind that pause:
-  //   resume() right after speak();
-  // - and if nothing has started after a moment, one retry, then an error:
-  //   the player tries another voice or moves on, instead of claiming to
-  //   read.
-  function speakSystem(text, lang, voice, cb, retried) {
-    if (!synth) return null;
-    const name = voice.id.slice("system:".length);
-    const tag = speakTag(lang) || lang;
-    const v = systemVoices().find((x) => x.name === name) || null;
-    const chunks = speechChunks(text, 900);
-    if (synth.speaking || synth.pending) synth.cancel();
-    let started = false;
-    let over = false;
-    const handle = {
-      pause() {
-        synth.pause();
-        stopKeepAlive();
-      },
-      resume() {
-        synth.resume();
-        startKeepAlive();
-      },
-      stop() {
-        over = true;
-        clearTimeout(watch);
-        synth.cancel();
-        // A paused engine stays paused after cancel() (Chrome): the next
-        // reading would wait behind it.
-        synth.resume();
-        stopKeepAlive();
-      },
-    };
-    const end = (ok) => {
-      if (over) return;
-      over = true;
-      clearTimeout(watch);
-      stopKeepAlive();
-      if (ok) cb.onEnd();
-      else cb.onError();
-    };
-    chunks.forEach((part, i) => {
-      const u = new SpeechSynthesisUtterance(part);
-      if (v) u.voice = v;
-      u.lang = (v && v.lang) || tag;
-      u.rate = 1;
-      u.pitch = 1;
-      u.onstart = () => {
-        if (over || started) return;
-        started = true;
-        startKeepAlive();
-        cb.onStart();
-      };
-      if (i === chunks.length - 1) u.onend = () => end(true);
-      u.onerror = (e) => {
-        // "interrupted"/"canceled": our own stop or a new reading.
-        if (e && (e.error === "interrupted" || e.error === "canceled")) return;
-        end(false);
-      };
-      synth.speak(u);
-    });
-    synth.resume();
-    const watch = setTimeout(() => {
-      if (over || started) return;
-      if (synth.speaking && !synth.paused) {
-        // Speaking without having said so (no start event on some engines).
-        started = true;
-        startKeepAlive();
-        return cb.onStart();
-      }
-      if (synth.paused && btn.dataset.state === "paused") return;
-      synth.cancel();
-      synth.resume();
-      if (retried) return end(false);
-      over = true;
-      const again = speakSystem(text, lang, voice, cb, true);
-      if (again) Object.assign(handle, again);
-      else cb.onError();
-    }, 2500);
-    return handle;
   }
 
   // One passage with the natural voice, short chunks so the first one plays
@@ -543,7 +427,6 @@ function loadPiper() {
   // ------------------------------------------------------------ the reading
   function onChange(snap) {
     setButton(snap.state, snap.loading);
-    if (snap.state !== "playing") stopKeepAlive();
     paintRelay(snap);
     showPassage(snap);
     paintPanel();

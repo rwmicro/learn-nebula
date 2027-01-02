@@ -258,6 +258,17 @@ image tag in `ci.yml` together with `@playwright/test`.
   sits above the toolbar on a phone (`assets/css/note/read-aloud.css`). A
   language no voice can read is skipped, and "Voix" says so. Browser tests:
   `tests/read-aloud.spec.js` (fake SpeechSynthesis).
+- **Mains libres** (`/cartes/entrainer/mains-libres/`, a practice mode:
+  `components/review/HandsFree.tsx`, CSS `assets/css/hands-free.css`): question
+  read, silence, answer read, next card; nothing is graded. Same voices and
+  player as Écouter. What a card says: `lib/card-speech-dom.ts`, with one entry
+  per Anki deck in `lib/card-speech.ts` (the language of each side: **a new
+  deck that isn't French needs one**); a card with a picture, a formula or a
+  language without a voice is left out (`lib/hands-free.ts`). Natural voice,
+  clips and silences all play through one `<audio>` as files (`lib/wav.ts`,
+  `lib/client/hands-free-audio.ts`, CSP `media-src blob:`), the best chance of
+  going on with the screen locked; installed voices may stop there, so the
+  screen is kept on. Browser tests: `tests/hands-free.spec.js`.
 - **Mermaid diagrams** are SVG rendered at build (`scripts/render-mermaid.mjs`,
   Chromium). `lib/mermaid-theme.js` then moves the rules every diagram of a
   type shares into one hashed `/_next/static/css/mermaid.<hash>.css`, with

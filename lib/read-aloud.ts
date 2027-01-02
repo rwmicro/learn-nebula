@@ -413,7 +413,9 @@ export function relayAt(
 
 // ------------------------------------------------------------------ voices
 
-export type VoiceEngine = "piper" | "system";
+/** "sound" plays a file rather than a voice: a clip or a silence of the
+ *  hands-free review (lib/hands-free.ts). */
+export type VoiceEngine = "piper" | "system" | "sound";
 
 /** The ids of the downloadable voices: the three engines of the worker
  *  (public/js/natural-voice-worker.js), all under the engine "piper". */
