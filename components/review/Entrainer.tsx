@@ -68,7 +68,7 @@ export function Entrainer({ decks }: { decks: { slug: string; langues: boolean }
   useEffect(() => {
     if (!storageOk()) return;
     const today = dayKey();
-    const c: Record<PracticeMode, number> = { erreurs: 0, fragiles: 0, ecoute: 0, eclair: 0, melange: 0 };
+    const c: Record<PracticeMode, number> = { erreurs: 0, fragiles: 0, ecoute: 0, eclair: 0, melange: 0, "mains-libres": 0 };
     for (const d of decks) {
       const p = loadDeckProgress(d.slug);
       if (!isStarted(p)) continue;
@@ -135,6 +135,13 @@ export function Entrainer({ decks }: { decks: { slug: string; langues: boolean }
           </a>
         </li>
       </ul>
+      <a className="entrainer-hf" href="/cartes/entrainer/mains-libres/">
+        {svg(<path d="M4 15v-2a8 8 0 0 1 16 0v2M4 15h3v5H5.5A1.5 1.5 0 0 1 4 18.5V15ZM20 15h-3v5h1.5a1.5 1.5 0 0 0 1.5-1.5V15Z" />)}
+        <span>
+          <b>{tr("practice.mains-libres")}</b>
+          <small>{tr("practice.mains-libresSub")}</small>
+        </span>
+      </a>
       <p className="defis-note">{tr("practice.note")}</p>
     </main>
   );

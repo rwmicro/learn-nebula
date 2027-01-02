@@ -108,6 +108,11 @@ async function open(page, url, opts = {}) {
     ms: opts.ms ?? 4000,
   });
   await page.goto(url);
+  // The phone's button is drawn before the script that answers it (the desktop
+  // one is hidden until then): on a slow machine a tap came too early and was
+  // lost. public/js/note-app.js gives it a state once it is ready.
+  if (phone(page))
+    await expect(listen(page)).toHaveAttribute("data-state", /./);
 }
 const phone = (page) => (page.viewportSize()?.width ?? 1280) < 640;
 /** The control that starts the reading at this width. */
