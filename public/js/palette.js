@@ -497,6 +497,7 @@ import { SEARCH_MISS_SETTLE_MS, normaliseSearchMiss, reportSearchMiss } from "..
       ["nav.cartes", "/cartes/", "cartes anki flashcards"],
       ["nav.parcours", "/parcours/", "parcours chemins prerequis paths"],
       ["nav.progression", "/progression/", "progression progress export import sauvegarde"],
+      ["terminal.title", "/terminal/", "terminal linux shell bash lfcs commandes missions"],
       ["donnees.nav", "/donnees/", "donnees data open json licence citer sources"],
     ]
       .filter(([, href]) => href !== location.pathname)

@@ -42,6 +42,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: absoluteURL("/echecs/") },
     { url: absoluteURL("/parler/") },
     { url: absoluteURL("/ecrire/") },
+    { url: absoluteURL("/terminal/") },
     ...disciplines,
   ];
   const paths = getReadingPaths();
