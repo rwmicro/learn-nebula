@@ -716,6 +716,9 @@
   padding: 0;
   font: 700 1rem / 1.3 var(--font-ui);
 }
+.chess-choice legend.sr-only {
+  width: 1px; /* else as wide as the page, and past its edge in Arabic */
+}
 .chess-choice button {
   min-width: 2.9rem;
   min-height: 2.75rem;
@@ -2194,5 +2197,253 @@
 @media (max-width: 419.98px) {
   .chess-tabs .chess-ic {
     display: none;
+  }
+}
+
+/* ------------------------------------------- games from another site */
+
+.chess-seg {
+  max-width: none;
+  margin: 0;
+}
+.echecs:has(.chess-run) .chess-tabs.chess-seg {
+  display: flex;
+}
+.chess-tabs button[aria-pressed="true"] {
+  background: var(--paper-raised);
+  color: var(--ink);
+  box-shadow:
+    0 0 0 1px var(--rule-strong),
+    0 1px 4px rgb(0 0 0 / 0.14);
+}
+.chess-name {
+  display: grid;
+  gap: 0.6rem;
+}
+.chess-name input {
+  width: 100%;
+  min-height: 3.75rem;
+  padding: 0.5rem 1.1rem;
+  border: 2px solid var(--rule-strong);
+  border-radius: 1rem;
+  background: var(--paper);
+  color: var(--ink);
+  font: 600 1.6rem / 1.2 var(--font-text);
+}
+.chess-name input:focus {
+  border-color: var(--garden);
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--garden) 20%, transparent);
+}
+.chess-import form.chess-stack {
+  gap: 1.1rem;
+}
+.chess-import .chess-stack p {
+  margin: 0;
+}
+.chess-import [aria-disabled="true"] {
+  opacity: 0.55;
+}
+button.chess-positions-back {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+.chess .chess-tally {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font: 700 1.5rem / 1.15 var(--font-text);
+}
+.chess-tally b {
+  font-size: clamp(4.75rem, 24vw, 6.5rem);
+  line-height: 0.85;
+  font-variant-numeric: lining-nums;
+}
+.chess-tally span {
+  max-width: 8em;
+}
+.chess .chess-reading {
+  display: grid;
+  gap: 0.6rem;
+}
+.chess-reading p {
+  margin: 0;
+}
+.chess-reading .chess-bar {
+  --tone: var(--garden-fill);
+}
+.chess-reading small {
+  color: var(--muted);
+}
+
+/* --- With a friend: live, or by correspondence (ChessMail.tsx) ------------- */
+.chess-ways {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+.chess-ways button {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 0.2rem;
+  padding: 1rem;
+  border: 1.5px solid var(--rule-strong);
+  border-radius: 1.1rem;
+  background: var(--paper);
+  color: var(--ink);
+  text-align: start;
+  cursor: pointer;
+}
+.chess-ways .chess-ic {
+  width: 1.35rem;
+  height: 1.35rem;
+  margin-bottom: 0.9rem;
+}
+.chess-ways b {
+  font: 600 1.35rem / 1.2 var(--font-text);
+}
+.chess-ways small {
+  color: var(--muted);
+  font: 400 0.95rem / 1.35 var(--font-ui);
+}
+.chess-ways button[aria-pressed="true"] {
+  border-color: var(--garden);
+  background: var(--garden-wash);
+  box-shadow: inset 0 0 0 1px var(--garden);
+}
+.chess-ways button:focus-visible {
+  outline: 3px solid var(--garden);
+  outline-offset: 2px;
+}
+.chess-nameask {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+}
+.chess-nameask label {
+  font: 700 1rem / 1.3 var(--font-ui);
+}
+.chess-nameask input {
+  min-height: 2.9rem;
+  padding: 0.5rem 0.9rem;
+  border: 1.5px solid var(--rule-strong);
+  border-radius: var(--radius-md);
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 1.05rem / 1.3 var(--font-ui); /* 16 px at least: no zoom on iOS */
+}
+.chess-nameask small {
+  color: var(--muted);
+  font: 400 0.93rem / 1.35 var(--font-ui);
+}
+.chess-mail-waiting {
+  margin-top: 0.75rem;
+}
+.chess-mail-waiting.is-mine {
+  border-color: var(--garden);
+  background: var(--garden-wash);
+  color: var(--garden);
+}
+.chess-mail-waiting + .chess-tofriend {
+  margin-top: 0.5rem;
+}
+.chess-mail-first {
+  display: grid;
+  gap: 0.9rem;
+}
+.chess-mail-first .chess-quiet {
+  margin-top: -0.6rem;
+}
+.chess-mail-left {
+  margin: 0;
+  color: var(--muted);
+  font: 400 1rem / 1.3 var(--font-ui);
+}
+.chess-mail-left b {
+  color: var(--ink);
+  font: 600 2.6rem / 1 var(--font-text);
+  margin-inline-end: 0.35rem;
+}
+.chess-bar.is-low i {
+  background: var(--warn);
+}
+.chess-mail-rows h3 {
+  margin: 0;
+  font: 700 1rem / 1.3 var(--font-ui);
+}
+.chess-mail-row {
+  display: grid;
+  grid-template-columns: 3.4rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--rule);
+  color: var(--ink);
+  font: 400 1rem / 1.3 var(--font-ui);
+  text-decoration: none;
+}
+.chess-mail-rows .chess-row {
+  margin-bottom: 0.5rem;
+}
+.chess-mail-row .chess-crop {
+  border-radius: 0.5rem;
+}
+.chess-mail-row > span:not(.chess-crop) {
+  display: grid;
+  gap: 0.1rem;
+}
+.chess-mail-row small,
+.chess-mail-row em {
+  color: var(--muted);
+  font-size: 0.95rem;
+  font-style: normal;
+}
+.chess-mail-row:hover b {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.chess-mail-row:focus-visible {
+  outline: 3px solid var(--garden);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+.chess-mail .chess-player-name {
+  flex: 1;
+  display: grid;
+}
+.chess-mail .chess-player-name small {
+  color: var(--muted);
+  font-weight: 400;
+}
+.chess-mail .chess-mail-said {
+  justify-self: start;
+  border: 0;
+  color: var(--ink);
+  font: 400 1rem / 1.4 var(--font-ui);
+  text-align: start;
+  cursor: pointer;
+}
+.chess-mail-foot {
+  flex-wrap: wrap;
+  gap: 0 1rem;
+}
+.chess-mail-foot > span:last-child {
+  display: flex;
+  gap: 1.25rem;
+}
+.chess-mail-foot .chess-link:disabled {
+  opacity: 0.55;
+}
+@media (max-width: 639.98px) {
+  /* The account button is beside the back link, not beside the player. */
+  .chess-mail :is(.chess-friend-row, .chess-page-top) {
+    padding-inline: 1rem;
   }
 }

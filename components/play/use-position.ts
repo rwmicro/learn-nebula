@@ -149,8 +149,8 @@ export function usePosition({
     const book = bookMove(p, fen);
     if (book) return { uci: book, score: null };
     let r = await search(fen, SEARCH);
-    if (r && good && !onTrack(p.goal, r.score)) r = await search(fen, CONFIRM);
-    return r?.best && (!good || onTrack(p.goal, r.score)) ? { uci: r.best, score: r.score } : null;
+    if (r && good && !onTrack(p.goal, r.score, p.clear)) r = await search(fen, CONFIRM);
+    return r?.best && (!good || onTrack(p.goal, r.score, p.clear)) ? { uci: r.best, score: r.score } : null;
   };
 
   // The engine, then its move if the position is its to start.
@@ -200,11 +200,11 @@ export function usePosition({
     const [first] = await Promise.all([search(after.fen, SEARCH), wait(REPLY_MS)]);
     if (my !== gen.current || !first) return;
     let r = first;
-    let ok = bookMove(p, before) === uci || onTrack(p.goal, -r.score);
+    let ok = bookMove(p, before) === uci || onTrack(p.goal, -r.score, p.clear);
     if (!ok && good) {
       r = (await search(after.fen, CONFIRM)) ?? r;
       if (my !== gen.current) return;
-      ok = onTrack(p.goal, -r.score);
+      ok = onTrack(p.goal, -r.score, p.clear);
     }
     setLostAt(ok ? null : (lostAt ?? played.length));
     if (!ok && good) {
